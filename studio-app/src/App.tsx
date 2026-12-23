@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import StoryBuilder from './features/story/StoryBuilder'
 import StoryboardStudio from './features/storyboard/StoryboardStudio'
 import VisualCharacterEngine from './features/visual/VisualCharacterEngine'
+import SceneToImageEngine from './features/scene-image/SceneToImageEngine'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -10,7 +11,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story' | 'storyboard' | 'visual'
+type View = 'overview' | 'characters' | 'story' | 'storyboard' | 'visual' | 'scene-image'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -104,12 +105,13 @@ export default function App() {
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
           <button className={view === 'storyboard' ? 'nav-active' : ''} onClick={() => setView('storyboard')}>▤ <span>Storyboard Studio</span></button>
         <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Visual Character Engine</span></button>
+          <button className={view === 'scene-image' ? 'nav-active' : ''} onClick={() => setView('scene-image')}>▧ <span>Scene-to-Image Engine</span></button>
         </nav>
         <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'storyboard' ? 'Storyboard Studio' : view === 'visual' ? 'Visual Character Engine' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'storyboard' ? 'Storyboard Studio' : view === 'visual' ? 'Visual Character Engine' : view === 'scene-image' ? 'Scene-to-Image Engine' : 'Character Studio'}</div><div className="user-mark">K</div></header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
@@ -145,6 +147,8 @@ export default function App() {
         </section>}
 
         {view === 'visual' && <section><div className="page-heading"><div className="eyebrow">03 / VISUAL CONTINUITY</div><h1>Visual Character Engine</h1><p>Prépare des références réutilisables pour préserver l’identité visuelle de tes personnages.</p></div><VisualCharacterEngine projects={data.projects} characters={data.characters} /></section>}
+
+        {view === 'scene-image' && <section><div className="page-heading"><div className="eyebrow">05 / CINEMATIC IMAGE PROMPTS</div><h1>Scene-to-Image Engine</h1><p>Transforme les scènes de ton storyboard en prompts visuels détaillés, avec continuité des personnages et direction artistique.</p></div><SceneToImageEngine projects={data.projects} characters={data.characters} /></section>}
 
         {view === 'characters' && <section>
           <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
