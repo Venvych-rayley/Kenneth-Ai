@@ -128,7 +128,8 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
         setJob(current)
         attempts += 1
       }
-      if (current.status === 'succeeded') setNotice('Image générée avec succès.')
+      if (cancelRequested.current) setNotice('Tâche retirée de la file.')
+      else if (current.status === 'succeeded') setNotice('Image générée avec succès.')
       else if (current.status === 'cancelled') setNotice('Génération annulée.')
       else setNotice(current.message || 'La génération a échoué. Vérifie le workflow et les modèles ComfyUI.')
     } catch (error) {
