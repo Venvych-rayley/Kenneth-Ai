@@ -6,7 +6,7 @@ on:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
   push:
-    branches: ["feature/comfyui-worker-api"]
+    branches: ["feature/comfyui-worker-api", "feature/comfyui-studio-integration"]
     paths:
       - "worker/**"
       - ".github/workflows/worker-ci.yml"
