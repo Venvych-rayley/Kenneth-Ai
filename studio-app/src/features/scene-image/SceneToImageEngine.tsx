@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { cancelImageGenerationJob, createImageGenerationJob, getImageEngineCapabilities, getImageGenerationJob } from '../../lib/engines/image-engine-client'
+import type { ImageGenerationJob } from '../../lib/engines/types'
 
 type Project = { id: string; title: string; genre?: string; synopsis?: string }
 type Character = { id: string; projectId: string; name: string; role: string; age: string; appearance: string; wardrobe: string; personality: string; voice: string; motivation: string; backstory: string }
@@ -68,6 +70,9 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   const [aspect, setAspect] = useState('16:9 — Cinéma')
   const [extra, setExtra] = useState('')
   const [notice, setNotice] = useState('Choisis un projet et une scène pour préparer son prompt.')
+  const [engineStatus, setEngineStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking')
+  const [job, setJob] = useState<ImageGenerationJob | null>(null)
+  const [generating, setGenerating] = useState(false)
   const project = projects.find(item => item.id === projectId)
   const projectScenes = useMemo(() => scenes.filter(item => item.projectId === projectId), [scenes, projectId])
   const scene = projectScenes.find(item => item.id === sceneId) ?? projectScenes[0]
@@ -76,12 +81,69 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   const prompt = project && scene ? buildScenePrompt(project, scene, character, visual, style, lighting, aspect, extra) : ''
 
   useEffect(() => {
+    let active = true
+    getImageEngineCapabilities().then(capabilities => {
+      if (active) setEngineStatus(capabilities.connected ? 'connected' : 'disconnected')
+    }).catch(() => { if (active) setEngineStatus('disconnected') })
+    return () => { active = false }
+  }, [])
+
+  useEffect(() => {
     const next = projectId ? readScenes(projectId) : []
     setScenes(next)
     setSceneId(next[0]?.id ?? '')
   }, [projectId])
 
   useEffect(() => { if (!projectScenes.some(item => item.id === sceneId)) setSceneId(projectScenes[0]?.id ?? '') }, [projectScenes, sceneId])
+
+  function getDimensions() {
+    if (aspect.startsWith('9:16')) return { width: 576, height: 1024 }
+    if (aspect.startsWith('1:1')) return { width: 768, height: 768 }
+    if (aspect.startsWith('4:5')) return { width: 640, height: 800 }
+    if (aspect.startsWith('2.39:1')) return { width: 1024, height: 512 }
+    return { width: 1024, height: 576 }
+  }
+
+  async function generateImage() {
+    if (!project || !scene || !prompt || generating) return
+    setGenerating(true)
+    setJob(null)
+    setNotice('Connexion au moteur de génération…')
+    try {
+      const dimensions = getDimensions()
+      let current = await createImageGenerationJob({
+        provider: 'comfyui', projectId: project.id, sceneId: scene.id, prompt,
+        negativePrompt: visual.avoid || 'low quality, blurry, distorted anatomy, extra limbs, inconsistent face, watermark, random text',
+        ...dimensions,
+      })
+      setJob(current)
+      setNotice('Génération ajoutée à la file. Le rendu peut prendre plusieurs minutes.')
+      let attempts = 0
+      while (current.status === 'queued' || current.status === 'running') {
+        if (attempts >= 180) throw new Error('Le délai de suivi est dépassé. La tâche peut continuer sur le serveur ; réessaie de consulter son état.')
+        await new Promise(resolve => window.setTimeout(resolve, 2000))
+        current = await getImageGenerationJob(current.id)
+        setJob(current)
+        attempts += 1
+      }
+      if (current.status === 'succeeded') setNotice('Image générée avec succès.')
+      else if (current.status === 'cancelled') setNotice('Génération annulée.')
+      else setNotice(current.message || 'La génération a échoué. Vérifie le workflow et les modèles ComfyUI.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Une erreur est survenue pendant la génération.')
+    } finally { setGenerating(false) }
+  }
+
+  async function cancelGeneration() {
+    if (!job || (job.status !== 'queued' && job.status !== 'running')) return
+    try {
+      const cancelled = await cancelImageGenerationJob(job.id)
+      setJob(cancelled)
+      setNotice('Tâche retirée de la file.')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Annulation indisponible.')
+    }
+  }
 
   async function copyPrompt() {
     try { await navigator.clipboard.writeText(prompt); setNotice('Prompt copié dans le presse-papiers.') }
@@ -99,7 +161,7 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   }
 
   return <div className="panel scene-image-engine">
-    <div className="story-builder-heading"><div><div className="eyebrow">05 / CINEMATIC IMAGE PROMPTS</div><h2>Scene-to-Image Engine</h2><p className="muted">Un prompt structuré à partir de tes scènes, personnages et références visuelles.</p></div><span className="local-tag">MODE LOCAL</span></div>
+    <div className="story-builder-heading"><div><div className="eyebrow">05 / CINEMATIC IMAGE PROMPTS</div><h2>Scene-to-Image Engine</h2><p className="muted">Un prompt structuré à partir de tes scènes, personnages et références visuelles.</p></div><span className="local-tag">{engineStatus === 'connected' ? 'COMFYUI CONNECTÉ' : engineStatus === 'checking' ? 'VÉRIFICATION DU MOTEUR' : 'MOTEUR NON CONNECTÉ'}</span></div>
     {projects.length === 0 ? <div className="empty-state compact">Crée d’abord un projet.</div> : <>
       <div className="scene-image-controls">
         <label>Projet<select value={projectId} onChange={event => setProjectId(event.target.value)}>{projects.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}</select></label>
@@ -115,10 +177,11 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
         <label className="scene-image-extra">Instructions complémentaires<textarea rows={3} value={extra} onChange={event => setExtra(event.target.value)} placeholder="Ex. pluie légère, atmosphère mélancolique, arrière-plan urbain flou..." /></label>
         <div className="visual-prompt-head"><b>Prompt cinématographique prêt à utiliser</b><span>{character ? 'Référence personnage intégrée' : 'Sans fiche personnage associée'}</span></div>
         <pre className="visual-prompt scene-image-prompt">{prompt}</pre>
-        <div className="story-actions"><button className="button-primary" onClick={() => void copyPrompt()}>Copier le prompt</button><button className="button-quiet" onClick={exportPrompt}>Exporter (.txt)</button></div>
+        <div className="story-actions"><button className="button-primary" onClick={() => void copyPrompt()}>Copier le prompt</button><button className="button-quiet" onClick={exportPrompt}>Exporter (.txt)</button><button className="button-primary" disabled={generating || engineStatus !== 'connected'} onClick={() => void generateImage()}>{generating ? 'Génération en cours…' : '✦ Générer une image'}</button>{generating && <button className="button-quiet" onClick={() => void cancelGeneration()}>Annuler si en attente</button>}</div>
+        {job && <div className="generation-result" aria-live="polite"><div className="generation-result-head"><b>État de la génération</b><span>{job.status === 'queued' ? 'En attente' : job.status === 'running' ? 'En cours' : job.status === 'succeeded' ? 'Terminée' : job.status === 'cancelled' ? 'Annulée' : 'Échec'}</span></div>{job.message && <p>{job.message}</p>}{job.outputs.length > 0 && <div className="generated-image-grid">{job.outputs.map(output => <figure key={output.id}><img src={output.url} alt={'Image générée pour ' + scene.title} loading="lazy" /><figcaption>{output.mimeType} · {scene.title}</figcaption></figure>)}</div>}</div>}
       </>}
     </>}
     <div className="story-notice" role="status">{notice}</div>
-    <p className="story-disclaimer">Ce module assemble des prompts textuels localement. Il ne génère pas encore d’image. La génération réelle nécessitera la connexion d’un moteur compatible (par exemple un runtime ComfyUI) et une capacité de calcul disponible.</p>
+    <p className="story-disclaimer">La génération réelle est activable uniquement lorsque le Worker Cloudflare est déployé, protégé par authentification et relié à un serveur ComfyUI avec un workflow et un modèle installés. Les tâches utilisent les ressources GPU de ce serveur ; aucun GPU gratuit illimité n’est fourni.</p>
   </div>
 }
