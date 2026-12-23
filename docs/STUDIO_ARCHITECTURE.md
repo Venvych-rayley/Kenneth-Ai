@@ -1,49 +1,72 @@
-# KENNETH AI STUDIO — Architecture notes
+# KENNETH AI STUDIO — technical architecture
 
-## Product boundary
+## Architecture principles
 
-The studio is split into two distinct layers:
+The studio is a modular creative application. Each technology has a defined responsibility; do not add languages or services without a concrete need. Keep media inference separate from the user-facing application.
 
-1. Creator workspace — projects, screenplay, characters, scenes, dialogue, shot lists and asset references.
-2. Media execution layer — image/video/voice models, rendering queue, storage and export.
+## Frontend application
 
-The browser interface must never contain model-provider secrets or private credentials.
+Location: `studio-app/`
 
-## Suggested future architecture
+- **React**: reusable interface components and interactive studio screens.
+- **TypeScript**: typed project, character, scene, asset and render-job models.
+- **Vite**: local development server and production bundler.
+- **CSS**: responsive design system.
 
-- Frontend: React + TypeScript + Vite when the static prototype outgrows a single HTML file; responsive PWA support.
-- API: Cloudflare Workers for lightweight authentication, project APIs and job orchestration.
-- Database: Cloudflare D1 or another compatible SQL database for users, projects, characters, scenes and job metadata.
-- Object storage: R2 or another S3-compatible service for uploaded references and finished assets, subject to quotas and costs.
-- Media worker: Python service running ComfyUI or another supported open-source inference runtime on a suitable GPU host.
-- Rendering: FFmpeg for assembling short clips, voice tracks, music, captions and final exports.
+New frontend work belongs in `studio-app/`. The root `index.html` remains as a legacy prototype until the modern app has been fully validated and deployed.
 
-Cloudflare Workers should orchestrate jobs, not run heavyweight video inference. GPU workloads need a separate execution environment.
+## Backend and data services
 
-## Core data entities
+- **TypeScript + Cloudflare Workers**: lightweight HTTP API, authentication integration, validation, project orchestration and render-job dispatch.
+- **SQL + Cloudflare D1**: users, projects, characters, scenes, shots, dialogue, asset metadata and render-job state.
+- **R2 or S3-compatible object storage**: private reference files and rendered outputs, subject to storage and bandwidth quotas.
 
-- users: account identity and settings.
-- projects: title, format, genre, synopsis, target duration and timestamps.
-- characters: project, name, role, traits, visual description and reference assets.
-- scenes: project, order, location, action, mood and duration target.
-- shots: scene, framing, camera movement, prompt and continuity notes.
-- dialogues: scene, character, language, text and delivery direction.
-- assets: owner, project, type, storage key, licence and metadata.
-- render_jobs: provider, model, status, progress, error and output asset.
+Workers should coordinate work and enforce access control. They are not the place to run heavyweight image or video inference.
 
-## Generation strategy
+## Media execution
 
-A long film should be assembled from short scene-level clips. The workflow should preserve character reference images, wardrobe, locations, lighting and shot continuity across scenes. Every model adapter must expose its requirements, supported resolutions, duration limits, licence and compute needs.
+- **Python**: model adapters, inference orchestration, preprocessing and postprocessing.
+- **ComfyUI or another compatible open-source runtime**: visual/model workflows for image and video generation where model support and licences permit.
+- **FFmpeg**: assemble scene clips, voice tracks, music, subtitles, transitions and export formats.
+
+Long films should be generated as short scene-level clips. Character reference images, wardrobe, locations, lighting and shot continuity should be tracked between scenes. Every model adapter must declare supported duration, resolution, VRAM requirements, licence and commercial-use restrictions.
+
+## Current implementation
+
+The React + TypeScript frontend currently provides:
+- Project creation and selection.
+- Character profiles with identity, role, age, appearance, wardrobe, personality, voice, motivation and backstory.
+- Browser-local persistence.
+
+The current browser storage is only a prototype persistence layer. It is not a secure backup, cloud database or multi-device sync system. The old HTML prototype is retained at the repository root during the migration.
+
+## Data model direction
+
+- `users`: account identity and preferences.
+- `projects`: title, format, genre, synopsis, target duration and timestamps.
+- `characters`: project, name, role, appearance, wardrobe, personality, voice, motivation and backstory.
+- `scenes`: project, order, location, action, mood and duration target.
+- `shots`: scene, framing, camera movement, prompt and continuity notes.
+- `dialogues`: scene, character, language, text and delivery direction.
+- `assets`: owner, project, type, storage key, licence and metadata.
+- `render_jobs`: provider, model, status, progress, error and output asset.
+
+## Quality and deployment
+
+- Run `npm run typecheck` and `npm run build` in `studio-app/` before frontend deployment.
+- Pull requests run a dedicated frontend type-check/build workflow.
+- GitHub Pages production deployment builds `studio-app/` and publishes its `dist/` output from the default branch.
+- Add component tests, data validation tests and accessibility checks as the application grows.
 
 ## Security and privacy
 
-- Keep API keys on the server or secret manager only.
-- Validate file types, sizes and ownership on upload.
-- Use per-user access checks for every project and asset.
-- Do not publish private user assets by default.
-- Provide deletion/export paths before introducing accounts.
-- Keep an audit trail for external publishing actions.
+- Never put provider API keys or private credentials in frontend code.
+- Validate file types, file sizes and ownership on upload.
+- Enforce per-user access checks for every project and asset.
+- Keep assets private by default.
+- Provide export and deletion paths before introducing accounts.
+- Require explicit confirmation for external publishing actions.
 
-## Cost and licensing policy
+## Cost and licensing
 
-The prototype is free to run as a static page. Future hosting, GPU time, storage and bandwidth can have costs. Do not enable a paid provider or create paid resources without explicit approval. Verify the licence of both source code and model weights, and the rights for training data, voices, music and output use before offering commercial workflows.
+The current frontend has no paid API dependency. Future hosting, GPU time, storage and bandwidth may have costs. Do not create paid resources or enable paid providers without explicit approval. Verify licences for code, model weights, datasets, voices, music and generated assets before enabling commercial use.
