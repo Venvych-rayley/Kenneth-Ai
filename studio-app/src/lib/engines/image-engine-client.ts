@@ -10,7 +10,7 @@ import type {
  * The browser deliberately does not call ComfyUI directly: credentials,
  * workflow files and model paths must remain on the server side.
  */
-const DEFAULT_API_BASE = '/api/studio/v1'
+const DEFAULT_API_BASE = import.meta.env.VITE_STUDIO_API_BASE || '/api/studio/v1'
 
 type ApiError = { error?: string; message?: string }
 
@@ -21,6 +21,7 @@ async function request<T>(
 ): Promise<T> {
   const response = await fetch(apiBase + path, {
     ...init,
+    credentials: 'include',
     headers: {
       Accept: 'application/json',
       ...(init.body ? { 'Content-Type': 'application/json' } : {}),
