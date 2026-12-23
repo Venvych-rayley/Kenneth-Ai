@@ -237,7 +237,24 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
   if (request.method === 'GET' && jobMatch) {
     try {
       const history = await getHistory(jobMatch[1], env)
-      return json(parseJob(jobMatch[1], history, url.origin))
+      if (history[jobMatch[1]]) return json(parseJob(jobMatch[1], history, url.origin))
+      const queueResponse = await fetch(comfyUrl(env, '/queue'), { headers: comfyHeaders(env) })
+      if (!queueResponse.ok) throw new Error('Queue ComfyUI indisponible.')
+      const queue = await queueResponse.json() as { queue_running?: unknown[][]; queue_pending?: unknown[][] }
+      const id = jobMatch[1]
+      const running = (queue.queue_running ?? []).some(item => String(item[1]) === id)
+      const pending = (queue.queue_pending ?? []).some(item => String(item[1]) === id)
+      const now = new Date().toISOString()
+      if (running || pending) return json({
+        id, status: running ? 'running' : 'queued',
+        message: running ? 'Génération en cours sur ComfyUI.' : 'Génération en attente dans la file.',
+        createdAt: now, updatedAt: now, outputs: [],
+      } satisfies JobResult)
+      return json({
+        id, status: 'failed',
+        message: 'La tâche est absente de la file et de l’historique ComfyUI.',
+        createdAt: now, updatedAt: now, outputs: [],
+      } satisfies JobResult)
     } catch {
       return json({ error: 'job_lookup_failed', message: 'Impossible de consulter cette génération.' }, 502)
     }
