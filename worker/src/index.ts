@@ -61,7 +61,7 @@ function base64UrlToBytes(value: string): Uint8Array {
 async function validateAccessJwt(token: string, env: Env): Promise<boolean> {
   if (!env.CF_ACCESS_TEAM_DOMAIN || !env.CF_ACCESS_AUD) return false
   try {
-    const issuer = `https://${env.CF_ACCESS_TEAM_DOMAIN.replace(/^https?:\\/\\//, '').replace(/\\/$/, '')}`
+    const issuer = `https://${env.CF_ACCESS_TEAM_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`
     const [headerPart, payloadPart, signaturePart] = token.split('.')
     if (!headerPart || !payloadPart || !signaturePart) return false
     const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(headerPart))) as { alg?: string; kid?: string }
@@ -112,7 +112,7 @@ function validateDimensions(width: unknown, height: unknown): width is number {
 
 function workflowForRequest(body: Json, env: Env): Json {
   const workflow = JSON.parse(env.COMFYUI_WORKFLOW_JSON) as Json
-  const prompt = structuredClone(workflow) as Record<string, { inputs?: Record<string, unknown> }>
+  const prompt = structuredClone(workflow) as unknown as Record<string, { inputs?: Record<string, unknown> }>
   const width = Number(body.width)
   const height = Number(body.height)
   if (!validateDimensions(width, height)) throw new Error('Dimensions invalides : utilise des multiples de 64 entre 512 et 1024.')
@@ -268,7 +268,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
       const record = history[outputMatch[1]] as Json | undefined
       const outputs = record?.outputs as Record<string, { images?: ComfyImage[] }> | undefined
       const image = outputs?.[outputMatch[2]]?.images?.[Number(outputMatch[3])]
-      if (!image || !/^[a-zA-Z0-9_.-]+$/.test(image.filename) || (image.subfolder && !/^[a-zA-Z0-9_./-]+$/.test(image.subfolder))) {
+      if (!image || !/^[a-zA-Z0-9_.-]+$/.test(image.filename) || (image.subfolder && (!/^[a-zA-Z0-9_./-]+$/.test(image.subfolder) || image.subfolder.split('/').includes('..')))) {
         return json({ error: 'output_not_found', message: 'Image introuvable.' }, 404)
       }
       const params = new URLSearchParams({ filename: image.filename, subfolder: image.subfolder ?? '', type: image.type ?? 'output' })
