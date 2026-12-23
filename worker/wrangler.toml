@@ -1,0 +1,20 @@
+name = "kenneth-ai-studio-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-23"
+workers_dev = true
+
+[vars]
+# Set this to the exact frontend origin when using a separate frontend domain.
+# STUDIO_ALLOWED_ORIGIN = "https://your-studio.example"
+
+# Configure these as secrets/vars in the Cloudflare dashboard or with wrangler secret put:
+# COMFYUI_BASE_URL
+# COMFYUI_WORKFLOW_JSON
+# STUDIO_API_TOKEN (for a private bearer-token setup), OR configure Cloudflare Access:
+# CF_ACCESS_TEAM_DOMAIN and CF_ACCESS_AUD
+# Optional:
+# COMFYUI_API_KEY
+# COMFYUI_POSITIVE_NODE_ID = "6"
+# COMFYUI_NEGATIVE_NODE_ID = "7"
+# COMFYUI_LATENT_NODE_ID = "5"
+# COMFYUI_SAMPLER_NODE_ID = "3"
