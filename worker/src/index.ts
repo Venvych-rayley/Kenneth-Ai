@@ -39,6 +39,7 @@ function getCorsHeaders(request: Request, env: Env): HeadersInit {
     'Access-Control-Allow-Origin': origin,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Cf-Access-Jwt-Assertion',
+    'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Max-Age': '86400',
     'Vary': 'Origin',
   }
@@ -68,7 +69,7 @@ async function validateAccessJwt(token: string, env: Env): Promise<boolean> {
     if (header.alg !== 'RS256' || payload.iss !== issuer || !payload.exp || payload.exp <= Date.now() / 1000) return false
     const audiences = Array.isArray(payload.aud) ? payload.aud : [payload.aud]
     if (!audiences.includes(env.CF_ACCESS_AUD)) return false
-    const keysResponse = await fetch(issuer + '/cdn-cgi/access/certs', { cf: { cacheTtl: 300, cacheEverything: true } } as RequestInit)
+    const keysResponse = await fetch(issuer + '/cdn-cgi/access/certs')
     if (!keysResponse.ok) return false
     const keys = (await keysResponse.json()) as { keys?: Json[] }
     const jwk = keys.keys?.find(key => key.kid === header.kid)
