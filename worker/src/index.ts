@@ -100,7 +100,8 @@ function comfyHeaders(env: Env): HeadersInit {
 }
 
 function comfyUrl(env: Env, path: string): string {
-  return env.COMFYUI_BASE_URL.replace(/\\/$/, '') + path
+  const base = env.COMFYUI_BASE_URL
+  return (base.endsWith('/') ? base.slice(0, -1) : base) + path
 }
 
 function validateDimensions(width: unknown, height: unknown): width is number {
