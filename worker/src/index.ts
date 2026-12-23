@@ -145,10 +145,6 @@ function parseJob(promptId: string, history: Json, baseUrl: string): JobResult {
   const outputNodes = record.outputs as Record<string, { images?: ComfyImage[] }> | undefined
   for (const [nodeId, node] of Object.entries(outputNodes ?? {})) {
     for (const [index, item] of (node.images ?? []).entries()) {
-      const params = new URLSearchParams({
-        node: nodeId,
-        index: String(index),
-      })
       outputs.push({
         id: nodeId + ':' + index,
         url: baseUrl + API_PREFIX + '/images/jobs/' + encodeURIComponent(promptId) + '/outputs/' + encodeURIComponent(nodeId) + '/' + index,
@@ -156,7 +152,6 @@ function parseJob(promptId: string, history: Json, baseUrl: string): JobResult {
         width: 0,
         height: 0,
       })
-      void params
     }
   }
   const completed = statusData?.completed === true || statusText === 'success'
@@ -303,7 +298,7 @@ export default {
     try {
       const response = await handleApi(request, env)
       const headers = new Headers(response.headers)
-      for (const [key, value] of Object.entries(cors)) headers.set(key, value)
+      new Headers(cors).forEach((value, key) => headers.set(key, value))
       return new Response(response.body, { status: response.status, headers })
     } catch {
       return json({ error: 'internal_error', message: 'Erreur interne du service Studio.' }, 500, cors)
