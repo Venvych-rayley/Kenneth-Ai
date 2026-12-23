@@ -61,7 +61,8 @@ function base64UrlToBytes(value: string): Uint8Array {
 async function validateAccessJwt(token: string, env: Env): Promise<boolean> {
   if (!env.CF_ACCESS_TEAM_DOMAIN || !env.CF_ACCESS_AUD) return false
   try {
-    const issuer = `https://${env.CF_ACCESS_TEAM_DOMAIN.replace(/^https?:\/\//, '').replace(/\/$/, '')}`
+    const teamDomain = env.CF_ACCESS_TEAM_DOMAIN.replace('https://', '').replace('http://', '')
+    const issuer = 'https://' + (teamDomain.endsWith('/') ? teamDomain.slice(0, -1) : teamDomain)
     const [headerPart, payloadPart, signaturePart] = token.split('.')
     if (!headerPart || !payloadPart || !signaturePart) return false
     const header = JSON.parse(new TextDecoder().decode(base64UrlToBytes(headerPart))) as { alg?: string; kid?: string }
