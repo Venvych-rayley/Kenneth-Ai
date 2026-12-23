@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import StoryBuilder from './features/story/StoryBuilder'
+import StoryboardStudio from './features/storyboard/StoryboardStudio'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -8,7 +9,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story'
+type View = 'overview' | 'characters' | 'story' | 'storyboard'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -100,12 +101,13 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
+          <button className={view === 'storyboard' ? 'nav-active' : ''} onClick={() => setView('storyboard')}>▤ <span>Storyboard Studio</span></button>
         </nav>
         <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'storyboard' ? 'Storyboard Studio' : 'Character Studio'}</div><div className="user-mark">K</div></header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
@@ -133,6 +135,11 @@ export default function App() {
             </div>
           </div>
           <div className="story-builder-wrap"><StoryBuilder projects={data.projects} /></div>
+        </section>}
+
+        {view === 'storyboard' && <section>
+          <div className="page-heading"><div className="eyebrow">04 / SCENE DIRECTION</div><h1>Storyboard Studio</h1><p>Organise les scènes, les lieux, les personnages, les dialogues et les mouvements de caméra.</p></div>
+          <StoryboardStudio projects={data.projects} characters={data.characters} />
         </section>}
 
         {view === 'characters' && <section>
