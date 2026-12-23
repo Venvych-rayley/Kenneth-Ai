@@ -3,6 +3,7 @@ import StoryBuilder from './features/story/StoryBuilder'
 import StoryboardStudio from './features/storyboard/StoryboardStudio'
 import VisualCharacterEngine from './features/visual/VisualCharacterEngine'
 import SceneToImageEngine from './features/scene-image/SceneToImageEngine'
+import BackupPanel from './features/backup/BackupPanel'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -11,7 +12,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story' | 'storyboard' | 'visual' | 'scene-image'
+type View = 'overview' | 'characters' | 'story' | 'storyboard' | 'visual' | 'scene-image' | 'backup'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -88,6 +89,28 @@ export default function App() {
     setNotice('Fiche personnage enregistrée.')
   }
 
+  function importBackup(incoming: { projects: Project[]; characters: Character[] }, mode: 'replace' | 'merge') {
+    if (mode === 'replace') {
+      persist({ projects: incoming.projects, characters: incoming.characters })
+      setSelectedProject(incoming.projects[0]?.id ?? '')
+      setCharacter(null)
+      return
+    }
+    const projects = [...data.projects]
+    const characters = [...data.characters]
+    for (const project of incoming.projects) {
+      const index = projects.findIndex(item => item.id === project.id)
+      if (index >= 0) projects[index] = project
+      else projects.push(project)
+    }
+    for (const item of incoming.characters) {
+      const index = characters.findIndex(existing => existing.id === item.id)
+      if (index >= 0) characters[index] = item
+      else characters.push(item)
+    }
+    persist({ projects, characters })
+  }
+
   function deleteCharacter(id: string) {
     persist({ ...data, characters: data.characters.filter(item => item.id !== id) })
   }
@@ -106,12 +129,13 @@ export default function App() {
           <button className={view === 'storyboard' ? 'nav-active' : ''} onClick={() => setView('storyboard')}>▤ <span>Storyboard Studio</span></button>
         <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Visual Character Engine</span></button>
           <button className={view === 'scene-image' ? 'nav-active' : ''} onClick={() => setView('scene-image')}>▧ <span>Scene-to-Image Engine</span></button>
+          <button className={view === 'backup' ? 'nav-active' : ''} onClick={() => setView('backup')}>⇧ <span>Sauvegarde</span></button>
         </nav>
         <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'storyboard' ? 'Storyboard Studio' : view === 'visual' ? 'Visual Character Engine' : view === 'scene-image' ? 'Scene-to-Image Engine' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'storyboard' ? 'Storyboard Studio' : view === 'visual' ? 'Visual Character Engine' : view === 'scene-image' ? 'Scene-to-Image Engine' : view === 'backup' ? 'Sauvegarde' : 'Character Studio'}</div><div className="user-mark">K</div></header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
@@ -147,6 +171,8 @@ export default function App() {
         </section>}
 
         {view === 'visual' && <section><div className="page-heading"><div className="eyebrow">03 / VISUAL CONTINUITY</div><h1>Visual Character Engine</h1><p>Prépare des références réutilisables pour préserver l’identité visuelle de tes personnages.</p></div><VisualCharacterEngine projects={data.projects} characters={data.characters} /></section>}
+
+        {view === 'backup' && <section><div className="page-heading"><div className="eyebrow">06 / DATA SAFETY</div><h1>Sauvegarde & restauration</h1><p>Exporte tes projets et personnages, ou restaure-les sur un autre navigateur.</p></div><BackupPanel projects={data.projects} characters={data.characters} onImport={importBackup} /></section>}
 
         {view === 'scene-image' && <section><div className="page-heading"><div className="eyebrow">05 / CINEMATIC IMAGE PROMPTS</div><h1>Scene-to-Image Engine</h1><p>Transforme les scènes de ton storyboard en prompts visuels détaillés, avec continuité des personnages et direction artistique.</p></div><SceneToImageEngine projects={data.projects} characters={data.characters} /></section>}
 
