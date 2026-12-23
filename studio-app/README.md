@@ -21,6 +21,6 @@ npm run typecheck
 npm run build
 ```
 
-The current Character Studio and project workspace use browser local storage. They are a frontend prototype, not a secure multi-user cloud product. The API, database, media workers and model runtimes will be developed as separate services.
+The current Character Studio and project workspace use browser local storage. They are a frontend prototype, not a secure multi-user cloud product. The API, database, media workers and model runtimes will be developed as separate services. The typed image-engine client contract is in `src/lib/engines/`; see `../docs/IMAGE_ENGINE_INTEGRATION.md` for the ComfyUI adapter plan. Image generation is not connected yet.
 
 No paid API is required by this frontend.
