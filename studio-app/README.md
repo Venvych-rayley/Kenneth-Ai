@@ -36,3 +36,8 @@ workflow and connect a reachable ComfyUI host. See
 `../docs/CLOUDFLARE_WORKER_SETUP.md`. The browser never receives ComfyUI
 credentials. A GPU host is still required; this project does not provide free
 unlimited GPU compute.
+
+The API base can be overridden with `VITE_STUDIO_API_BASE` (see
+`.env.example`). Prefer a same-origin Worker route protected by Cloudflare
+Access so browser requests and generated-image URLs share the authenticated
+site origin.
