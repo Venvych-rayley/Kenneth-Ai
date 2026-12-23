@@ -40,6 +40,7 @@ npm run build
 - Visual Character Engine that builds reusable character-reference prompts.
 - Scene-to-Image Engine that combines storyboard scenes with character and visual-reference details to prepare cinematic image prompts.
 - Local text export and clipboard actions for creative prompts.
+- JSON backup and restore for projects and characters, with validated import, merge or replace options.
 
 The modern creative workspace is a functional local-first prototype. Story outlines, storyboard scenes and visual prompts are prepared in the browser; this does not yet generate image, voice or video media. It is not yet a cloud-synced product. Data is stored in local browser storage and does not automatically transfer between devices.
 
@@ -66,7 +67,7 @@ The frontend must never contain private provider credentials. Heavy video infere
 - [x] Character Studio first implementation.
 - [x] Build and type-check workflows.
 - [ ] Add automated component and data-model tests.
-- [ ] Add export/import and backup tools.
+- [x] Add JSON export/import and backup tools for projects and characters.
 
 ### Creative production
 - [x] Rule-based story outline builder and structured scene breakdown.
