@@ -260,7 +260,7 @@ async function handleApi(request: Request, env: Env): Promise<Response> {
     }
   }
 
-  const outputMatch = path.match(/^\/images\/jobs\/([a-f0-9-]+)\/outputs\/([a-zA-Z0-9_-]+)\/(\\d+)$/)
+  const outputMatch = path.match(/^\/images\/jobs\/([a-f0-9-]+)\/outputs\/([a-zA-Z0-9_-]+)\/(\d+)$/)
   if (request.method === 'GET' && outputMatch) {
     try {
       const history = await getHistory(outputMatch[1], env)
