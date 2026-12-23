@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import StoryBuilder from './features/story/StoryBuilder'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -131,6 +132,7 @@ export default function App() {
               {data.projects.length === 0 ? <p className="muted">Aucun projet pour le moment.</p> : data.projects.map(project => <button key={project.id} className={'project-row ' + (selectedProject === project.id ? 'selected' : '')} onClick={() => setSelectedProject(project.id)}><b>{project.title}</b><small>{project.format} · {project.genre}</small></button>)}
             </div>
           </div>
+          <div className="story-builder-wrap"><StoryBuilder projects={data.projects} /></div>
         </section>}
 
         {view === 'characters' && <section>
