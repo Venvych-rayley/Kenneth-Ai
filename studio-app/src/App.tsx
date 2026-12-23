@@ -1,0 +1,164 @@
+import { useMemo, useState, type FormEvent } from 'react'
+import StoryBuilder from './features/story/StoryBuilder'
+
+type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
+type Character = {
+  id: string; projectId: string; name: string; role: string; age: string
+  appearance: string; wardrobe: string; personality: string; voice: string
+  motivation: string; backstory: string
+}
+type StudioData = { projects: Project[]; characters: Character[] }
+type View = 'overview' | 'characters' | 'story'
+
+const STORAGE_KEY = 'kenneth-ai-studio-v2'
+const emptyData: StudioData = { projects: [], characters: [] }
+
+function readData(): StudioData {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return emptyData
+    const parsed = JSON.parse(raw) as Partial<StudioData>
+    return { projects: parsed.projects ?? [], characters: parsed.characters ?? [] }
+  } catch {
+    return emptyData
+  }
+}
+
+const blankCharacter = (projectId: string): Character => ({
+  id: crypto.randomUUID(), projectId, name: '', role: 'Personnage principal', age: '',
+  appearance: '', wardrobe: '', personality: '', voice: '', motivation: '', backstory: '',
+})
+
+export default function App() {
+  const [data, setData] = useState<StudioData>(readData)
+  const [view, setView] = useState<View>('overview')
+  const [selectedProject, setSelectedProject] = useState('')
+  const [character, setCharacter] = useState<Character | null>(null)
+  const [notice, setNotice] = useState('Vos données restent dans le stockage local de ce navigateur.')
+
+  const activeProject = useMemo(
+    () => data.projects.find(project => project.id === selectedProject) ?? data.projects[0],
+    [data.projects, selectedProject],
+  )
+
+  function persist(next: StudioData) {
+    setData(next)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
+  }
+
+  function createProject(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const project: Project = {
+      id: crypto.randomUUID(),
+      title: String(form.get('title') ?? '').trim(),
+      genre: String(form.get('genre') ?? 'Drame'),
+      format: String(form.get('format') ?? 'Mini-film'),
+      synopsis: String(form.get('synopsis') ?? '').trim(),
+    }
+    if (!project.title) return
+    persist({ ...data, projects: [project, ...data.projects] })
+    setSelectedProject(project.id)
+    event.currentTarget.reset()
+    setNotice('Projet créé et enregistré sur cet appareil.')
+  }
+
+  function saveCharacter(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!character) return
+    const form = new FormData(event.currentTarget)
+    const saved: Character = {
+      ...character,
+      name: String(form.get('name') ?? '').trim(),
+      role: String(form.get('role') ?? ''),
+      age: String(form.get('age') ?? ''),
+      appearance: String(form.get('appearance') ?? ''),
+      wardrobe: String(form.get('wardrobe') ?? ''),
+      personality: String(form.get('personality') ?? ''),
+      voice: String(form.get('voice') ?? ''),
+      motivation: String(form.get('motivation') ?? ''),
+      backstory: String(form.get('backstory') ?? ''),
+    }
+    if (!saved.name) return
+    persist({ ...data, characters: [saved, ...data.characters.filter(item => item.id !== saved.id)] })
+    setCharacter(null)
+    setNotice('Fiche personnage enregistrée.')
+  }
+
+  function deleteCharacter(id: string) {
+    persist({ ...data, characters: data.characters.filter(item => item.id !== id) })
+  }
+
+  const projectCharacters = data.characters.filter(item => item.projectId === (activeProject?.id ?? ''))
+
+  return (
+    <div className="studio-shell">
+      <aside className="sidebar">
+        <div className="brand"><span className="brand-mark">✦</span><span><b>KENNETH AI STUDIO</b><small>CINEMATIC CREATION SUITE</small></span></div>
+        <div className="nav-label">ESPACE CRÉATIF</div>
+        <nav>
+          <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
+          <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
+          <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
+        </nav>
+        <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        {view === 'overview' && <section>
+          <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
+          <div className="stats">
+            <div className="stat"><small>PROJETS</small><strong>{data.projects.length}</strong></div>
+            <div className="stat"><small>PERSONNAGES</small><strong>{data.characters.length}</strong></div>
+            <div className="stat"><small>FICHES COMPLÈTES</small><strong>{data.characters.filter(item => item.appearance && item.personality && item.wardrobe).length}</strong></div>
+          </div>
+          <div className="section-heading"><h2>Projets récents</h2><button className="button-quiet" onClick={() => setView('story')}>Voir les projets →</button></div>
+          {data.projects.length === 0 ? <div className="empty-state"><span>✧</span><h3>Ton premier film commence ici.</h3><p>Crée un projet pour organiser ton histoire et ses personnages.</p><button className="button-primary" onClick={() => setView('story')}>Créer mon premier projet</button></div> :
+            <div className="project-grid">{data.projects.slice(0, 6).map(project => <button className="project-tile" key={project.id} onClick={() => { setSelectedProject(project.id); setView('characters') }}><span>{project.format} · {project.genre}</span><b>{project.title}</b><small>{project.synopsis || 'Synopsis à compléter'}</small></button>)}</div>}
+        </section>}
+
+        {view === 'story' && <section>
+          <div className="page-heading"><div className="eyebrow">01 / STORY DEVELOPMENT</div><h1>Projets & scénario</h1><p>Pose les bases de ton film ou de ta série.</p></div>
+          <div className="content-grid">
+            <form className="panel form-panel" onSubmit={createProject}>
+              <h2>Créer un projet</h2>
+              <label>Titre<input name="title" required maxLength={90} placeholder="Ex. L'Héritage du silence" /></label>
+              <div className="form-row"><label>Genre<select name="genre"><option>Drame</option><option>Romance</option><option>Thriller</option><option>Action</option><option>Comédie</option><option>Fantastique</option><option>Documentaire</option></select></label><label>Format<select name="format"><option>Mini-film</option><option>K-drama</option><option>Série</option><option>Film</option><option>Épisode court</option></select></label></div>
+              <label>Synopsis<textarea name="synopsis" rows={5} placeholder="Présente le personnage principal, son objectif et le conflit central..." /></label>
+              <button className="button-primary" type="submit">Enregistrer le projet</button>
+            </form>
+            <div className="panel"><h2>Bibliothèque</h2><p className="muted">Sélectionne un projet pour préparer ses personnages.</p>
+              {data.projects.length === 0 ? <p className="muted">Aucun projet pour le moment.</p> : data.projects.map(project => <button key={project.id} className={'project-row ' + (selectedProject === project.id ? 'selected' : '')} onClick={() => setSelectedProject(project.id)}><b>{project.title}</b><small>{project.format} · {project.genre}</small></button>)}
+            </div>
+          </div>
+          <div className="story-builder-wrap"><StoryBuilder projects={data.projects} /></div>
+        </section>}
+
+        {view === 'characters' && <section>
+          <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
+          <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
+          {!activeProject ? <div className="empty-state"><h3>Commence par créer un projet.</h3><p>Chaque personnage doit être associé à un film ou à une série.</p><button className="button-primary" onClick={() => setView('story')}>Créer un projet</button></div> :
+            <div className="character-layout">
+              <div className="character-list">{projectCharacters.length === 0 ? <div className="empty-state compact">Aucun personnage pour ce projet.</div> : projectCharacters.map(item => <article className="character-card" key={item.id}><div className="character-avatar">{item.name.slice(0, 1).toUpperCase()}</div><div className="character-summary"><b>{item.name}</b><small>{item.role}</small><p>{item.personality || 'Personnalité à définir'}</p></div><button className="button-quiet" onClick={() => setCharacter(item)}>Modifier</button><button className="delete-button" aria-label={'Supprimer ' + item.name} onClick={() => deleteCharacter(item.id)}>×</button></article>)}</div>
+              {character && <form className="panel form-panel character-form" onSubmit={saveCharacter}>
+                <div className="form-title"><div><div className="eyebrow">CHARACTER PROFILE</div><h2>Fiche du personnage</h2></div><button type="button" className="button-quiet" onClick={() => setCharacter(null)}>Fermer</button></div>
+                <div className="form-row"><label>Nom<input name="name" required defaultValue={character.name} placeholder="Nom complet" /></label><label>Âge<input name="age" defaultValue={character.age} placeholder="Âge" /></label></div>
+                <label>Rôle<select name="role" defaultValue={character.role}><option>Personnage principal</option><option>Antagoniste</option><option>Personnage secondaire</option><option>Allié</option><option>Mentor</option><option>Personnage récurrent</option></select></label>
+                <label>Apparence physique<textarea name="appearance" rows={3} defaultValue={character.appearance} placeholder="Taille, silhouette, visage, cheveux, signes distinctifs..." /></label>
+                <label>Vêtements & accessoires<textarea name="wardrobe" rows={3} defaultValue={character.wardrobe} placeholder="Tenue habituelle, couleurs, accessoires et variations selon les scènes..." /></label>
+                <label>Personnalité<textarea name="personality" rows={3} defaultValue={character.personality} placeholder="Qualités, défauts, peurs, habitudes et contradictions..." /></label>
+                <label>Voix & manière de parler<textarea name="voice" rows={2} defaultValue={character.voice} placeholder="Timbre, accent, débit, expressions habituelles..." /></label>
+                <label>Motivation principale<textarea name="motivation" rows={2} defaultValue={character.motivation} placeholder="Que veut-il vraiment obtenir ?" /></label>
+                <label>Histoire personnelle<textarea name="backstory" rows={3} defaultValue={character.backstory} placeholder="Origines, événements marquants, secrets..." /></label>
+                <button className="button-primary" type="submit">Sauvegarder la fiche</button>
+              </form>}
+            </div>}
+          <div className="info-note">Les fiches servent actuellement de références textuelles. La génération de portraits et la continuité visuelle assistée par IA seront connectées dans une étape ultérieure.</div>
+        </section>}
+        <div className="toast" role="status">{notice}</div>
+        <footer>KENNETH AI STUDIO · Built for stories worth telling.</footer>
+      </main>
+    </div>
+  )
+}

@@ -1,139 +1,152 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KENNETH AI</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d18">
+<meta name="description" content="KENNETH AI STUDIO — atelier de préproduction cinématographique pour écrire, organiser et préparer vos histoires.">
+<title>KENNETH AI STUDIO — Cinematic Story Generator</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #081426;
-  color: white;
-}
-header {
-  padding: 22px;
-  border-bottom: 1px solid #24364f;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.logo {
-  background: #2866d7;
-  padding: 12px;
-  border-radius: 14px;
-  font-size: 24px;
-}
-h1 { font-size: 21px; margin: 0; }
-header p { color: #91a8c8; margin: 5px 0 0; font-size: 12px; }
-main {
-  max-width: 700px;
-  margin: auto;
-  padding: 30px 18px;
-}
-.welcome { text-align: center; margin: 55px 0 35px; }
-.welcome h2 { font-size: 29px; }
-.welcome p { color: #a5b5cc; line-height: 1.6; }
-.modules {
-  display: grid;
-  grid-template-columns: repeat(2,1fr);
-  gap: 12px;
-}
-.module {
-  background: #14243b;
-  border: 1px solid #263d5c;
-  padding: 20px;
-  border-radius: 15px;
-}
-.module span { font-size: 25px; }
-.module h3 { margin-bottom: 5px; }
-.module p { color: #9aacc5; font-size: 12px; }
-.chat {
-  margin-top: 30px;
-  background: #14243b;
-  border-radius: 17px;
-  padding: 15px;
-}
-textarea {
-  width: 100%;
-  background: #0b192d;
-  color: white;
-  border: 1px solid #344967;
-  border-radius: 10px;
-  padding: 13px;
-  resize: vertical;
-  font-size: 15px;
-}
-button {
-  background: #3478ed;
-  color: white;
-  border: 0;
-  border-radius: 10px;
-  padding: 13px 20px;
-  margin-top: 10px;
-  font-weight: bold;
-}
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #7288a5;
-  font-size: 12px;
-}
+:root{color-scheme:dark;--bg:#090d18;--panel:#111827;--panel2:#151f31;--line:#263247;--muted:#91a0b8;--text:#f3f6fc;--blue:#6d8cff;--cyan:#69d7d0;--gold:#e8bd72;--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#1c2b4a 0,transparent 42%),var(--bg);color:var(--text);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:248px minmax(0,1fr)}
+.sidebar{border-right:1px solid var(--line);background:#0c1220eF;padding:22px 16px;display:flex;flex-direction:column;gap:26px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px}.brand-mark{width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,#7894ff,#4259c7);display:grid;place-items:center;font-size:20px;box-shadow:0 8px 24px #506de944}.brand strong{display:block;letter-spacing:.08em;font-size:12px}.brand small{color:var(--muted);font-size:10px;letter-spacing:.13em}
+.nav-label{color:#65738b;font-size:10px;font-weight:800;letter-spacing:.16em;padding:0 11px;margin:3px 0 8px}.nav{display:grid;gap:5px}.nav button{border:0;background:transparent;color:#a9b5c9;text-align:left;padding:11px 12px;border-radius:11px;display:flex;align-items:center;gap:12px}.nav button:hover,.nav button.active{background:#1a2740;color:#fff}.nav button.active{box-shadow:inset 2px 0 var(--blue)}.nav .ico{width:19px;text-align:center;font-size:16px}.side-bottom{margin-top:auto}.plan{border:1px solid #2b3a53;background:linear-gradient(145deg,#18243a,#111a2b);padding:15px;border-radius:15px}.plan b{font-size:12px}.plan p{font-size:11px;color:var(--muted);margin:6px 0 12px}.tiny{font-size:10px;color:#7f8da5}
+main{min-width:0;padding:26px clamp(18px,4vw,52px) 60px;max-width:1600px;width:100%;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:32px}.crumb{color:var(--muted);font-size:12px}.top-actions{display:flex;align-items:center;gap:10px}.status{display:flex;align-items:center;gap:7px;color:#a9b7cb;font-size:11px;border:1px solid var(--line);border-radius:30px;padding:7px 11px}.dot{width:7px;height:7px;border-radius:50%;background:#e8bd72;box-shadow:0 0 10px #e8bd72}.avatar{width:34px;height:34px;border-radius:50%;background:#273958;display:grid;place-items:center;font-weight:700}
+.view{display:none}.view.active{display:block}.eyebrow{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:.19em;text-transform:uppercase}.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:28px}.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.08;letter-spacing:-.04em;margin:9px 0 10px}.hero p{color:var(--muted);max-width:590px;margin:0}.primary,.secondary,.ghost{border-radius:11px;padding:11px 15px;font-weight:700;border:1px solid transparent}.primary{background:linear-gradient(135deg,#7894ff,#5269d5);color:white;box-shadow:0 8px 24px #5269d533}.primary:hover{filter:brightness(1.08)}.secondary{background:#1b2941;border-color:#30415e;color:#e5ebf6}.ghost{background:transparent;border-color:var(--line);color:#b7c3d6}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:24px 0}.stat,.panel,.project-card,.tool-card{background:linear-gradient(145deg,#141e30,#101827);border:1px solid var(--line);border-radius:var(--radius)}.stat{padding:17px 18px}.stat span{color:var(--muted);font-size:11px}.stat strong{display:block;font-size:25px;margin-top:5px;letter-spacing:-.04em}.stat small{color:#8291aa;font-size:10px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:30px 0 14px}.section-head h2{font-size:16px;margin:0}.section-head span{color:var(--muted);font-size:11px}
+.projects{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.project-card{overflow:hidden}.cover{height:126px;padding:15px;display:flex;align-items:end;background:linear-gradient(135deg,#243c5e,#141c32 65%,#573e45);position:relative}.cover:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#080d18bb,transparent 70%)}.cover.alt{background:linear-gradient(135deg,#3c334e,#1b2944 60%,#315b66)}.cover.third{background:linear-gradient(135deg,#594337,#242b42 60%,#344c5c)}.cover span{position:relative;z-index:1;font-size:10px;letter-spacing:.15em;color:#d8e3f5}.project-info{padding:14px}.project-info h3{margin:0 0 5px;font-size:14px}.project-info p{margin:0;color:var(--muted);font-size:11px}.project-meta{display:flex;justify-content:space-between;margin-top:14px;color:#8291aa;font-size:10px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);gap:16px}.panel{padding:20px}.panel h2,.panel h3{margin:0 0 8px}.panel p{color:var(--muted);font-size:12px;margin:0 0 16px}.field{display:grid;gap:7px;margin:14px 0}.field label{font-size:11px;color:#b5c2d7;font-weight:700}.field input,.field textarea,.field select{width:100%;border:1px solid #30415b;background:#0b1321;color:#edf2fb;border-radius:10px;padding:12px;outline:none}.field textarea{min-height:116px;resize:vertical}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #7894ff20}.hint{color:#75849c;font-size:10px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{border:1px solid #30415b;background:#121e30;color:#aebbd0;border-radius:30px;padding:7px 11px;font-size:10px}.chip.selected{border-color:#7894ff;color:#fff;background:#25365b}
+.steps{display:grid;gap:12px}.step{display:flex;gap:12px;align-items:start;padding:12px;border:1px solid #26364e;border-radius:12px}.step-num{width:25px;height:25px;border-radius:8px;background:#25365b;color:#aebeff;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none}.step b{font-size:12px}.step small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.character-grid,.tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.character{padding:18px;border:1px solid var(--line);background:#121c2c;border-radius:16px}.portrait{width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,#596f9b,#29364e);display:grid;place-items:center;font-size:21px;margin-bottom:12px}.character h3{font-size:14px;margin:0 0 3px}.character p{font-size:11px;color:var(--muted);margin:0}
+.notice{padding:13px 15px;border:1px solid #665334;background:#30271866;border-radius:12px;color:#dfc28d;font-size:11px;margin-top:16px}
+.empty{padding:35px;text-align:center;border:1px dashed #35445d;border-radius:15px;color:var(--muted);font-size:12px}
+footer{color:#64738b;font-size:10px;text-align:center;margin-top:45px}
+.mobile-head{display:none}
+@media(max-width:950px){.app{grid-template-columns:205px 1fr}.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.character-grid,.tool-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.app{display:block}.sidebar{position:fixed;z-index:5;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;padding:7px 8px calc(7px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);background:#0c1220f5;display:block}.brand,.nav-label,.side-bottom{display:none}.nav{display:flex;justify-content:space-around;gap:2px}.nav button{display:grid;justify-items:center;gap:2px;padding:7px 5px;font-size:9px;flex:1;text-align:center}.nav .ico{font-size:17px}.app main{padding:19px 15px 105px}.topbar{margin-bottom:24px}.hero{display:block}.hero .primary{margin-top:17px;width:100%}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:20px}.stat span{font-size:10px}.projects{grid-template-columns:1fr}.workspace{grid-template-columns:1fr}.character-grid,.tool-grid{grid-template-columns:1fr 1fr}.status{font-size:0}.status .dot{margin:0}.section-head{margin-top:24px}}
+@media(max-width:390px){.character-grid,.tool-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:span 2}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">✦</div>
-  <div>
-    <h1>KENNETH AI</h1>
-    <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
-  </div>
-</header>
-
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">✦</div><div><strong>KENNETH AI STUDIO</strong><small>AI CINEMATIC STORY GENERATOR</small></div></div>
+  <div><div class="nav-label">WORKSPACE</div><nav class="nav" aria-label="Navigation principale">
+    <button class="active" data-view="dashboard"><span class="ico">⌂</span>Accueil</button>
+    <button data-view="story"><span class="ico">✎</span>Scénario</button>
+    <button data-view="characters"><span class="ico">♙</span>Personnages</button>
+    <button data-view="scenes"><span class="ico">▧</span>Storyboard</button>
+    <button data-view="voice"><span class="ico">♫</span>Voix & audio</button>
+    <button data-view="library"><span class="ico">▤</span>Productions</button>
+  </nav></div>
+  <div class="side-bottom"><div class="plan"><b>Votre studio créatif</b><p>Préparez vos histoires et organisez vos projets. Les moteurs IA seront connectés progressivement.</p><span class="tiny">MODE PROTOTYPE · SANS API PAYANTE</span></div></div>
+</aside>
 <main>
-  <section class="welcome">
-    <h2>Welcome to KENNETH AI</h2>
-    <p>Your intelligent assistant for creativity,
-    learning, communication and innovation.</p>
-  </section>
+  <div class="topbar"><div class="crumb">Studio / <span id="crumb-current">Accueil</span></div><div class="top-actions"><div class="status"><i class="dot"></i> Moteurs vidéo : à connecter</div><div class="avatar">K</div></div></div>
 
-  <section class="modules">
-    <div class="module">
-      <span>💬</span>
-      <h3>AI Chat</h3>
-      <p>Ask anything and explore ideas.</p>
+  <section class="view active" id="view-dashboard">
+    <div class="hero"><div><div class="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Donnez vie à vos<br>histoires.</h1><p>Un espace de création pour imaginer des séries, construire des personnages et préparer chaque scène avec une vision cinématographique.</p></div><button class="primary" data-go="story">＋ Créer une histoire</button></div>
+    <div class="stats">
+      <div class="stat"><span>Projets créés</span><strong id="project-count">0</strong><small>Dans votre espace de travail</small></div>
+      <div class="stat"><span>Personnages</span><strong id="character-count">0</strong><small>Fiches enregistrées</small></div>
+      <div class="stat"><span>Scènes préparées</span><strong id="scene-count">0</strong><small>Dans vos storyboards</small></div>
     </div>
-    <div class="module">
-      <span>🎨</span>
-      <h3>AI Images</h3>
-      <p>Create images from your imagination.</p>
-    </div>
-    <div class="module">
-      <span>🎬</span>
-      <h3>AI Videos</h3>
-      <p>Bring your stories to life.</p>
-    </div>
-    <div class="module">
-      <span>🎙️</span>
-      <h3>AI Voice</h3>
-      <p>Discover voice-powered AI.</p>
+    <div class="section-head"><h2>Vos projets récents</h2><span>Enregistrés sur cet appareil</span></div>
+    <div class="projects" id="recent-projects"><div class="empty">Aucun projet pour le moment. Votre première histoire commence ici.</div></div>
+    <div class="section-head"><h2>Votre chaîne de production</h2><span>De l'idée au film</span></div>
+    <div class="workspace">
+      <div class="panel"><h3>Un studio, plusieurs étapes</h3><p>Construisez votre film progressivement, sans perdre le fil de votre histoire.</p><div class="steps">
+        <div class="step"><span class="step-num">01</span><div><b>Écrire l'histoire</b><small>Concept, genre, synopsis et dialogues.</small></div></div>
+        <div class="step"><span class="step-num">02</span><div><b>Créer les personnages</b><small>Identité, apparence, personnalité et continuité.</small></div></div>
+        <div class="step"><span class="step-num">03</span><div><b>Découper en scènes</b><small>Plans, décors, mouvements et ambiance.</small></div></div>
+        <div class="step"><span class="step-num">04</span><div><b>Produire et monter</b><small>Images, clips, voix, musique et export final — moteurs à connecter.</small></div></div>
+      </div></div>
+      <div class="panel"><h3>Une ambition cinématographique</h3><p>KENNETH AI STUDIO est conçu pour préparer des formats courts comme des épisodes plus longs.</p><div class="chips"><span class="chip selected">K-drama</span><span class="chip">Mini-film</span><span class="chip">Série</span><span class="chip">Animation</span><span class="chip">Documentaire</span></div><div class="notice">Important : cette première version est une interface de préproduction. Elle n'invente pas de fausses générations vidéo. Les moteurs open source seront intégrés dans une prochaine étape.</div></div>
     </div>
   </section>
 
-  <section class="chat">
-    <h3>Start a conversation</h3>
-    <textarea rows="3"
-      placeholder="Ask KENNETH AI anything..."></textarea>
-    <button onclick="alert('Your AI assistant is coming soon!')">
-      Send message →
-    </button>
+  <section class="view" id="view-story">
+    <div class="hero"><div><div class="eyebrow">01 / STORY ENGINE</div><h1>Construisez votre histoire.</h1><p>Définissez l'univers de votre film avant de passer à la création des personnages et des scènes.</p></div></div>
+    <div class="workspace">
+      <div class="panel">
+        <h2>Nouveau projet</h2><p>Les informations sont sauvegardées localement dans ce navigateur.</p>
+        <form id="project-form">
+          <div class="field"><label for="title">Titre du projet</label><input id="title" required maxlength="80" placeholder="Ex. L'Héritage du silence"></div>
+          <div class="row"><div class="field"><label for="genre">Genre</label><select id="genre"><option>Romance</option><option>Drame</option><option>Thriller</option><option>Action</option><option>Comédie</option><option>Fantastique</option><option>Documentaire</option></select></div><div class="field"><label for="format">Format</label><select id="format"><option>Mini-film</option><option>Série</option><option>K-drama</option><option>Film</option><option>Épisode court</option></select></div></div>
+          <div class="field"><label for="duration">Durée souhaitée</label><select id="duration"><option>1 à 3 minutes</option><option>5 à 10 minutes</option><option>15 à 30 minutes</option><option>30 à 60 minutes</option><option>Plus d'une heure</option></select></div>
+          <div class="field"><label for="synopsis">Résumé de l'histoire</label><textarea id="synopsis" placeholder="Décrivez l'idée principale, le conflit et ce que le spectateur doit ressentir..."></textarea></div>
+          <button class="primary" type="submit">Enregistrer le projet →</button>
+        </form>
+      </div>
+      <div class="panel"><h3>Conseil d'écriture</h3><p>Une bonne histoire repose sur un personnage qui veut quelque chose, un obstacle qui l'en empêche et des conséquences s'il échoue.</p><div class="steps"><div class="step"><span class="step-num">A</span><div><b>Le désir</b><small>Que cherche le personnage principal ?</small></div></div><div class="step"><span class="step-num">B</span><div><b>Le conflit</b><small>Qui ou quoi s'oppose à lui ?</small></div></div><div class="step"><span class="step-num">C</span><div><b>L'enjeu</b><small>Qu'a-t-il à perdre ou à gagner ?</small></div></div></div></div>
+    </div>
+    <div class="panel" style="margin-top:16px">
+      <div class="eyebrow">STORY BUILDER · MODE HORS LIGNE</div>
+      <h2>Développer le scénario</h2>
+      <p>Créez une première structure narrative à partir d'un projet enregistré. Cet outil utilise des modèles d'écriture locaux : ce n'est pas encore une génération par intelligence artificielle.</p>
+      <div class="field"><label for="script-project">Choisir un projet</label><select id="script-project"><option value="">— Sélectionnez une histoire —</option></select></div>
+      <div class="row"><button class="primary" type="button" id="generate-script">Créer le plan narratif</button><button class="secondary" type="button" id="copy-script">Copier le texte</button><button class="ghost" type="button" id="download-script">Exporter en .txt</button></div>
+      <div class="field"><label for="script-output">Plan de scénario modifiable</label><textarea id="script-output" style="min-height:320px" placeholder="Le plan narratif apparaîtra ici. Vous pourrez ensuite le modifier et l'exporter."></textarea></div>
+      <span class="hint">Conseil : enrichissez chaque séquence avec les dialogues, les émotions, les actions et les détails visuels avant de passer au storyboard.</span>
+    </div>
   </section>
+
+  <section class="view" id="view-characters">
+    <div class="hero"><div><div class="eyebrow">02 / CHARACTER STUDIO</div><h1>Des personnages mémorables.</h1><p>Gardez une trace des identités, traits et rôles pour assurer la cohérence de votre univers.</p></div><button class="primary" id="add-character">＋ Ajouter un personnage</button></div>
+    <div class="character-grid" id="characters-list"><div class="empty">Aucun personnage enregistré.</div></div>
+    <div class="notice">Les portraits IA et la mémorisation visuelle entre les scènes ne sont pas encore activés. Cette version permet de préparer les fiches de personnages.</div>
+  </section>
+
+  <section class="view" id="view-scenes">
+    <div class="hero"><div><div class="eyebrow">03 / SCENE & STORYBOARD</div><h1>Planifiez chaque scène.</h1><p>Transformez votre scénario en séquences visuelles courtes et faciles à produire.</p></div><button class="primary" id="add-scene">＋ Ajouter une scène</button></div>
+    <div class="panel"><h2>Storyboard du projet</h2><p>Chaque scène peut devenir un clip distinct avant assemblage au montage.</p><div id="scenes-list" class="steps"><div class="empty">Aucune scène préparée. Ajoutez votre première séquence.</div></div></div>
+    <div class="notice">Pour préserver la cohérence et limiter les contraintes de calcul, le futur moteur vidéo travaillera scène par scène plutôt que de générer un long film en une seule opération.</div>
+  </section>
+
+  <section class="view" id="view-voice">
+    <div class="hero"><div><div class="eyebrow">04 / VOICE & SOUND</div><h1>Donnez une voix à votre univers.</h1><p>Préparez les dialogues, les langues et les intentions vocales de vos personnages.</p></div></div>
+    <div class="workspace">
+      <div class="panel"><h2>Fiche de dialogue</h2><p>Écrivez et organisez les répliques à enregistrer ou à synthétiser.</p><div class="field"><label for="speaker">Personnage</label><input id="speaker" placeholder="Nom du personnage"></div><div class="field"><label for="language">Langue</label><select id="language"><option>Français</option><option>English</option><option>한국어 / Coréen</option><option>Fon</option><option>Yorùbá</option></select></div><div class="field"><label for="dialogue">Dialogue</label><textarea id="dialogue" placeholder="Écrivez la réplique..."></textarea></div><button class="secondary" id="save-dialogue">Enregistrer le dialogue</button></div>
+      <div class="panel"><h3>Production audio</h3><p>Les pistes vocales, effets sonores et musiques seront organisés ici.</p><div class="steps"><div class="step"><span class="step-num">♫</span><div><b>Voix synthétiques</b><small>Moteur TTS open source à intégrer.</small></div></div><div class="step"><span class="step-num">♪</span><div><b>Ambiance & musique</b><small>Pistes libres de droits ou originales.</small></div></div><div class="step"><span class="step-num">CC</span><div><b>Sous-titres</b><small>Préparation multilingue prévue.</small></div></div></div><div class="notice">Aucune piste audio n'est générée dans cette version de démonstration.</div></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-library">
+    <div class="hero"><div><div class="eyebrow">YOUR CREATIVE LIBRARY</div><h1>Vos productions.</h1><p>Retrouvez les projets créés sur cet appareil et leur état de préparation.</p></div><button class="secondary" data-go="story">＋ Nouveau projet</button></div>
+    <div id="library-list" class="projects"><div class="empty">Votre bibliothèque est vide.</div></div>
+  </section>
+
+  <footer>KENNETH AI STUDIO · Une création KENTECH · Prototype évolutif · 2026</footer>
 </main>
-
-<footer>
-  © 2026 KENNETH AI — All rights reserved.
-</footer>
+</div>
+<script>
+const KEY='kenneth-ai-studio-v1';
+const state=loadState();
+function loadState(){try{const s=JSON.parse(localStorage.getItem(KEY))||{};return{projects:s.projects||[],characters:s.characters||[],scenes:s.scenes||[],dialogues:s.dialogues||[],scripts:s.scripts||[]}}catch{return{projects:[],characters:[],scenes:[],dialogues:[],scripts:[]}}}
+function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function go(name){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));const labels={dashboard:'Accueil',story:'Scénario',characters:'Personnages',scenes:'Storyboard',voice:'Voix & audio',library:'Productions'};document.getElementById('crumb-current').textContent=labels[name]||name;window.scrollTo({top:0,behavior:'smooth'})}
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.view)));
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.go)));
+document.getElementById('project-form').addEventListener('submit',e=>{e.preventDefault();const project={id:Date.now(),title:document.getElementById('title').value.trim(),genre:document.getElementById('genre').value,format:document.getElementById('format').value,duration:document.getElementById('duration').value,synopsis:document.getElementById('synopsis').value.trim(),created:new Date().toLocaleDateString('fr-FR')};if(!project.title)return;state.projects.unshift(project);e.target.reset();save();go('library')});
+document.getElementById('add-character').addEventListener('click',()=>{const name=prompt('Nom du personnage :');if(!name?.trim())return;const role=prompt('Rôle dans l’histoire :')||'À définir';const traits=prompt('Traits de personnalité :')||'À définir';state.characters.push({id:Date.now(),name:name.trim(),role,traits});save()});
+document.getElementById('add-scene').addEventListener('click',()=>{const title=prompt('Titre de la scène :');if(!title?.trim())return;const location=prompt('Lieu / décor :')||'À définir';const action=prompt('Que voit-on dans cette scène ?')||'À définir';state.scenes.push({id:Date.now(),title:title.trim(),location,action});save()});
+function refreshScriptProjects(){const select=document.getElementById('script-project');const current=select.value;select.innerHTML='<option value="">— Sélectionnez une histoire —</option>'+state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.title)+'</option>').join('');if(state.projects.some(p=>String(p.id)===current))select.value=current}
+function buildStoryPlan(p){const duration=p.duration||'5 à 10 minutes';const synopsis=p.synopsis||'Le personnage principal poursuit un objectif important, mais un obstacle vient bouleverser son quotidien.';const genreTone={Romance:'les émotions, les choix du cœur et les obstacles relationnels',Drame:'les conflits humains, les sacrifices et les conséquences',Thriller:'le suspense, les indices et les révélations progressives',Action:'le danger, le rythme et les décisions sous pression',Comédie:'les situations inattendues, les contrastes et le timing',Fantastique:'les règles de l’univers, le mystère et la découverte',Documentaire:'les faits, les témoignages et la progression de l’enquête'}[p.genre]||'les émotions et les conflits';const length=duration.includes('1 à 3')?3:duration.includes('5 à 10')?5:duration.includes('15 à 30')?7:duration.includes('30 à 60')?9:12;const beats=['Ouverture : présenter le personnage principal, son quotidien et le lieu.','Déclencheur : un événement vient bouleverser son équilibre.','Premier choix : le personnage décide d’agir et s’engage dans son objectif.','Complications : les obstacles deviennent plus difficiles et les relations évoluent.','Point de bascule : une découverte ou une erreur change la direction de l’histoire.','Crise : le personnage doit faire face à sa plus grande difficulté.','Climax : il prend une décision décisive qui résout le conflit central.','Dénouement : montrer les conséquences et ce qui a changé.'];const count=Math.min(length,beats.length);let out='TITRE : '+p.title+'\nGENRE : '+p.genre+'\nFORMAT : '+p.format+'\nDURÉE CIBLE : '+duration+'\n\nCONCEPT DE DÉPART\n'+synopsis+'\n\nINTENTION DE MISE EN SCÈNE\nPrivilégier '+genreTone+'. Garder une progression claire, des enjeux visibles et une évolution crédible du personnage principal.\n\nSTRUCTURE PROPOSÉE\n';for(let i=0;i<count;i++){out+='\nSÉQUENCE '+String(i+1).padStart(2,'0')+' — '+beats[i]+'\nObjectif : faire avancer l’intrigue et révéler quelque chose du personnage.\nVisuel : préciser le décor, la lumière, le cadrage et le mouvement de caméra.\nSon : définir l’ambiance, les silences et les sons importants.\nDialogue : écrire uniquement les répliques nécessaires, avec une intention claire.\n'}out+='\nÀ DÉVELOPPER\n1. Nommer le protagoniste et préciser son désir.\n2. Définir l’antagonisme ou l’obstacle principal.\n3. Ajouter les personnages secondaires et leurs motivations.\n4. Écrire les dialogues et les transitions.\n5. Transformer chaque séquence en scènes détaillées dans le storyboard.\n\nNote : ce document est une trame de travail générée par des règles locales, pas un scénario final ni une génération IA.';return out}
+document.getElementById('generate-script').addEventListener('click',()=>{const id=document.getElementById('script-project').value;const p=state.projects.find(x=>String(x.id)===id);if(!p){alert('Créez ou sélectionnez d’abord un projet.');return}const output=buildStoryPlan(p);document.getElementById('script-output').value=output;state.scripts=state.scripts.filter(x=>x.projectId!==p.id);state.scripts.push({projectId:p.id,title:p.title,text:output,updated:new Date().toISOString()});save()});
+document.getElementById('copy-script').addEventListener('click',async()=>{const text=document.getElementById('script-output').value;if(!text){alert('Aucun scénario à copier.');return}try{await navigator.clipboard.writeText(text);alert('Scénario copié.')}catch{document.getElementById('script-output').select();alert('Sélectionnez le texte puis copiez-le.')}});
+document.getElementById('download-script').addEventListener('click',()=>{const text=document.getElementById('script-output').value;if(!text){alert('Aucun scénario à exporter.');return}const blob=new Blob([text],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='kenneth-ai-scenario.txt';a.click();URL.revokeObjectURL(url)});
+document.getElementById('save-dialogue').addEventListener('click',()=>{const speaker=document.getElementById('speaker').value.trim(),text=document.getElementById('dialogue').value.trim();if(!speaker||!text){alert('Ajoutez un personnage et son dialogue.');return}state.dialogues.push({speaker,language:document.getElementById('language').value,text});save();document.getElementById('dialogue').value='';alert('Dialogue enregistré dans ce navigateur.')});
+function projectCard(p,i){return '<article class="project-card"><div class="cover '+(i%3===1?'alt':i%3===2?'third':'')+'"><span>'+esc(p.format.toUpperCase())+' · '+esc(p.genre.toUpperCase())+'</span></div><div class="project-info"><h3>'+esc(p.title)+'</h3><p>'+esc(p.synopsis||'Synopsis à compléter.')+'</p><div class="project-meta"><span>'+esc(p.duration)+'</span><span>'+esc(p.created)+'</span></div></div></article>'}
+function render(){refreshScriptProjects();document.getElementById('project-count').textContent=state.projects.length;document.getElementById('character-count').textContent=state.characters.length;document.getElementById('scene-count').textContent=state.scenes.length;
+const recent=document.getElementById('recent-projects'),library=document.getElementById('library-list');const cards=state.projects.map(projectCard).join('');recent.innerHTML=cards||'<div class="empty">Aucun projet pour le moment. Votre première histoire commence ici.</div>';library.innerHTML=cards||'<div class="empty">Votre bibliothèque est vide.</div>';
+document.getElementById('characters-list').innerHTML=state.characters.map(c=>'<article class="character"><div class="portrait">♙</div><h3>'+esc(c.name)+'</h3><p>'+esc(c.role)+'</p><p style="margin-top:9px">'+esc(c.traits)+'</p></article>').join('')||'<div class="empty">Aucun personnage enregistré.</div>';
+document.getElementById('scenes-list').innerHTML=state.scenes.map((s,i)=>'<div class="step"><span class="step-num">'+String(i+1).padStart(2,'0')+'</span><div><b>'+esc(s.title)+'</b><small>'+esc(s.location)+' — '+esc(s.action)+'</small></div></div>').join('')||'<div class="empty">Aucune scène préparée. Ajoutez votre première séquence.</div>'}
+render();
+</script>
 </body>
 </html>

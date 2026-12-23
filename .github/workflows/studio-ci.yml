@@ -1,0 +1,26 @@
+name: Studio app checks
+
+on:
+  pull_request:
+    paths:
+      - "studio-app/**"
+      - ".github/workflows/studio-ci.yml"
+  push:
+    branches: ["studio/first-interface"]
+    paths:
+      - "studio-app/**"
+
+jobs:
+  typecheck-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run build
