@@ -52,10 +52,10 @@ function safeEqual(a: string, b: string): boolean {
   return result === 0
 }
 
-function base64UrlToBytes(value: string): Uint8Array {
+function base64UrlToBytes(value: string): ArrayBuffer {
   const normalized = value.replace(/-/g, '+').replace(/_/g, '/')
   const binary = atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '='))
-  return Uint8Array.from(binary, char => char.charCodeAt(0))
+  return Uint8Array.from(binary, char => char.charCodeAt(0)).buffer as ArrayBuffer
 }
 
 async function validateAccessJwt(token: string, env: Env): Promise<boolean> {
@@ -76,7 +76,7 @@ async function validateAccessJwt(token: string, env: Env): Promise<boolean> {
     const jwk = keys.keys?.find(key => key.kid === header.kid)
     if (!jwk) return false
     const publicKey = await crypto.subtle.importKey('jwk', jwk as JsonWebKey, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify'])
-    const signed = new TextEncoder().encode(headerPart + '.' + payloadPart)
+    const signed = new TextEncoder().encode(headerPart + '.' + payloadPart).buffer as ArrayBuffer
     return crypto.subtle.verify('RSASSA-PKCS1-v1_5', publicKey, base64UrlToBytes(signaturePart), signed)
   } catch {
     return false
