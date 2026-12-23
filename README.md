@@ -1,69 +1,101 @@
 # KENNETH AI STUDIO
 
-**AI Cinematic Story Generator** — an evolving workspace for developing stories, characters, scenes and audiovisual productions.
+**AI Cinematic Story Generator** — a modular workspace for developing stories, characters, scenes and audiovisual productions.
 
-KENNETH AI STUDIO aims to help independent creators prepare short films, episodic series and cinematic stories. The first milestone focuses on reliable pre-production tools; AI generation engines will be connected incrementally.
+## Current direction
 
-## Current prototype
+The project is moving from a single-file HTML prototype to a maintainable application architecture. The modern frontend lives in `studio-app/` and uses:
 
-The current web interface includes:
-- Project creation with genre, format, target duration and synopsis.
-- Character records for identity, role and personality traits.
-- Scene/storyboard planning.
-- Dialogue notes with language selection.
-- A local project library and basic counters.
-- Responsive layout for desktop and mobile browsers.
+- **React** for the interactive user interface.
+- **TypeScript** for typed application logic and domain models.
+- **Vite** for development and production builds.
+- **CSS** for responsive styling.
 
-Data in this prototype is saved in the browser's local storage. It is not yet synced between devices and should not be considered cloud backup.
+The earlier root-level `index.html` is retained as a legacy prototype during the transition. New frontend development should happen in `studio-app/`.
+
+## Run the modern frontend
+
+```bash
+cd studio-app
+npm install
+npm run dev
+```
+
+Check types and create a production build:
+
+```bash
+npm run typecheck
+npm run build
+```
+
+## Current frontend capabilities
+
+- Project creation with genre, format and synopsis.
+- Character Studio with role, age, physical appearance, wardrobe, personality, voice, motivation and backstory.
+- Project-specific character lists.
+- Local browser persistence.
+- Responsive interface for desktop and mobile.
+
+The modern Character Studio is a first functional vertical slice. It is not yet a cloud-synced product. Data is stored in local browser storage and does not automatically transfer between devices.
+
+## Planned system architecture
+
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Frontend | React + TypeScript + Vite | Creative workspace and user interactions |
+| Styling | CSS | Responsive visual system |
+| API | TypeScript + Cloudflare Workers | Authentication, project API and job orchestration |
+| Database | SQL / Cloudflare D1 | Users, projects, characters, scenes and job metadata |
+| Media worker | Python | Model inference and media processing |
+| Image/video workflows | ComfyUI or compatible open-source runtimes | Scene-level image and video generation |
+| Editing/rendering | FFmpeg | Assemble clips, audio, subtitles and final exports |
+| Object storage | R2 or S3-compatible storage | Reference assets and rendered outputs |
+
+The frontend must never contain private provider credentials. Heavy video inference should run on a suitable GPU worker, not inside a browser or a lightweight Cloudflare Worker.
 
 ## Roadmap
 
-### Milestone 1 — Creative workspace
-- [x] Responsive studio interface
-- [x] Project creation and local persistence
-- [x] Character records
-- [x] Scene planning
-- [x] Dialogue notes
+### Foundation
+- [x] Preserve the existing prototype while introducing a separate modern app.
+- [x] React + TypeScript + Vite project scaffold.
+- [x] Character Studio first implementation.
+- [x] Build and type-check workflows.
+- [ ] Add automated component and data-model tests.
+- [ ] Add export/import and backup tools.
 
-### Milestone 2 — Production foundation
-- [ ] Move from local-only storage to a secure project API and database.
-- [ ] Add project export/import and backups.
-- [ ] Add structured screenplay and shot-list formats.
-- [ ] Add automated tests and accessibility checks.
+### Creative production
+- [ ] Screenplay editor and structured scene breakdown.
+- [ ] Shot lists, camera directions and continuity notes.
+- [ ] Character reference images and visual consistency workflow.
+- [ ] Storyboard and asset library.
 
-### Milestone 3 — Open-source media engines
-- [ ] Provider interface for image generation.
-- [ ] Provider interface for video generation (short clips per scene).
+### AI and media pipeline
+- [ ] Provider adapters for open-source image models.
+- [ ] Video generation in short scene-level clips.
 - [ ] Voice synthesis and subtitle pipeline.
-- [ ] FFmpeg-based assembly and export.
-- [ ] Character reference workflow for visual continuity.
+- [ ] FFmpeg assembly and export presets.
+- [ ] Render queue with progress and error reporting.
 
-### Milestone 4 — Production and publishing
-- [ ] Render job queue and progress tracking.
-- [ ] Project asset management and storage.
-- [ ] Export presets for social platforms.
-- [ ] Publishing integrations where APIs and permissions allow.
+### Accounts and cloud
+- [ ] Secure authentication and project API.
+- [ ] Database-backed project persistence.
+- [ ] Private asset storage and access controls.
+- [ ] Optional integrations for publishing.
 
-## Important technical limits
+## Cost, compute and licensing
 
-The current prototype is a pre-production workspace. It does not generate video, images or audio yet. Video generation requires compatible model weights and substantial compute resources, often a GPU. Open-source software does not automatically mean free unlimited compute or unrestricted commercial rights.
+No paid API is required by the current frontend. Open-source software does not mean unlimited free GPU compute. Video generation requires compatible model weights and substantial compute resources, often a GPU. Hosting, storage, bandwidth and model execution may have quotas or costs.
 
-No paid API or subscription is required by the current prototype. Any future paid infrastructure or provider must remain optional and must be clearly disclosed before use. Model code, model weights, datasets, voices, music and generated assets must each be checked for their applicable licences and usage terms.
+Any future paid service must remain optional and be clearly disclosed before use. Check licences for model code, weights, datasets, voices, music and generated assets before enabling commercial workflows.
 
-## Legacy code
+## Legacy code and security
 
-This repository contains legacy revChatGPT code. It is retained for now and is not used by the new studio interface. Do not expose access tokens or credentials in frontend code, committed files or public issues.
-
-## Development
-
-The first interface is a static HTML application. Open index.html in a modern browser or serve the repository with a local static web server.
-
-The current prototype requires no build step and no API key.
+This repository contains legacy revChatGPT code. It is retained for now and is not used by the new studio. Never commit access tokens, passwords, private keys or provider credentials. Keep secrets on the server or in a secret manager.
 
 ## Project principles
 
-- Preserve existing work and make changes incrementally.
+- Build incrementally and preserve existing work.
+- Use the right language for each responsibility; avoid unnecessary complexity.
 - Prefer open-source and self-hostable components.
-- Never pretend a media generation completed when no generation engine is connected.
-- Keep user projects private and avoid collecting unnecessary personal data.
-- Explain compute requirements and licence limitations before enabling a model.
+- Never claim an AI image, voice or video was generated when no engine is connected.
+- Keep user projects private by default.
