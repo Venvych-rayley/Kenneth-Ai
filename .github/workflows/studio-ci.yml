@@ -6,7 +6,7 @@ on:
       - "studio-app/**"
       - ".github/workflows/studio-ci.yml"
   push:
-    branches: ["studio/first-interface"]
+    branches: ["studio/first-interface", "feature/comfyui-studio-integration"]
     paths:
       - "studio-app/**"
 

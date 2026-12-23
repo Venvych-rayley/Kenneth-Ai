@@ -35,8 +35,14 @@ npm run build
 - Project-specific character lists.
 - Local browser persistence.
 - Responsive interface for desktop and mobile.
+- Rule-based Story Builder with editable narrative outline and text export.
+- Storyboard Studio with scene, location, action, character, dialogue and camera notes.
+- Visual Character Engine that builds reusable character-reference prompts.
+- Scene-to-Image Engine that combines storyboard scenes with character and visual-reference details to prepare cinematic image prompts.
+- Local text export and clipboard actions for creative prompts.
+- JSON backup and restore for projects and characters, with validated import, merge or replace options.
 
-The modern Character Studio is a first functional vertical slice. It is not yet a cloud-synced product. Data is stored in local browser storage and does not automatically transfer between devices.
+The modern creative workspace is a functional local-first prototype. Story outlines, storyboard scenes and visual prompts are prepared in the browser; this does not yet generate image, voice or video media. It is not yet a cloud-synced product. Data is stored in local browser storage and does not automatically transfer between devices.
 
 ## Planned system architecture
 
@@ -61,13 +67,15 @@ The frontend must never contain private provider credentials. Heavy video infere
 - [x] Character Studio first implementation.
 - [x] Build and type-check workflows.
 - [ ] Add automated component and data-model tests.
-- [ ] Add export/import and backup tools.
+- [x] Add JSON export/import and backup tools for projects and characters.
 
 ### Creative production
-- [ ] Screenplay editor and structured scene breakdown.
-- [ ] Shot lists, camera directions and continuity notes.
-- [ ] Character reference images and visual consistency workflow.
-- [ ] Storyboard and asset library.
+- [x] Rule-based story outline builder and structured scene breakdown.
+- [x] Storyboard scenes with camera directions and continuity notes.
+- [x] Scene-to-image prompt preparation using character reference profiles.
+- [ ] Character reference image generation and image-based visual consistency workflow.
+- [x] Text-based storyboard workspace.
+- [ ] Visual asset library with image uploads and previews.
 
 ### AI and media pipeline
 - [ ] Provider adapters for open-source image models.

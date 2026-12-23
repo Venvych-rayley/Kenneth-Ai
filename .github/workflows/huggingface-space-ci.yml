@@ -1,0 +1,36 @@
+name: Hugging Face Space checks
+
+on:
+  pull_request:
+    paths:
+      - "huggingface-space/**"
+      - ".github/workflows/huggingface-space-ci.yml"
+  push:
+    branches:
+      - main
+      - "feature/**"
+    paths:
+      - "huggingface-space/**"
+      - ".github/workflows/huggingface-space-ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  python-syntax:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: huggingface-space
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Check Python syntax
+        run: python -m py_compile app.py
+      - name: Check required Space files
+        run: |
+          test -s app.py
+          test -s requirements.txt
+          test -s README.md
