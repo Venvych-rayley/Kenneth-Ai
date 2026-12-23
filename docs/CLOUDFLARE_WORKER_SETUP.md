@@ -77,3 +77,6 @@ npx wrangler dev
 Test `GET /api/studio/v1/health` first, then authenticate and test capabilities
 and a small image job. The Worker should return a clear 503 until all engine
 configuration is present.
+
+
+Starter workflow: `worker/workflows/basic-txt2img-api.json`. Replace its placeholder checkpoint name with a model actually installed in your ComfyUI instance before using it.
