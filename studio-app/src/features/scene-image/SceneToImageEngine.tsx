@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { cancelImageGenerationJob, createImageGenerationJob, getImageEngineCapabilities, getImageGenerationJob } from '../../lib/engines/image-engine-client'
 import type { ImageGenerationJob } from '../../lib/engines/types'
 
@@ -73,6 +73,7 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   const [engineStatus, setEngineStatus] = useState<'checking' | 'connected' | 'disconnected'>('checking')
   const [job, setJob] = useState<ImageGenerationJob | null>(null)
   const [generating, setGenerating] = useState(false)
+  const cancelRequested = useRef(false)
   const project = projects.find(item => item.id === projectId)
   const projectScenes = useMemo(() => scenes.filter(item => item.projectId === projectId), [scenes, projectId])
   const scene = projectScenes.find(item => item.id === sceneId) ?? projectScenes[0]
@@ -107,6 +108,7 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   async function generateImage() {
     if (!project || !scene || !prompt || generating) return
     setGenerating(true)
+    cancelRequested.current = false
     setJob(null)
     setNotice('Connexion au moteur de génération…')
     try {
@@ -119,7 +121,7 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
       setJob(current)
       setNotice('Génération ajoutée à la file. Le rendu peut prendre plusieurs minutes.')
       let attempts = 0
-      while (current.status === 'queued' || current.status === 'running') {
+      while ((current.status === 'queued' || current.status === 'running') && !cancelRequested.current) {
         if (attempts >= 180) throw new Error('Le délai de suivi est dépassé. La tâche peut continuer sur le serveur ; réessaie de consulter son état.')
         await new Promise(resolve => window.setTimeout(resolve, 2000))
         current = await getImageGenerationJob(current.id)
@@ -137,10 +139,12 @@ export default function SceneToImageEngine({ projects, characters }: { projects:
   async function cancelGeneration() {
     if (!job || (job.status !== 'queued' && job.status !== 'running')) return
     try {
+      cancelRequested.current = true
       const cancelled = await cancelImageGenerationJob(job.id)
       setJob(cancelled)
       setNotice('Tâche retirée de la file.')
     } catch (error) {
+      cancelRequested.current = false
       setNotice(error instanceof Error ? error.message : 'Annulation indisponible.')
     }
   }
