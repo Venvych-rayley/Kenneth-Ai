@@ -1,0 +1,7 @@
+gradio>=5.0
+spaces
+diffusers>=0.30.0
+transformers>=4.44.0
+accelerate>=0.33.0
+safetensors
+Pillow>=10.0.0
