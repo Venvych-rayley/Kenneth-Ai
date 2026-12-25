@@ -5,7 +5,6 @@ from diffusers import AutoPipelineForText2Image
 
 APP_NAME = "KENNETH AI STUDIO"
 MODEL_ID = "segmind/tiny-sd"
-_pipe = None
 
 STYLE_SUFFIX = {
     "Realistic": "photorealistic, natural lighting, detailed textures",
@@ -16,16 +15,14 @@ STYLE_SUFFIX = {
     "Cinematic": "cinematic composition, dramatic lighting, film color grading, depth of field",
 }
 
-def get_pipeline():
-    global _pipe
-    if _pipe is None:
-        dtype = torch.float16 if torch.cuda.is_available() else torch.float32
-        _pipe = AutoPipelineForText2Image.from_pretrained(
-            MODEL_ID,
-            torch_dtype=dtype,
-            use_safetensors=True,
-        )
-    return _pipe
+# ZeroGPU requires the pipeline to be prepared at module startup.
+# CUDA is emulated outside the decorated function and allocated on demand.
+pipe = AutoPipelineForText2Image.from_pretrained(
+    MODEL_ID,
+    torch_dtype=torch.float16,
+    use_safetensors=True,
+)
+pipe.to("cuda")
 
 def improve_prompt(prompt, style):
     if not prompt or not prompt.strip():
@@ -36,12 +33,10 @@ def improve_prompt(prompt, style):
 def generate_image(prompt, style, negative_prompt, steps, seed):
     if not prompt or not prompt.strip():
         raise gr.Error("Describe the image you want to create.")
-    if not torch.cuda.is_available():
-        raise gr.Error("A ZeroGPU execution slot is required. Please try again in a moment.")
     try:
-        pipe = get_pipeline()
-        pipe.to("cuda")
-        generator = torch.Generator(device="cuda").manual_seed(int(seed)) if int(seed) >= 0 else None
+        generator = None
+        if int(seed) >= 0:
+            generator = torch.Generator(device="cuda").manual_seed(int(seed))
         result = pipe(
             prompt=improve_prompt(prompt, style),
             negative_prompt=negative_prompt or None,
@@ -51,18 +46,10 @@ def generate_image(prompt, style, negative_prompt, steps, seed):
             height=512,
             generator=generator,
         ).images[0]
-        pipe.to("cpu")
-        torch.cuda.empty_cache()
         return result
     except gr.Error:
         raise
     except Exception as error:
-        if _pipe is not None:
-            try:
-                _pipe.to("cpu")
-            except Exception:
-                pass
-        torch.cuda.empty_cache()
         raise gr.Error("Local model generation failed: " + str(error)[:300])
 
 CSS = """
@@ -90,9 +77,9 @@ with gr.Blocks(theme=gr.themes.Soft(), css=CSS, title=APP_NAME) as demo:
     improve.click(improve_prompt, [prompt, style], prompt)
     generate.click(generate_image, [prompt, style, negative, steps, seed], output)
     gr.Markdown(
-        "**Model:** segmind/tiny-sd. Model weights are downloaded from the public Hugging Face repository "
-        "and run inside the Space GPU session. This version does not call the paid Inference API and does "
-        "not require HF_TOKEN. Tiny-SD is a lightweight starter model; output quality is below large models."
+        "**Model:** segmind/tiny-sd. Public model weights run directly in this Space using "
+        "Diffusers and ZeroGPU. No paid Inference API and no HF_TOKEN are required. "
+        "Tiny-SD is a lightweight starter model; output quality is below larger models."
     )
 
 demo.queue().launch()
