@@ -39,6 +39,6 @@ export default function MediaLab() {
   </div>
   {busy&&<div className="media-result">Le moteur local travaille… Le premier chargement peut être long.</div>}
   {error&&<div className="assistant-error">{error}</div>}
-  {result&&<section className="media-result"><h2>{result.title}</h2><pre>{result.body}</pre>{audioUrl&&<audio controls src={audioUrl}/ >}{generatedVideoUrl&&<video controls playsInline src={generatedVideoUrl} style={{width:'100%',maxWidth:420,borderRadius:12,marginTop:12}}/>}</section>}
+  {result&&<section className="media-result"><h2>{result.title}</h2><pre>{result.body}</pre>{audioUrl&&<audio controls src={audioUrl} />}{generatedVideoUrl&&<video controls playsInline src={generatedVideoUrl} style={{width:'100%',maxWidth:420,borderRadius:12,marginTop:12}}/>}</section>}
  </div>
 }
