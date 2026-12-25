@@ -1,37 +1,37 @@
-# KENNETH AI STUDIO — Local Media Engine
+# KENNETH AI STUDIO — Independent Local Engines
 
-This service runs open model weights inside its own Python process. It does not call a paid image, video or chat inference API.
+This service executes Python code and open model weights locally. It does not call OpenAI, fal.ai, Hugging Face Inference, or another paid inference API.
 
-## Engines in this first milestone
+## Capabilities
+- Local text assistant (Flan-T5 Small baseline).
+- Local image generation (Tiny-SD).
+- Image OCR using Tesseract and image captioning using BLIP.
+- Speech-to-text using faster-whisper (tiny model by default).
+- Offline text-to-speech using an operating-system voice through pyttsx3.
+- Video analysis: local speech transcription plus sampled-frame OCR/captions.
+- Video creation: deterministic pan/zoom MP4 from a still image (not text-to-video diffusion).
 
-- **Text assistant:** `google/flan-t5-small`, loaded on first chat request.
-- **Image generation:** `segmind/tiny-sd` through Diffusers, loaded on first image request.
-- **Video:** local pan/zoom animation of an uploaded image to MP4. This is a video-processing feature, not yet text-to-video generation.
-
-Model weights are downloaded from their public model repositories on first use and cached locally. That is a one-time model download, not a per-request inference API. Check each model's licence and usage restrictions before commercial deployment.
-
-## Run locally
-
-Use Python 3.11 or 3.12. Install a PyTorch build compatible with your machine (CPU or CUDA) first, then:
-
+## Run
+Install a PyTorch build compatible with your hardware, then:
 ```bash
 pip install -r requirements.txt
 uvicorn api:app --host 127.0.0.1 --port 7861
 ```
+OCR requires the Tesseract executable and English/French language packs. Offline TTS requires an installed system voice engine (for example eSpeak NG on Linux). These are local system dependencies, not online services.
 
-Open `http://127.0.0.1:7861/health` to check the service.
+## API
+- GET /health
+- POST /api/chat
+- POST /api/images/generate
+- POST /api/images/analyze (multipart image; OCR + BLIP caption)
+- POST /api/audio/transcribe (multipart audio; local Whisper)
+- POST /api/audio/speech (form text; local system voice)
+- POST /api/videos/analyze (multipart video; speech transcript + sampled frame OCR/captions)
+- POST /api/videos/animate (multipart image; local pan/zoom MP4)
 
-## API routes
+Models are downloaded once from public model repositories and cached locally. This is model acquisition, not remote inference. Respect each model's licence.
 
-- `GET /health`
-- `POST /api/chat` with JSON `{ "message": "..." }`
-- `POST /api/images/generate` with JSON prompt/style/seed/steps; returns PNG.
-- `POST /api/videos/animate` with multipart image and optional seconds; returns MP4.
+## Hardware and limits
+The text model and Whisper tiny can run on CPU but may be slow. Diffusion image generation and BLIP captioning need substantial RAM/VRAM. A free hosted CPU instance may not have enough capacity. Free GPU sessions are limited and are not an always-on production server.
 
-## Hardware reality
-
-The text model is small enough for CPU inference, although it may be slow. Image generation is much more practical with a compatible GPU and sufficient VRAM. Free hosted CPU instances may be too slow or memory-limited. This service does not create GPU capacity; it uses whatever hardware runs it.
-
-## Security
-
-The API is intended for local development or a private trusted network. Do not expose it publicly without authentication, upload limits, rate limiting and private storage.
+The browser frontend cannot execute these Python models by itself; it must connect to a computer/server running Python. Do not expose this development API publicly without authentication, request limits, private file handling and rate limiting.
