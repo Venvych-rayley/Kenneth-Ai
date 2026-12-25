@@ -139,18 +139,16 @@ class OfflineMediaTools:
             if line: lines.append(line)
             return lines[:5]
         title_lines, body_lines = wrap(title, 19), wrap(subtitle, 34)
+        yy, xx = np.mgrid[0:height, 0:width]
+        glow = np.clip(1 - np.sqrt(((xx-width*.72)/(width*.9))**2 + ((yy-height*.22)/(height*.65))**2), 0, 1)
+        base = np.stack((8+15*glow, 13+25*glow, 31+55*glow), axis=2).astype(np.uint8)
         writer = imageio.get_writer(output_path, fps=fps, codec="libx264", quality=7, macro_block_size=16)
         total = seconds * fps
         try:
             for frame_index in range(total):
                 t = frame_index / max(1, total - 1)
                 pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2)
-                canvas = Image.new("RGB", (width, height))
-                pixels = canvas.load()
-                for y in range(height):
-                    for x in range(width):
-                        glow = max(0, 1 - math.sqrt(((x-width*.72)/(width*.9))**2 + ((y-height*.22)/(height*.65))**2))
-                        pixels[x,y] = (int(8+15*glow+8*t), int(13+25*glow), int(31+55*glow))
+                canvas = Image.fromarray(np.clip(base.astype(np.float32) + np.array([8*t,0,0]),0,255).astype(np.uint8), "RGB")
                 draw = ImageDraw.Draw(canvas, "RGBA")
                 # Moving geometric accents, generated mathematically.
                 for n in range(14):
