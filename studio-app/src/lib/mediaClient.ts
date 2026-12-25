@@ -24,3 +24,11 @@ export async function synthesizeKennethSpeech(text: string, rate = 170) {
   if (!response.ok) throw new Error(await response.text())
   return URL.createObjectURL(await response.blob())
 }
+export async function generateKennethVideo(prompt: string, seconds = 6) {
+  const response = await fetch(API_BASE + '/api/videos/generate', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt, seconds })
+  })
+  if (!response.ok) throw new Error(await response.text())
+  return URL.createObjectURL(await response.blob())
+}
