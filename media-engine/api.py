@@ -20,6 +20,10 @@ app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=False,
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1,max_length=4000)
     history: list[dict] = Field(default_factory=list)
+class VideoRequest(BaseModel):
+    prompt: str = Field(min_length=1,max_length=1200)
+    seconds: int = Field(default=6,ge=3,le=12)
+
 class ImageRequest(BaseModel):
     prompt: str = Field(min_length=1,max_length=2000)
     style: str = "realistic"
@@ -75,6 +79,17 @@ def synthesize_speech(text: str=Form(...),rate: int=Form(170),voice: str=Form(""
         media.synthesize_speech(text.strip(),path,voice.strip() or None,rate)
         return FileResponse(path,media_type="audio/wav",filename="kenneth-ai-voice.wav")
     except Exception as exc: raise HTTPException(500,detail=f"Offline speech synthesis error: {exc}") from exc
+
+
+@app.post("/api/videos/generate")
+def generate_text_video(request: VideoRequest):
+    handle, output = tempfile.mkstemp(suffix=".mp4"); os.close(handle)
+    try:
+        media.generate_text_video(request.prompt, output, request.seconds)
+        return FileResponse(output,media_type="video/mp4",filename="kenneth-ai-generated-video.mp4")
+    except Exception as exc:
+        Path(output).unlink(missing_ok=True)
+        raise HTTPException(500,detail=f"Code-generated video error: {exc}") from exc
 
 @app.post("/api/videos/analyze")
 async def analyze_video(video: UploadFile=File(...),language: str=Form("")):
