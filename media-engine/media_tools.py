@@ -109,3 +109,76 @@ class OfflineMediaTools:
         reader.close()
         return {"transcription":transcript,"frames":frames,"duration_seconds":round(count/max(fps,.001),2)}
 
+
+
+    @staticmethod
+    def generate_text_video(prompt: str, output_path: str, seconds: int = 6, width: int = 720, height: int = 1280):
+        """Create an original animated motion-graphics clip using code only (no model/API)."""
+        import math, textwrap
+        from PIL import ImageDraw, ImageFont, ImageFilter
+        clean = " ".join(prompt.strip().split())
+        if not clean:
+            raise ValueError("Le prompt vidéo ne peut pas être vide.")
+        seconds = max(3, min(int(seconds), 12))
+        fps = 20
+        try:
+            title_font = ImageFont.truetype("DejaVuSans-Bold.ttf", 52)
+            body_font = ImageFont.truetype("DejaVuSans.ttf", 27)
+        except OSError:
+            title_font, body_font = ImageFont.load_default(), ImageFont.load_default()
+        words = clean.split()
+        title = " ".join(words[:7])
+        subtitle = " ".join(words[7:]) or "Une création originale de KENNETH AI STUDIO"
+        def wrap(text, limit):
+            lines, line = [], ""
+            for word in text.split():
+                candidate = (line + " " + word).strip()
+                if len(candidate) > limit and line:
+                    lines.append(line); line = word
+                else: line = candidate
+            if line: lines.append(line)
+            return lines[:5]
+        title_lines, body_lines = wrap(title, 19), wrap(subtitle, 34)
+        writer = imageio.get_writer(output_path, fps=fps, codec="libx264", quality=7, macro_block_size=16)
+        total = seconds * fps
+        try:
+            for frame_index in range(total):
+                t = frame_index / max(1, total - 1)
+                pulse = 0.5 + 0.5 * math.sin(t * math.pi * 2)
+                canvas = Image.new("RGB", (width, height))
+                pixels = canvas.load()
+                for y in range(height):
+                    for x in range(width):
+                        glow = max(0, 1 - math.sqrt(((x-width*.72)/(width*.9))**2 + ((y-height*.22)/(height*.65))**2))
+                        pixels[x,y] = (int(8+15*glow+8*t), int(13+25*glow), int(31+55*glow))
+                draw = ImageDraw.Draw(canvas, "RGBA")
+                # Moving geometric accents, generated mathematically.
+                for n in range(14):
+                    x = int((n*83 + t*width*.42) % (width+100)) - 50
+                    y = int((n*137 + math.sin(t*math.tau+n)*38) % height)
+                    radius = 3 + (n % 4) * 2
+                    draw.ellipse((x-radius,y-radius,x+radius,y+radius), fill=(112,145,255,100))
+                # Decorative orbital rings and a moving light bar.
+                cx, cy = width//2, int(height*.34)
+                radius = int(130 + 16*pulse)
+                draw.ellipse((cx-radius,cy-radius,cx+radius,cy+radius), outline=(119,148,255,75), width=2)
+                draw.ellipse((cx-radius//2,cy-radius//2,cx+radius//2,cy+radius//2), outline=(111,215,208,80), width=2)
+                bar_y = int(height*(.53 + .025*math.sin(t*math.tau)))
+                draw.rounded_rectangle((int(width*.12),bar_y,int(width*.88),bar_y+5), radius=3, fill=(111,215,208,210))
+                y = int(height*.60)
+                for line in title_lines:
+                    box = draw.textbbox((0,0),line,font=title_font)
+                    draw.text(((width-(box[2]-box[0]))/2,y),line,font=title_font,fill=(245,248,255,255),stroke_width=1,stroke_fill=(20,30,55,180))
+                    y += 64
+                y += 22
+                for line in body_lines:
+                    box = draw.textbbox((0,0),line,font=body_font)
+                    draw.text(((width-(box[2]-box[0]))/2,y),line,font=body_font,fill=(174,193,222,255))
+                    y += 39
+                footer = "KENNETH AI STUDIO  •  CODE-GENERATED VIDEO"
+                box = draw.textbbox((0,0),footer,font=body_font)
+                draw.text(((width-(box[2]-box[0]))/2,height-88),footer,font=body_font,fill=(120,151,194,220))
+                writer.append_data(np.asarray(canvas))
+        finally:
+            writer.close()
+        return output_path
