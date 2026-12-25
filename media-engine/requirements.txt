@@ -1,0 +1,14 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+python-multipart>=0.0.9
+torch>=2.3.0
+transformers>=4.44.0
+diffusers>=0.30.0
+accelerate>=0.33.0
+safetensors
+Pillow>=10.0.0
+numpy>=1.26.0
+imageio[ffmpeg]>=2.34.0
+faster-whisper>=1.1.0
+pytesseract>=0.3.13
+pyttsx3>=2.98

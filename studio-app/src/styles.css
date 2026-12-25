@@ -6,3 +6,27 @@
 
 .story-builder-wrap{margin-top:18px}.story-builder{display:grid;gap:15px}.story-builder-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}.story-builder-heading h2{font:600 21px 'Space Grotesk';margin:7px 0}.story-builder-heading p{max-width:560px;margin:0}.local-tag{border:1px solid #44635f;color:#83d4c6;border-radius:30px;padding:6px 10px;font-size:9px;letter-spacing:.12em;white-space:nowrap}.story-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.story-controls label{display:grid;gap:7px;color:#b9c5d8;font-size:11px;font-weight:700}.story-controls select{width:100%;padding:12px;border-radius:9px;border:1px solid #30415b;background:#0b1321;color:#edf2fb}.story-actions{display:flex;gap:9px;flex-wrap:wrap}.story-actions button:disabled{opacity:.4;cursor:not-allowed}.outline-preview{width:100%;padding:15px;border-radius:10px;border:1px solid #30415b;background:#0b1321;color:#dbe5f7;font:12px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;resize:vertical}.story-notice{font-size:10px;color:#8fa4c7}.story-disclaimer{margin:0;color:#bca477;font-size:10px;line-height:1.6}
 @media(max-width:650px){.story-builder-heading{display:block}.local-tag{display:inline-block;margin-top:10px}.story-controls{grid-template-columns:1fr}.story-actions{display:grid}.story-actions button{width:100%}}
+
+
+/* Local AI assistant */
+.assistant-panel{background:var(--panel, #fff);border:1px solid var(--line, #e6eaf0);border-radius:20px;padding:20px;max-width:920px;box-shadow:0 12px 35px rgba(20,40,80,.06)}
+.assistant-status{font-size:12px;color:#667085;background:#f3f6fb;border-radius:10px;padding:11px 13px;margin-bottom:14px;overflow-wrap:anywhere}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#e0a12f;margin-right:7px}
+.assistant-messages{display:flex;flex-direction:column;gap:12px;min-height:230px;max-height:480px;overflow-y:auto;padding:8px 2px 18px}
+.assistant-empty{margin:auto;text-align:center;max-width:440px;color:#344054;padding:35px 15px}
+.assistant-empty p{color:#667085;line-height:1.65}
+.assistant-message{max-width:85%;padding:12px 15px;border-radius:15px;background:#f0f4fa;color:#25324a;overflow-wrap:anywhere}
+.assistant-message.user{align-self:flex-end;background:#e9f1ff}
+.assistant-message.assistant{align-self:flex-start}
+.assistant-message small{font-size:10px;letter-spacing:.09em;font-weight:800;color:#667085}
+.assistant-message p{white-space:pre-wrap;margin:6px 0 0;line-height:1.6}
+.assistant-composer{display:flex;gap:10px;align-items:stretch;border-top:1px solid #edf0f5;padding-top:15px}
+.assistant-composer textarea{flex:1;min-width:0;resize:vertical;border:1px solid #d9e0eb;border-radius:12px;padding:12px;font:inherit;background:#fff;color:#182230}
+.assistant-composer button{align-self:stretch;white-space:nowrap}
+.assistant-error{background:#fff1f0;color:#b42318;border:1px solid #fecdca;border-radius:10px;padding:10px 12px;margin-bottom:12px;overflow-wrap:anywhere}
+@media(max-width:620px){.assistant-panel{padding:13px}.assistant-composer{flex-direction:column}.assistant-composer button{width:100%}.assistant-message{max-width:95%}}
+
+
+/* Offline multimodal Media Lab */
+.media-lab{display:grid;gap:16px}.media-intro{padding:16px 18px;border:1px solid #30415b;border-radius:14px;background:#111d30;color:#eaf0fb}.media-intro p{margin:6px 0 0;color:#aab8ce;font-size:12px;line-height:1.6}.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.media-card{display:grid;align-content:start;gap:12px;padding:18px;border:1px solid #30415b;border-radius:15px;background:linear-gradient(145deg,#17243a,#101827)}.media-card>span{font-size:9px;letter-spacing:.14em;color:#78d6d0;font-weight:800}.media-card h2,.media-result h2{margin:0;font:600 18px 'Space Grotesk';color:#f1f4fb}.media-card p{margin:0;color:#aab8ce;font-size:12px;line-height:1.6}.media-card input[type=file],.media-card textarea{width:100%;padding:11px;border:1px solid #344762;border-radius:9px;background:#0b1321;color:#eaf0fb;font-size:11px}.media-card textarea{resize:vertical}.media-card button{justify-self:start}.rate-label{display:grid;gap:7px;color:#b9c5d8;font-size:11px}.media-result{padding:18px;border:1px solid #30415b;border-radius:14px;background:#101a2a;color:#eaf0fb}.media-result pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 ui-monospace,monospace;color:#c8d4e8}.media-result audio{width:100%;margin-top:12px}
+@media(max-width:700px){.media-grid{grid-template-columns:1fr}.media-card button{width:100%}}

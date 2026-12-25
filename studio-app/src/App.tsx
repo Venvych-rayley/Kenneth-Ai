@@ -1,5 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import StoryBuilder from './features/story/StoryBuilder'
+import MediaLab from './features/media/MediaLab'
+import { askKennethAI, type ChatMessage } from './lib/aiClient'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -8,7 +10,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story'
+type View = 'overview' | 'characters' | 'story' | 'assistant' | 'media'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -35,6 +37,10 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState('')
   const [character, setCharacter] = useState<Character | null>(null)
   const [notice, setNotice] = useState('Vos données restent dans le stockage local de ce navigateur.')
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([])
+  const [chatInput, setChatInput] = useState('')
+  const [chatBusy, setChatBusy] = useState(false)
+  const [chatError, setChatError] = useState('')
 
   const activeProject = useMemo(
     () => data.projects.find(project => project.id === selectedProject) ?? data.projects[0],
@@ -100,12 +106,14 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
+          <button className={view === 'assistant' ? 'nav-active' : ''} onClick={() => setView('assistant')}>✧ <span>AI Assistant</span></button>
+          <button className={view === 'media' ? 'nav-active' : ''} onClick={() => setView('media')}>◈ <span>Media Lab</span></button>
         </nav>
-        <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
+        <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Le module Assistant utilise le moteur Python lorsqu'il est démarré sur ton serveur.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'characters' ? 'Character Studio' : view === 'assistant' ? 'AI Assistant' : 'Media Lab'}</div><div className="user-mark">K</div></header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
@@ -133,6 +141,47 @@ export default function App() {
             </div>
           </div>
           <div className="story-builder-wrap"><StoryBuilder projects={data.projects} /></div>
+        </section>}
+
+
+        {view === 'assistant' && <section>
+          <div className="page-heading"><div className="eyebrow">03 / LOCAL LANGUAGE MODEL</div><h1>Kenneth AI Assistant</h1><p>Un assistant connecté à notre moteur Python et à un modèle ouvert exécuté localement.</p></div>
+          <div className="assistant-panel">
+            <div className="assistant-status"><span className="status-dot" /> API locale : http://127.0.0.1:7861 — configure VITE_KENNETH_AI_API_URL pour un serveur distant.</div>
+            <div className="assistant-messages" aria-live="polite">
+              {chatMessages.length === 0 && <div className="assistant-empty"><b>Bonjour ! Je suis Kenneth AI.</b><p>Pose une question pour tester le modèle local. Au premier lancement, le téléchargement du modèle peut prendre un peu de temps.</p></div>}
+              {chatMessages.map((item, index) => <div className={'assistant-message ' + item.role} key={index}><small>{item.role === 'user' ? 'VOUS' : 'KENNETH AI'}</small><p>{item.content}</p></div>)}
+              {chatBusy && <div className="assistant-message assistant"><small>KENNETH AI</small><p>Réflexion en cours…</p></div>}
+            </div>
+            {chatError && <div className="assistant-error" role="alert">{chatError}</div>}
+            <form className="assistant-composer" onSubmit={async (event) => {
+              event.preventDefault();
+              const message = chatInput.trim();
+              if (!message || chatBusy) return;
+              const next = [...chatMessages, { role: 'user' as const, content: message }];
+              setChatMessages(next);
+              setChatInput('');
+              setChatError('');
+              setChatBusy(true);
+              try {
+                const result = await askKennethAI(message, chatMessages);
+                setChatMessages([...next, { role: 'assistant', content: result.answer }]);
+              } catch (error) {
+                setChatError(error instanceof Error ? error.message : 'Impossible de joindre le moteur Python. Vérifie que le serveur est démarré.');
+              } finally {
+                setChatBusy(false);
+              }
+            }}>
+              <textarea value={chatInput} onChange={event => setChatInput(event.target.value)} rows={2} maxLength={4000} placeholder="Écris ton message à Kenneth AI…" />
+              <button className="button-primary" type="submit" disabled={chatBusy || !chatInput.trim()}>{chatBusy ? 'Patiente…' : 'Envoyer →'}</button>
+            </form>
+            <button className="button-quiet" onClick={() => { setChatMessages([]); setChatError(''); }}>Effacer la conversation</button>
+          </div>
+        </section>}
+
+        {view === 'media' && <section>
+          <div className="page-heading"><div className="eyebrow">04 / OFFLINE MULTIMODAL ENGINES</div><h1>Media Lab</h1><p>OCR, transcription audio, synthèse vocale et analyse vidéo exécutés par nos moteurs Python.</p></div>
+          <MediaLab />
         </section>}
 
         {view === 'characters' && <section>
