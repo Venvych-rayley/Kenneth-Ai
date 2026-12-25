@@ -8,10 +8,20 @@ export default function MediaLab() {
  async function run(event:FormEvent,task:'image'|'audio'|'video'|'speech'){
   event.preventDefault();setBusy(true);setError('');setResult(null)
   try{
-   if(task==='image'&&image){const d=await analyzeKennethImage(image);setResult({title:'Analyse de l’image',body:\`Description locale : \${d.caption||'Non disponible'}\n\nTexte détecté :\n\${d.text||'Aucun texte détecté'}\n\nOCR : \${d.ocr_status}\nDescription : \${d.caption_status}\`})}
-   else if(task==='audio'&&audio){const d=await transcribeKennethAudio(audio);setResult({title:\`Transcription audio · \${d.language||'langue inconnue'}\`,body:d.text||'Aucune parole détectée.'})}
-   else if(task==='video'&&video){const d=await analyzeKennethVideo(video);const frames=d.frames.map(f=>\`[\${f.time}s] \${f.caption}\nTexte : \${f.text||'—'}\`).join('\n\n');setResult({title:\`Analyse vidéo · \${d.duration_seconds}s\`,body:\`TRANSCRIPTION AUDIO\n\${d.transcription.text||'Aucune parole détectée.'}\n\nANALYSE DES IMAGES\n\${frames||'Aucune image analysée.'}\`})}
-   else if(task==='speech'&&speech.trim()){const url=await synthesizeKennethSpeech(speech,rate);setAudioUrl(url);setResult({title:'Voix générée hors ligne',body:'La synthèse vocale a été produite par le moteur vocal installé sur le serveur.'})}
+   if(task==='image'&&image){
+    const d=await analyzeKennethImage(image)
+    setResult({title:'Analyse de l’image',body:'Description locale : '+(d.caption||'Non disponible')+'\n\nTexte détecté :\n'+(d.text||'Aucun texte détecté')+'\n\nOCR : '+d.ocr_status+'\nDescription : '+d.caption_status})
+   } else if(task==='audio'&&audio){
+    const d=await transcribeKennethAudio(audio)
+    setResult({title:'Transcription audio · '+(d.language||'langue inconnue'),body:d.text||'Aucune parole détectée.'})
+   } else if(task==='video'&&video){
+    const d=await analyzeKennethVideo(video)
+    const frames=d.frames.map(f=>'['+f.time+'s] '+f.caption+'\nTexte : '+(f.text||'—')).join('\n\n')
+    setResult({title:'Analyse vidéo · '+d.duration_seconds+'s',body:'TRANSCRIPTION AUDIO\n'+(d.transcription.text||'Aucune parole détectée.')+'\n\nANALYSE DES IMAGES\n'+(frames||'Aucune image analysée.')})
+   } else if(task==='speech'&&speech.trim()){
+    const url=await synthesizeKennethSpeech(speech,rate);setAudioUrl(url)
+    setResult({title:'Voix générée hors ligne',body:'La synthèse vocale a été produite par le moteur vocal installé sur le serveur.'})
+   }
   }catch(e){setError(e instanceof Error?e.message:'Le moteur local a rencontré une erreur.')}finally{setBusy(false)}
  }
  return <div className="media-lab">
