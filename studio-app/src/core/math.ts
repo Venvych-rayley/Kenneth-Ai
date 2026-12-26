@@ -76,9 +76,9 @@ export function solveNewton(source:string,initial:number,tolerance=1e-9,maxItera
   for(let i=1;i<=maxIterations;i++){const y=calculateExpression(source,{x},'rad');if(Math.abs(y)<tolerance)return{root:x,iterations:i};const slope=derivative(source,x,1e-6,'rad');if(!Number.isFinite(slope)||Math.abs(slope)<1e-14)throw Error('La dérivée est trop proche de zéro pour continuer Newton.');const next=x-y/slope;if(!Number.isFinite(next))throw Error('La méthode de Newton diverge.');if(Math.abs(next-x)<tolerance)return{root:next,iterations:i};x=next;}
   return{root:x,iterations:maxIterations};
 }
-export function integrateTrapezoid(source:string,a:number,b:number,intervals=1000):number {
-  const n=Math.max(1,Math.min(50000,Math.floor(intervals))),h=(b-a)/n;let sum=(calculateExpression(source,{x:a},'rad')+calculateExpression(source,{x:b},'rad'))/2;
-  for(let i=1;i<n;i++)sum+=calculateExpression(source,{x:a+i*h},'rad');return sum*h;
+export function integrateTrapezoid(source:string,a:number,b:number,intervals=1000,angleMode:AngleMode='rad'):number {
+  const n=Math.max(1,Math.min(50000,Math.floor(intervals))),h=(b-a)/n;let sum=(calculateExpression(source,{x:a},angleMode)+calculateExpression(source,{x:b},angleMode))/2;
+  for(let i=1;i<n;i++)sum+=calculateExpression(source,{x:a+i*h},angleMode);return sum*h;
 }
 export function parseMatrix(source:string):number[][] {
   const rows=source.trim().split(';').map(row=>row.split(/[ ,]+/).filter(Boolean).map(Number));
