@@ -33,6 +33,7 @@ const blankCharacter = (projectId: string): Character => ({
 export default function App() {
   const [data, setData] = useState<StudioData>(readData)
   const [view, setView] = useState<View>('overview')
+  const [menuOpen, setMenuOpen] = useState(false)
   const [selectedProject, setSelectedProject] = useState('')
   const [character, setCharacter] = useState<Character | null>(null)
   const [notice, setNotice] = useState('Vos données restent dans le stockage local de ce navigateur.')
@@ -107,7 +108,22 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar">
+          <div className="topbar-left">
+            <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+              <span className="menu-toggle-icon">{menuOpen ? '×' : '☰'}</span><span>{menuOpen ? 'Fermer' : 'Menu'}</span>
+            </button>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : 'Character Studio'}</div>
+          </div>
+          <div className="user-mark">K</div>
+          {menuOpen && <div className="quick-menu" role="navigation" aria-label="Menu principal">
+            <div className="quick-menu-heading"><b>Navigation</b><small>KENNETH AI STUDIO</small></div>
+            <button className={view === 'overview' ? 'quick-menu-active' : ''} onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Vue d'ensemble</span></button>
+            <button className={view === 'story' ? 'quick-menu-active' : ''} onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
+            <button className={view === 'characters' ? 'quick-menu-active' : ''} onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
+            <button className={view === 'core' ? 'quick-menu-active quick-menu-core' : 'quick-menu-core'} onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>KENNETH AI Core</span><small>Laboratoire neuronal & moteurs</small></button>
+          </div>}
+        </header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
