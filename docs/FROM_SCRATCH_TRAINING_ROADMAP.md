@@ -32,11 +32,15 @@ The selected direction is **A: build the learning and generation architecture fr
 - [ ] Add an educational image model and synthetic dataset tests.
 - [ ] Add GPU detection and an experiment registry with resumable metadata.
 
-### Phase 03 — Learn visual representations
-- [ ] Implement image loading, resizing, normalization and augmentation.
-- [ ] Train a small convolutional autoencoder on a licensed, curated dataset.
-- [ ] Evaluate reconstruction quality and overfitting.
-- [ ] Add a text-image embedding experiment only after a stable visual encoder exists.
+### Phase 03 — Image understanding and visual representations
+- [x] Define a staged visual-learning curriculum: pixels, formats, preprocessing, shapes, classification, detection, segmentation, scene understanding, OCR, embeddings and data responsibility.
+- [x] Add a deterministic CC0 synthetic PNG dataset generator with six labelled shape classes.
+- [x] Generate train/validation/test manifests and publish the dataset as a CI artifact.
+- [ ] Implement robust PNG/JPEG/WebP decoding, resizing, channel normalization and augmentation.
+- [ ] Implement and train a small CNN for the synthetic shape dataset.
+- [ ] Report validation/test metrics and confusion matrix; verify generalization on held-out variations.
+- [ ] Add licensed, consented real-world image datasets for objects, animals, people, vehicles, buildings and scenes.
+- [ ] Add object detection, segmentation, OCR and image retrieval as separate evaluated tasks.
 
 ### Phase 04 — Image generation
 - [ ] Implement a small diffusion/noise-prediction model from first principles.
@@ -65,9 +69,11 @@ The selected direction is **A: build the learning and generation architecture fr
 ## Current limitations and honest status
 The existing TypeScript TinyNetwork is a small dense MLP for numerical learning demonstrations. It is not a convolutional image model, transformer, diffusion model or video model. The SVG image studio and canvas video engine are procedural renderers, not learned generative models. Browser-based speech transcription is an inference integration, not a speech model trained by this project.
 
-The new Dataset Studio stores original image blobs and annotations in IndexedDB on the current browser/device. Browser storage can be cleared, quota-limited or unavailable in private browsing. The current manifest export contains metadata only, not binary image files. Back up original media separately.
+The Dataset Studio stores original image blobs and annotations in IndexedDB on the current browser/device. Browser storage can be cleared, quota-limited or unavailable in private browsing. The current manifest export contains metadata only, not binary image files. Back up original media separately.
 
 The Python tensor engine is a deliberately small CPU implementation. It supports limited broadcasting and reverse-mode gradients for its implemented operations; it is not a mature framework and does not yet include GPU execution or convolution.
 
+The new vision starter dataset is generated synthetic data: useful for validating image pipelines and learning basic shape classification, but not representative of real-world images or sufficient to identify actual people, animals, vehicles, buildings or scenes.
+
 ## First measurable milestone
-Create a small, licensed image dataset; verify samples and splits; then train a tiny convolutional autoencoder in a separate Python runtime. The milestone is complete only when training loss, validation loss, checkpoint reload and sample reconstructions are reproducible. This is a learning foundation, not yet a text-to-image generator.
+Generate and inspect the CC0 shape dataset; implement image loading and normalization; train a tiny CNN; then publish reproducible train/validation curves, a held-out confusion matrix and a reloadable checkpoint. Only after this milestone should KENNETH AI move to carefully licensed real-world images and broader visual tasks.
