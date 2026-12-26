@@ -34,10 +34,10 @@ jobs:
           python -c "from kenneth_ai.network import DenseNetwork; m = DenseNetwork.load('/tmp/kenneth-ai-xor.json'); assert m.epochs_trained == 1200; print('Checkpoint reload OK:', m.sizes)"
       - name: Generate synthetic vision training images
         working-directory: training
-        run: python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 60
+        run: python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 120
       - name: Train the starter convolutional neural network
         working-directory: training
-        run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 100 --output artifacts/vision-cnn
+        run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 80 --learning-rate 0.01 --output artifacts/vision-cnn
       - name: Upload vision dataset and model metrics
         uses: actions/upload-artifact@v4
         with:
