@@ -29,3 +29,13 @@ jobs:
         working-directory: training
         run: |
           python -c "from kenneth_ai.network import DenseNetwork; m = DenseNetwork.load('/tmp/kenneth-ai-xor.json'); assert m.epochs_trained == 1200; print('Checkpoint reload OK:', m.sizes)"
+      - name: Generate synthetic vision training images
+        working-directory: training
+        run: python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 60
+      - name: Upload generated vision dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: kenneth-ai-synthetic-vision-dataset
+          path: training/artifacts/vision-shapes/
+          if-no-files-found: error
+          retention-days: 30
