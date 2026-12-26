@@ -1,0 +1,74 @@
+import type { Activation } from './neural';
+
+export type NeuralParameters = { weights: number[][]; biases: number[][] };
+export type SavedNeuralModel = {
+  id: string;
+  name: string;
+  createdAt: string;
+  sizes: number[];
+  activation: Activation;
+  dataset: 'xor' | 'and' | 'or';
+  epochs: number;
+  parameterCount: number;
+  parameters: NeuralParameters;
+};
+
+const DB_NAME = 'kenneth-ai-studio';
+const STORE_NAME = 'neural-models';
+function openDatabase(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) { reject(new Error('IndexedDB n’est pas disponible sur cet appareil.')); return; }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('Impossible d’ouvrir la mémoire locale.'));
+  });
+}
+export async function listSavedModels(): Promise<SavedNeuralModel[]> {
+  const db = await openDatabase();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(STORE_NAME, 'readonly').objectStore(STORE_NAME).getAll();
+      request.onsuccess = () => resolve((request.result as SavedNeuralModel[]).sort((a,b) => b.createdAt.localeCompare(a.createdAt)));
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+}
+export async function saveNeuralModel(model: SavedNeuralModel): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const request = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).put(model);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+}
+export async function deleteNeuralModel(id: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const request = db.transaction(STORE_NAME, 'readwrite').objectStore(STORE_NAME).delete(id);
+      request.onsuccess = () => resolve();
+      request.onerror = () => reject(request.error);
+    });
+  } finally { db.close(); }
+}
+export function validateModelFile(value: unknown): SavedNeuralModel {
+  if (!value || typeof value !== 'object') throw new Error('Fichier de modèle invalide.');
+  const model = value as SavedNeuralModel;
+  if (model.id !== 'kenneth-neural-model-v1' || !Array.isArray(model.sizes) || !Array.isArray(model.parameters?.weights) || !Array.isArray(model.parameters?.biases)) throw new Error('Format de modèle non reconnu.');
+  if (!['sigmoid','tanh','relu'].includes(model.activation) || model.sizes.length < 2 || model.sizes.some(n => !Number.isInteger(n) || n < 1)) throw new Error('Architecture ou activation invalide.');
+  const neurons = model.sizes.reduce((a,b)=>a+b,0);
+  const count = model.sizes.slice(1).reduce((sum,size,i)=>sum+size*model.sizes[i]+size,0);
+  if (neurons > 4096 || count > 1_500_000) throw new Error('Ce modèle dépasse les limites de sécurité de cette version.');
+  if (model.parameters.weights.length !== model.sizes.length-1 || model.parameters.biases.length !== model.sizes.length-1) throw new Error('Paramètres incomplets.');
+  for (let i=0;i<model.sizes.length-1;i++) {
+    if (model.parameters.weights[i].length !== model.sizes[i]*model.sizes[i+1] || model.parameters.biases[i].length !== model.sizes[i+1]) throw new Error('Dimensions des poids invalides.');
+    if (![...model.parameters.weights[i],...model.parameters.biases[i]].every(Number.isFinite)) throw new Error('Le fichier contient des valeurs non numériques.');
+  }
+  return model;
+}
