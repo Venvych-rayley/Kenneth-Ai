@@ -1,3 +1,5 @@
 
 .scene-list{display:grid;gap:12px}.scene-card{display:grid;gap:12px;padding:15px;border:1px solid #30415b;background:#0b1321;border-radius:12px}.scene-card-heading{display:flex;align-items:center;justify-content:space-between;color:#9db0ff;font-size:10px;letter-spacing:.12em}.scene-remove{border:0;background:transparent;color:#d28e8e;font-size:10px}.scene-remove:disabled{opacity:.35;cursor:not-allowed}.scene-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}.scene-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#91a0b8;font-size:11px;flex-wrap:wrap}.scene-toolbar button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:650px){.scene-fields{grid-template-columns:1fr}.scene-toolbar{align-items:stretch;flex-direction:column}.scene-toolbar button{width:100%}}
+
+.voice-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.voice-actions .button-primary{flex:1;min-width:180px}
