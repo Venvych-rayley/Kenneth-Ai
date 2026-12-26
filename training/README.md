@@ -1,16 +1,14 @@
 # KENNETH AI Training Runtime
 
-Phase 02 introduces a small neural training engine written directly in Python using the standard library. It intentionally has no PyTorch, TensorFlow, hosted inference API or paid dependency.
+A pure-Python, standard-library-only research foundation. No paid inference endpoint or external numerical package is required.
 
-## Included now
+## Included
 
-- Fully connected multilayer perceptron (MLP).
-- Explicit forward propagation and backpropagation.
-- Tanh, ReLU and sigmoid activations.
-- Stochastic gradient descent with deterministic shuffle seed and gradient clipping.
-- Input validation and a conservative 4,096-neuron safety ceiling.
-- JSON checkpoint save/load with architecture and shape validation.
-- XOR training demo and automated tests.
+- Dense MLP with forward propagation, backpropagation, SGD and JSON checkpoints.
+- CPU tensor engine with rectangular shapes, scalar broadcasting, elementwise arithmetic, 2D matrix multiplication, transpose, reshape, sum and mean.
+- Reverse-mode automatic differentiation for the supported operations.
+- ReLU, sigmoid and tanh activations.
+- Deterministic tests and a GitHub Actions CI workflow.
 
 ## Run locally
 
@@ -24,8 +22,8 @@ python -m kenneth_ai.cli --epochs 5000
 
 The demo writes a checkpoint to `training/artifacts/xor-demo.json`. Do not commit trained weight files to Git.
 
-## Scope and limitations
+## Tensor engine limits
 
-This is a small educational dense network. It is not a convolutional network, transformer, diffusion model, image generator or general intelligence. It validates the training loop, gradient updates and checkpoint lifecycle. The next step is a tested tensor/matrix layer and then a small convolutional autoencoder trained on a curated, licensed dataset.
+The tensor engine is deliberately small and CPU-only. Elementwise operations support identical shapes or scalar broadcasting; general NumPy-style broadcasting, GPU kernels, convolution, batching and optimizers are not implemented yet. Autodiff covers the operations listed above and is not a mature deep-learning framework.
 
-The current pure-Python implementation is intentionally CPU-only and suitable for tiny datasets. It is not intended for large-scale training.
+Next: numerical gradient checks, batched tensor operations, convolution primitives, then a tiny convolutional autoencoder trained on a curated, licensed dataset.
