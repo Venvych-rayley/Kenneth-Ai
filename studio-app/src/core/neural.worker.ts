@@ -2,7 +2,7 @@
 import { TinyNetwork, xorSamples, andSamples, orSamples, type Activation } from './neural';
 
 type Request = { hidden: number[]; activation: Activation; dataset: 'xor' | 'and' | 'or'; epochs: number; rate: number };
-type Response = { ok: true; architecture: string; parameterCount: number; epochs: number; history: number[]; predictions: number[] } | { ok: false; error: string };
+type Response = { ok: true; architecture: string; parameterCount: number; epochs: number; history: number[]; predictions: number[]; parameters: ReturnType<TinyNetwork['exportParameters']> } | { ok: false; error: string };
 
 self.onmessage = (event: MessageEvent<Request>) => {
   try {
@@ -17,6 +17,7 @@ self.onmessage = (event: MessageEvent<Request>) => {
       epochs: network.lastEpochs,
       history,
       predictions: samples.map(sample => network.predict(sample.input)[0]),
+      parameters: network.exportParameters(),
     };
     self.postMessage(response);
   } catch (error) {
