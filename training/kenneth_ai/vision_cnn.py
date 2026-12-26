@@ -2,8 +2,8 @@
 
 Optional dependencies: NumPy and Pillow (pip install -e '.[vision]').
 Architecture: RGB image -> 3x3 convolution (8 filters, stride 2) -> ReLU
--> global average pooling -> softmax classifier. Convolution and classifier
-weights are both trained with backpropagation and SGD.
+-> spatial feature flattening -> softmax classifier. Keeping spatial positions
+helps distinguish shapes. Convolution and classifier are trained with SGD.
 """
 from __future__ import annotations
 
@@ -47,8 +47,9 @@ class TinyCNN:
         self.conv = rng.normal(0, np.sqrt(2 / (KERNEL * KERNEL * 3)),
                                (FILTERS, KERNEL, KERNEL, 3)).astype(np.float32)
         self.bias = np.zeros(FILTERS, dtype=np.float32)
-        self.head = rng.normal(0, np.sqrt(2 / FILTERS),
-                               (FILTERS, classes)).astype(np.float32)
+        feature_count = ((IMAGE_SIZE - KERNEL) // STRIDE + 1) ** 2 * FILTERS
+        self.head = rng.normal(0, np.sqrt(2 / feature_count),
+                               (feature_count, classes)).astype(np.float32)
         self.head_bias = np.zeros(classes, dtype=np.float32)
 
     def forward(self, image):
@@ -59,24 +60,23 @@ class TinyCNN:
                 patch = image[y*STRIDE:y*STRIDE+KERNEL, x*STRIDE:x*STRIDE+KERNEL, :]
                 conv[y, x] = np.einsum("fijc,ijc->f", self.conv, patch) + self.bias
         activated = np.maximum(conv, 0)
-        pooled = activated.mean(axis=(0, 1))
-        logits = pooled @ self.head + self.head_bias
+        features = activated.reshape(-1)
+        logits = features @ self.head + self.head_bias
         shifted = logits - logits.max()
         probs = np.exp(shifted)
         probs /= probs.sum()
-        return probs, (image, conv, activated, pooled, probs)
+        return probs, (image, conv, activated, features, probs)
 
     def train_one(self, image, target, learning_rate):
         probs, cache = self.forward(image)
-        image, conv, activated, pooled, probs = cache
+        image, conv, activated, features, probs = cache
         loss = -float(np.log(max(float(probs[target]), 1e-9)))
         dlogits = probs.copy()
         dlogits[target] -= 1.0
-        grad_head = np.outer(pooled, dlogits)
+        grad_head = np.outer(features, dlogits)
         grad_head_bias = dlogits
-        dpool = self.head @ dlogits
-        dactivated = np.broadcast_to(dpool / (activated.shape[0] * activated.shape[1]),
-                                     activated.shape).copy()
+        dfeatures = self.head @ dlogits
+        dactivated = dfeatures.reshape(activated.shape)
         dconv = dactivated * (conv > 0)
         grad_conv = np.zeros_like(self.conv)
         grad_bias = dconv.sum(axis=(0, 1))
@@ -115,7 +115,7 @@ def evaluate(model, samples, class_names=None):
             "per_class_recall": per_class, "confusion_matrix": matrix}
 
 
-def train(root: Path, epochs: int = 12, learning_rate: float = 0.03, seed: int = 17):
+def train(root: Path, epochs: int = 12, learning_rate: float = 0.01, seed: int = 17):
     data, labels = load_dataset(root)
     model = TinyCNN(len(labels), seed)
     rng = random.Random(seed)
@@ -123,8 +123,16 @@ def train(root: Path, epochs: int = 12, learning_rate: float = 0.03, seed: int =
     for epoch in range(epochs):
         order = list(data["train"])
         rng.shuffle(order)
-        losses = [model.train_one(x, y, learning_rate) for x, y in order]
-        validation = evaluate(model, data["validation"])
+        losses = []
+        for x, y in order:
+            # Shape labels remain valid under horizontal reflection and quarter-turn rotations.
+            augmented = x
+            if rng.random() < 0.5:
+                augmented = np.flip(augmented, axis=1)
+            if rng.random() < 0.75:
+                augmented = np.rot90(augmented, k=rng.randrange(4))
+            losses.append(model.train_one(np.ascontiguousarray(augmented), y, learning_rate))
+        validation = evaluate(model, data["validation"], labels)
         history.append({"epoch": epoch + 1, "loss": sum(losses) / max(1, len(losses)),
                         "validation_accuracy": validation["accuracy"]})
     result = {"classes": labels, "epochs": epochs, "train_count": len(data["train"]),
@@ -139,7 +147,7 @@ def main():
     parser = argparse.ArgumentParser(description="Train KENNETH AI's starter CNN.")
     parser.add_argument("--data", type=Path, default=Path("artifacts/vision-shapes"))
     parser.add_argument("--epochs", type=int, default=12)
-    parser.add_argument("--learning-rate", type=float, default=0.03)
+    parser.add_argument("--learning-rate", type=float, default=0.01)
     parser.add_argument("--output", type=Path, default=Path("artifacts/vision-cnn"))
     args = parser.parse_args()
     if args.epochs < 1:
