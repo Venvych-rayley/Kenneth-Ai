@@ -108,7 +108,7 @@ export default function SpeechLab(){
   <div className="eyebrow">07 / ANALYSE AUDIO LOCALE</div>
   <h2>Speech Lab</h2>
   <p className="muted">Enregistre depuis le microphone, observe la forme d’onde et détecte les segments sonores qui ressemblent à de la parole. Le traitement se fait dans le navigateur.</p>
-  <div className="speech-status"><span className={recording?'status-dot live':'status-dot'}/>{status}</div>
+  <div className="speech-status"><span className={recording?'status-dot live':'status-dot'}/>{status}<span className="speech-detection">{speechActive?'Voix détectée':'En attente de voix'}</span></div>
   <canvas ref={canvasRef} className="speech-wave" width="900" height="180" aria-label="Visualisation de la forme d’onde audio"/>
   <div className="speech-metrics">
    <div><small>NIVEAU AUDIO</small><strong>{level}%</strong></div>
