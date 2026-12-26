@@ -1,6 +1,36 @@
-export type Sample={input:number[];target:number[]};const sig=(x:number)=>1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));const rnd=()=>Math.random()*2-1;
-export class TinyNetwork{private w1:number[][];private b1:number[];private w2:number[][];private b2:number[];
-constructor(readonly ni:number,readonly nh:number,readonly no:number){this.w1=Array.from({length:nh},()=>Array.from({length:ni},rnd));this.b1=Array.from({length:nh},rnd);this.w2=Array.from({length:no},()=>Array.from({length:nh},rnd));this.b2=Array.from({length:no},rnd);}
-predict(x:number[]){const h=this.w1.map((r,i)=>sig(r.reduce((s,w,j)=>s+w*x[j],this.b1[i])));return this.w2.map((r,i)=>sig(r.reduce((s,w,j)=>s+w*h[j],this.b2[i])));}
-train(data:Sample[],epochs=1800,rate=.7){const hist:number[]=[];for(let e=0;e<epochs;e++){let loss=0;for(const s of data){const h=this.w1.map((r,i)=>sig(r.reduce((a,w,j)=>a+w*s.input[j],this.b1[i])));const o=this.w2.map((r,i)=>sig(r.reduce((a,w,j)=>a+w*h[j],this.b2[i])));const d=o.map((v,i)=>(v-s.target[i])*v*(1-v));loss+=o.reduce((a,v,i)=>a+(v-s.target[i])**2,0)/o.length;const dh=h.map((v,j)=>v*(1-v)*d.reduce((a,x,i)=>a+x*this.w2[i][j],0));for(let i=0;i<this.no;i++){for(let j=0;j<this.nh;j++)this.w2[i][j]-=rate*d[i]*h[j];this.b2[i]-=rate*d[i];}for(let i=0;i<this.nh;i++){for(let j=0;j<this.ni;j++)this.w1[i][j]-=rate*dh[i]*s.input[j];this.b1[i]-=rate*dh[i];}}if(e%100===0||e===epochs-1)hist.push(loss/data.length);}return hist;}}
+export type Sample={input:number[];target:number[]};
+export type Activation='sigmoid'|'tanh'|'relu';
+const randomWeight=()=>((Math.random()*2)-1)*0.7;
+function activate(x:number,kind:Activation){if(kind==='relu')return Math.max(0,x);if(kind==='tanh')return Math.tanh(x);return 1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));}
+function derivativeFromOutput(y:number,kind:Activation){if(kind==='relu')return y>0?1:0;if(kind==='tanh')return 1-y*y;return y*(1-y);}
+export class TinyNetwork{
+ private weights:number[][][];private biases:number[][];readonly sizes:number[];
+ constructor(readonly inputSize:number,hiddenSizes:number[],readonly outputSize:number,readonly activation:Activation='sigmoid'){
+  this.sizes=[inputSize,...hiddenSizes,outputSize];
+  if(this.sizes.some(n=>!Number.isInteger(n)||n<1)||this.sizes.reduce((a,b)=>a+b,0)>512)throw Error('Architecture invalide : maximum 512 neurones au total.');
+  this.weights=this.sizes.slice(1).map((size,l)=>Array.from({length:size},()=>Array.from({length:this.sizes[l]},randomWeight)));
+  this.biases=this.sizes.slice(1).map(size=>Array.from({length:size},randomWeight));
+ }
+ private forward(input:number[]){if(input.length!==this.inputSize)throw Error('Le nombre de valeurs d’entrée ne correspond pas au réseau.');const activations=[input];for(let l=0;l<this.weights.length;l++){const prev=activations[l];activations.push(this.weights[l].map((row,j)=>activate(row.reduce((s,w,k)=>s+w*prev[k],this.biases[l][j]),this.activation)));}return activations;}
+ predict(input:number[]){return this.forward(input).at(-1)!;}
+ train(data:Sample[],epochs=2000,rate=.25,shuffle=true){
+  if(!data.length)throw Error('Le jeu de données est vide.');if(data.some(s=>s.input.length!==this.inputSize||s.target.length!==this.outputSize))throw Error('Les dimensions des données ne correspondent pas au réseau.');
+  const history:number[]=[];const order=data.map((_,i)=>i);const loops=Math.max(1,Math.min(10000,Math.floor(epochs)));
+  for(let epoch=0;epoch<loops;epoch++){
+   if(shuffle)for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
+   let loss=0;
+   for(const index of order){const sample=data[index],acts=this.forward(sample.input),last=acts.length-1;const deltas:Array<number[]>=Array(last);
+    const output=acts[last];loss+=output.reduce((s,v,j)=>s+(v-sample.target[j])**2,0)/output.length;
+    deltas[last-1]=output.map((v,j)=>2*(v-sample.target[j])*derivativeFromOutput(v,this.activation)/output.length);
+    for(let l=last-2;l>=0;l--){deltas[l]=acts[l+1].map((v,j)=>derivativeFromOutput(v,this.activation)*deltas[l+1].reduce((s,d,k)=>s+d*this.weights[l+1][k][j],0));}
+    for(let l=0;l<this.weights.length;l++){for(let j=0;j<this.weights[l].length;j++){for(let k=0;k<this.weights[l][j].length;k++)this.weights[l][j][k]-=rate*deltas[l][j]*acts[l][k];this.biases[l][j]-=rate*deltas[l][j];}}
+   }
+   if(epoch%Math.max(1,Math.floor(loops/100))===0||epoch===loops-1)history.push(loss/data.length);
+  }
+  return history;
+ }
+ get architecture(){return this.sizes.join(' → ');}
+}
 export const xorSamples:Sample[]=[{input:[0,0],target:[0]},{input:[0,1],target:[1]},{input:[1,0],target:[1]},{input:[1,1],target:[0]}];
+export const andSamples:Sample[]=[{input:[0,0],target:[0]},{input:[0,1],target:[0]},{input:[1,0],target:[0]},{input:[1,1],target:[1]}];
+export const orSamples:Sample[]=[{input:[0,0],target:[0]},{input:[0,1],target:[1]},{input:[1,0],target:[1]},{input:[1,1],target:[1]}];
