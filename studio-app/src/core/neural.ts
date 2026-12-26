@@ -4,7 +4,7 @@ const randomWeight=()=>((Math.random()*2)-1)*0.7;
 function activate(x:number,kind:Activation){if(kind==='relu')return Math.max(0,x);if(kind==='tanh')return Math.tanh(x);return 1/(1+Math.exp(-Math.max(-30,Math.min(30,x))));}
 function derivativeFromOutput(y:number,kind:Activation){if(kind==='relu')return y>0?1:0;if(kind==='tanh')return 1-y*y;return y*(1-y);}
 export class TinyNetwork{
- private weights:number[][][];private biases:number[][];readonly sizes:number[];
+ private weights:number[][][];private biases:number[][];readonly sizes:number[];lastEpochs=0;
  constructor(readonly inputSize:number,hiddenSizes:number[],readonly outputSize:number,readonly activation:Activation='sigmoid'){
   this.sizes=[inputSize,...hiddenSizes,outputSize];
   if(this.sizes.some(n=>!Number.isInteger(n)||n<1)||this.sizes.reduce((a,b)=>a+b,0)>512)throw Error('Architecture invalide : maximum 512 neurones au total.');
@@ -13,9 +13,9 @@ export class TinyNetwork{
  }
  private forward(input:number[]){if(input.length!==this.inputSize)throw Error('Le nombre de valeurs d’entrée ne correspond pas au réseau.');const activations=[input];for(let l=0;l<this.weights.length;l++){const prev=activations[l];activations.push(this.weights[l].map((row,j)=>activate(row.reduce((s,w,k)=>s+w*prev[k],this.biases[l][j]),this.activation)));}return activations;}
  predict(input:number[]){return this.forward(input).at(-1)!;}
- train(data:Sample[],epochs=2000,rate=.25,shuffle=true){
+ get parameterCount(){return this.weights.reduce((sum,layer)=>sum+layer.reduce((n,row)=>n+row.length,0),0)+this.biases.reduce((sum,layer)=>sum+layer.length,0);}\n train(data:Sample[],epochs=2000,rate=.25,shuffle=true){
   if(!data.length)throw Error('Le jeu de données est vide.');if(data.some(s=>s.input.length!==this.inputSize||s.target.length!==this.outputSize))throw Error('Les dimensions des données ne correspondent pas au réseau.');
-  const history:number[]=[];const order=data.map((_,i)=>i);const loops=Math.max(1,Math.min(10000,Math.floor(epochs)));
+  const history:number[]=[];const order=data.map((_,i)=>i);const requested=Math.max(1,Math.min(10000,Math.floor(epochs)));const estimatedWork=this.parameterCount*data.length*2;const loops=Math.max(1,Math.min(requested,Math.floor(12000000/Math.max(1,estimatedWork))));this.lastEpochs=loops;
   for(let epoch=0;epoch<loops;epoch++){
    if(shuffle)for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]];}
    let loss=0;
