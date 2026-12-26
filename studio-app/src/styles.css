@@ -26,3 +26,26 @@
 .quick-menu button.quick-menu-core{background:linear-gradient(100deg,#26366a,#34245e);border-color:#6575c6;color:white}
 .quick-menu button.quick-menu-core small{grid-column:2;color:#c3caff;letter-spacing:0}
 @media(max-width:700px){.topbar{position:sticky;top:0}.topbar-left{gap:9px}.menu-toggle{min-width:42px;padding:0 10px}.crumb{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.quick-menu{position:fixed;top:68px;left:12px;right:12px;width:auto}.main{min-width:0}}
+
+/* Image Studio / reusable visual asset library */
+.visual-grid{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:18px;align-items:start}
+.visual-controls,.visual-preview{display:grid;gap:14px}
+.visual-controls h2,.visual-preview h2,.visual-library h2{margin:0}
+.visual-preview-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.visual-preview>img{display:block;width:100%;aspect-ratio:3/2;object-fit:contain;border-radius:14px;border:1px solid #30415b;background:#0b1321}
+.visual-kind{display:inline-flex;padding:7px 10px;border:1px solid #344765;border-radius:99px;color:#b8c8e8;background:#111d30;font-size:10px}
+.visual-actions,.asset-buttons{display:flex;gap:8px;flex-wrap:wrap}
+.visual-library{margin-top:18px}
+.asset-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:13px}
+.asset-card{min-width:0;border:1px solid #30415b;border-radius:12px;overflow:hidden;background:#0b1321}
+.asset-card.asset-selected{border-color:#8995ff;box-shadow:0 0 0 1px #8995ff55}
+.asset-open{display:grid;gap:8px;width:100%;padding:9px;text-align:left;border:0;background:transparent;color:#e9efff;cursor:pointer}
+.asset-open img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:8px}
+.asset-open b{font-size:13px;overflow-wrap:anywhere}
+.asset-open small{font-size:10px;color:#91a0b8}
+.asset-buttons{padding:0 9px 9px}
+.asset-buttons button{border:1px solid #30415b;border-radius:8px;background:#142138;color:#bfcbe0;padding:6px 9px;font-size:10px;cursor:pointer}
+.asset-detail{display:grid;gap:8px;margin-top:16px;padding:14px;border:1px solid #394b6a;border-radius:12px;background:#101b2c;color:#dce6fa}
+.asset-detail p{margin:0;color:#aab8d0;font-size:12px}
+@media(max-width:760px){.visual-grid{grid-template-columns:1fr}.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:390px){.asset-grid{grid-template-columns:1fr}}
