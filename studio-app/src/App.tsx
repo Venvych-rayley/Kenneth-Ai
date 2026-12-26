@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import StoryBuilder from './features/story/StoryBuilder'
 import KennethCore from './KennethCore'
+import VisualStudio from './VisualStudio'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -9,7 +10,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story' | 'core'
+type View = 'overview' | 'characters' | 'story' | 'core' | 'visual'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -102,6 +103,7 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
+        <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Image Studio</span></button>
         <button className={view === 'core' ? 'nav-active' : ''} onClick={() => setView('core')}>⌘ <span>KENNETH AI Core</span></button>
         </nav>
         <div className="sidebar-note"><b>Laboratoire disponible</b><p>Les moteurs locaux sont déjà accessibles dans KENNETH AI Core. Aucun assistant externe n'est requis pour les tester.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
@@ -121,6 +123,7 @@ export default function App() {
             <button className={view === 'overview' ? 'quick-menu-active' : ''} onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Vue d'ensemble</span></button>
             <button className={view === 'story' ? 'quick-menu-active' : ''} onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button className={view === 'characters' ? 'quick-menu-active' : ''} onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
+            <button className={view === 'visual' ? 'quick-menu-active' : ''} onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span><small>Personnages, lieux et univers</small></button>
             <button className={view === 'core' ? 'quick-menu-active quick-menu-core' : 'quick-menu-core'} onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>Tester le réseau neuronal</span><small>Ouvrir le laboratoire IA</small></button>
           </div>}
         </header>
@@ -160,6 +163,7 @@ export default function App() {
         </section>}
 
         {view === 'core' && <KennethCore />}
+        {view === 'visual' && <VisualStudio />}
         {view === 'characters' && <section>
           <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
           <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
