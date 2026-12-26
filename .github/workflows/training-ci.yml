@@ -37,7 +37,7 @@ jobs:
         run: python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 60
       - name: Train the starter convolutional neural network
         working-directory: training
-        run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 12 --output artifacts/vision-cnn
+        run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 100 --output artifacts/vision-cnn
       - name: Upload vision dataset and model metrics
         uses: actions/upload-artifact@v4
         with:
