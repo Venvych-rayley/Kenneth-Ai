@@ -1,7 +1,7 @@
 export type AngleMode = 'deg' | 'rad';
 type Token = { type: 'number' | 'name' | 'operator'; value: string };
 function tokenize(source: string): Token[] {
- const tokens: Token[] = [];
+ source = source.trim(); if (!source) throw Error('Expression vide');\n const tokens: Token[] = [];
  const re = /\s*(?:(\d+(?:\.\d*)?|\.\d+)([eE][+-]?\d+)?|([a-zA-Z_][a-zA-Z_0-9]*)|(\*\*|[()+\-*/%^!,]))/y;
  let pos = 0;
  while (pos < source.length) {
