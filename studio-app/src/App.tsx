@@ -107,7 +107,7 @@ export default function App() {
       </aside>
 
       <main className="main">
-        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : 'Character Studio'}</div><div className="user-mark">K</div></header>
+        <header className="topbar"><div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : 'Character Studio'}</div><div className="user-mark">K</div></header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
           <div className="stats">
