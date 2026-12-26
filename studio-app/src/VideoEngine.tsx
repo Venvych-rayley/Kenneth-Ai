@@ -1,7 +1,8 @@
 import {useRef,useState} from 'react'
 
 type VisualAsset={id:string;name:string;kind:'person'|'place'|'fantasy'|'object';svg:string}
-type MusicStyle='cinema'|'afro'|'hiphop'|'electronic'|'ambient'|'piano'\ntype Scene = {id:number; title:string; duration:number; palette:string; assetId?:string}
+type MusicStyle='cinema'|'afro'|'hiphop'|'electronic'|'ambient'|'piano'
+type Scene = {id:number; title:string; duration:number; palette:string; assetId?:string}
 const ASSET_STORAGE='kenneth-ai-visual-assets-v1'
 function readVisualAssets():VisualAsset[]{try{return JSON.parse(localStorage.getItem(ASSET_STORAGE)||'[]') as VisualAsset[]}catch{return []}}
 const musicProfiles:Record<MusicStyle,{label:string;ratios:number[];waves:OscillatorType[];levels:number[]}>={
@@ -22,7 +23,8 @@ export default function VideoEngine(){
     {id:3,title:'The future is yours',duration:4,palette:'sunset'}
   ])
   const [status,setStatus]=useState('')
-  const [visualAssets]=useState<VisualAsset[]>(readVisualAssets)\n  const [musicStyle,setMusicStyle]=useState<MusicStyle>('cinema')
+  const [visualAssets]=useState<VisualAsset[]>(readVisualAssets)
+  const [musicStyle,setMusicStyle]=useState<MusicStyle>('cinema')
   const [videoUrl,setVideoUrl]=useState('')
   const [busy,setBusy]=useState(false)
   const totalDuration=scenes.reduce((sum,scene)=>sum+scene.duration,0)
