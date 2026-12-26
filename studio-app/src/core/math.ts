@@ -5,7 +5,7 @@ function tokenize(source: string): Token[] {
   source = source.trim();
   if (!source) throw Error('Expression vide');
   const tokens: Token[] = [];
-  const re = /\\s*(?:(\\d+(?:\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?|([a-zA-Z_][a-zA-Z_0-9]*)|(\\*\\*|[()+\\-*/%^!,]))/y;
+  const re = /\\s*(?:(\\d+(?:\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?|([a-zA-Z_][a-zA-Z_0-9]*)|(\\*\\*|[()+*/%^!,-]))/y;
   let pos = 0;
   while (pos < source.length) {
     re.lastIndex = pos;
