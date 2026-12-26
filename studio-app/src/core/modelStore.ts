@@ -3,6 +3,7 @@ import type { Activation } from './neural';
 export type NeuralParameters = { weights: number[][]; biases: number[][] };
 export type SavedNeuralModel = {
   id: string;
+  format: 'kenneth-neural-model-v1';
   name: string;
   createdAt: string;
   sizes: number[];
@@ -60,7 +61,7 @@ export async function deleteNeuralModel(id: string): Promise<void> {
 export function validateModelFile(value: unknown): SavedNeuralModel {
   if (!value || typeof value !== 'object') throw new Error('Fichier de modèle invalide.');
   const model = value as SavedNeuralModel;
-  if (model.id !== 'kenneth-neural-model-v1' || !Array.isArray(model.sizes) || !Array.isArray(model.parameters?.weights) || !Array.isArray(model.parameters?.biases)) throw new Error('Format de modèle non reconnu.');
+  if (model.format !== 'kenneth-neural-model-v1' || !Array.isArray(model.sizes) || !Array.isArray(model.parameters?.weights) || !Array.isArray(model.parameters?.biases)) throw new Error('Format de modèle non reconnu.');
   if (!['sigmoid','tanh','relu'].includes(model.activation) || model.sizes.length < 2 || model.sizes.some(n => !Number.isInteger(n) || n < 1)) throw new Error('Architecture ou activation invalide.');
   const neurons = model.sizes.reduce((a,b)=>a+b,0);
   const count = model.sizes.slice(1).reduce((sum,size,i)=>sum+size*model.sizes[i]+size,0);
