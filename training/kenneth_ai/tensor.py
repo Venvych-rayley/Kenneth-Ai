@@ -167,6 +167,8 @@ class Tensor:
         out._backward = backward
         return out
 
+    def __matmul__(self, other): return self.matmul(other)
+
     def transpose(self) -> "Tensor":
         if self.ndim != 2:
             raise ValueError("transpose currently supports 2D tensors only.")
