@@ -90,3 +90,13 @@
   .quick-menu{top:68px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 82px)}
   .topbar-left{padding-left:118px}
 }
+
+/* Portal navigation is mounted directly under body to avoid page stacking/overflow traps. */
+.global-navigation{position:fixed;inset:0;z-index:2147483000;pointer-events:none}
+.global-navigation .menu-toggle,.global-navigation .quick-menu{pointer-events:auto}
+.global-navigation .menu-toggle{position:fixed!important;top:12px!important;left:12px!important;z-index:2147483001!important}
+.global-navigation .quick-menu{position:fixed!important;top:70px!important;left:12px!important;right:auto!important;z-index:2147483002!important;width:min(360px,calc(100vw - 24px))!important;max-height:calc(100dvh - 84px)!important;overflow-y:auto!important}
+@media(max-width:700px){
+ .global-navigation .menu-toggle{top:10px!important;left:10px!important;min-height:50px!important;min-width:112px!important}
+ .global-navigation .quick-menu{top:68px!important;left:10px!important;width:calc(100vw - 20px)!important}
+}
