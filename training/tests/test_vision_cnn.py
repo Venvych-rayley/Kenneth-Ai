@@ -24,6 +24,7 @@ class TinyCNNTests(unittest.TestCase):
             probs, _ = model.forward(image)
             self.assertEqual(probs.shape, (len(labels),))
             self.assertEqual(model.head.shape[0], 15 * 15 * 8)
+            self.assertEqual(model.head.shape[0], 15 * 15 * 8)
             self.assertAlmostEqual(float(probs.sum()), 1.0, places=5)
             loss = model.train_one(image, target, 0.01)
             self.assertTrue(loss >= 0)
