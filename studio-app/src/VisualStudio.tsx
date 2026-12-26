@@ -6,7 +6,7 @@ const STORAGE='kenneth-ai-visual-assets-v1'
 const palettes=[{name:'Nuit cinématique',a:'#101a36',b:'#5267a8',c:'#f2c078'},{name:'Aube chaude',a:'#3d2344',b:'#d66b58',c:'#ffd38b'},{name:'Océan',a:'#06283d',b:'#087e8b',c:'#a5e8e0'},{name:'Forêt',a:'#102b24',b:'#28734c',c:'#c6e6a1'},{name:'Néon',a:'#17112e',b:'#673ab7',c:'#5ce1e6'}]
 const kindLabels:Record<AssetKind,string>={person:'Personnage / personne',place:'Lieu / espace public',fantasy:'Univers imaginaire',object:'Objet / accessoire'}
 function escapeXml(value:string){const entities:Record<string,string>={'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'};return value.replace(/[<>&"']/g,c=>entities[c]??c)}
-function makeArtwork(kind:AssetKind,name:string,description:string,style:string,primary:string,accent:string){
+function makeArtwork(kind:AssetKind,name:string,description:string,primary:string,accent:string){
  const safe=escapeXml(name||'Création sans titre'),detail=escapeXml(description||'Création originale')
  const common='<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+primary+'"/><stop offset="1" stop-color="#080d19"/></linearGradient><radialGradient id="light"><stop stop-color="'+accent+'" stop-opacity=".85"/><stop offset="1" stop-color="'+accent+'" stop-opacity="0"/></radialGradient></defs><rect width="900" height="600" rx="28" fill="url(#bg)"/><circle cx="680" cy="150" r="230" fill="url(#light)" opacity=".55"/>'
  let scene=''
@@ -20,7 +20,7 @@ function loadAssets():VisualAsset[]{try{return JSON.parse(localStorage.getItem(S
 export default function VisualStudio(){
  const [kind,setKind]=useState<AssetKind>('person'),[name,setName]=useState('Héroïne principale'),[description,setDescription]=useState('Jeune adulte, tenue contemporaine, expression déterminée'),[paletteIndex,setPaletteIndex]=useState(0),[assets,setAssets]=useState<VisualAsset[]>(loadAssets),[selected,setSelected]=useState(''),[status,setStatus]=useState('Les créations sont générées en SVG et restent modifiables et réutilisables.')
  const palette=palettes[paletteIndex]
- const preview=useMemo(()=>makeArtwork(kind,name,description,'cinema',palette.a,palette.c),[kind,name,description,palette])
+ const preview=useMemo(()=>makeArtwork(kind,name,description,palette.a,palette.c),[kind,name,description,palette])
  const selectedAsset=assets.find(a=>a.id===selected)
  function save(){const asset:VisualAsset={id:crypto.randomUUID(),name:name.trim()||'Création sans titre',kind,style:palette.name,primary:palette.a,accent:palette.c,description,createdAt:new Date().toISOString(),svg:preview};const next=[asset,...assets].slice(0,100);setAssets(next);localStorage.setItem(STORAGE,JSON.stringify(next));setSelected(asset.id);setStatus('Création enregistrée dans ta bibliothèque locale.')}
  function download(svg:string,fileName:string){const blob=new Blob([svg],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName.replace(/[^a-z0-9-_]/gi,'_')+'.svg';a.click();URL.revokeObjectURL(url)}
