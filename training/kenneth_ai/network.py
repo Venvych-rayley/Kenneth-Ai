@@ -29,15 +29,16 @@ class DenseNetwork:
 
     FORMAT = "kenneth-ai-dense-checkpoint-v1"
 
-    def __init__(self, sizes: Sequence[int], *, activation: str = "tanh", seed: int = 7):
+    def __init__(self, sizes: Sequence[int], *, activation: str = "tanh", output_activation: str = "sigmoid", seed: int = 7):
         self.sizes = tuple(int(size) for size in sizes)
         if len(self.sizes) < 2 or any(size < 1 for size in self.sizes):
             raise ValueError("Architecture must contain at least input and output layers.")
         if sum(self.sizes) > 4096:
             raise ValueError("Safety limit: at most 4096 neurons in this educational runtime.")
-        if activation not in {"tanh", "relu", "sigmoid"}:
-            raise ValueError("Activation must be tanh, relu or sigmoid.")
+        if activation not in {"tanh", "relu", "sigmoid"} or output_activation not in {"tanh", "relu", "sigmoid", "linear"}:
+            raise ValueError("Unsupported hidden or output activation.")
         self.activation = activation
+        self.output_activation = output_activation
         self._rng = random.Random(seed)
         self.weights: list[list[list[float]]] = []
         self.biases: list[list[float]] = []
@@ -50,18 +51,22 @@ class DenseNetwork:
             self.biases.append([0.0 for _ in range(fan_out)])
         self.epochs_trained = 0
 
-    def _activate(self, value: float) -> float:
-        if self.activation == "relu":
+    def _activate(self, value: float, kind: str) -> float:
+        if kind == "linear":
+            return value
+        if kind == "relu":
             return max(0.0, value)
-        if self.activation == "sigmoid":
+        if kind == "sigmoid":
             value = max(-30.0, min(30.0, value))
             return 1.0 / (1.0 + math.exp(-value))
         return math.tanh(value)
 
-    def _derivative(self, output: float) -> float:
-        if self.activation == "relu":
+    def _derivative(self, output: float, kind: str) -> float:
+        if kind == "linear":
+            return 1.0
+        if kind == "relu":
             return 1.0 if output > 0.0 else 0.0
-        if self.activation == "sigmoid":
+        if kind == "sigmoid":
             return output * (1.0 - output)
         return 1.0 - output * output
 
@@ -69,12 +74,13 @@ class DenseNetwork:
         current = _finite_vector(inputs, self.sizes[0], "input")
         activations = [current]
         pre_activations: list[list[float]] = []
-        for layer_weights, layer_biases in zip(self.weights, self.biases):
+        for layer_index, (layer_weights, layer_biases) in enumerate(zip(self.weights, self.biases)):
+            layer_activation = self.output_activation if layer_index == len(self.weights) - 1 else self.activation
             z = [
                 sum(weight * value for weight, value in zip(neuron, current)) + bias
                 for neuron, bias in zip(layer_weights, layer_biases)
             ]
-            current = [self._activate(value) for value in z]
+            current = [self._activate(value, layer_activation) for value in z]
             pre_activations.append(z)
             activations.append(current)
         return activations, pre_activations
@@ -130,7 +136,7 @@ class DenseNetwork:
                 deltas: list[list[float]] = [[] for _ in self.weights]
                 output = activations[-1]
                 deltas[-1] = [
-                    2.0 * (predicted - target) / len(targets) * self._derivative(predicted)
+                    2.0 * (predicted - target) / len(targets) * self._derivative(predicted, self.output_activation)
                     for predicted, target in zip(output, targets)
                 ]
                 for layer_index in range(len(self.weights) - 2, -1, -1):
@@ -138,7 +144,7 @@ class DenseNetwork:
                     next_delta = deltas[layer_index + 1]
                     layer_output = activations[layer_index + 1]
                     deltas[layer_index] = [
-                        self._derivative(value) * sum(
+                        self._derivative(value, self.activation) * sum(
                             next_weights[next_neuron][neuron] * next_delta[next_neuron]
                             for next_neuron in range(len(next_delta))
                         )
@@ -162,6 +168,7 @@ class DenseNetwork:
             "format": self.FORMAT,
             "sizes": list(self.sizes),
             "activation": self.activation,
+            "output_activation": self.output_activation,
             "epochs_trained": self.epochs_trained,
             "weights": self.weights,
             "biases": self.biases,
@@ -177,7 +184,7 @@ class DenseNetwork:
         data = json.loads(Path(path).read_text(encoding="utf-8"))
         if data.get("format") != cls.FORMAT:
             raise ValueError("Unsupported or invalid checkpoint format.")
-        model = cls(data["sizes"], activation=data["activation"])
+        model = cls(data["sizes"], activation=data["activation"], output_activation=data.get("output_activation", "sigmoid"))
         weights, biases = data["weights"], data["biases"]
         if len(weights) != len(model.weights) or len(biases) != len(model.biases):
             raise ValueError("Checkpoint layer count does not match architecture.")
