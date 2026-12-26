@@ -121,7 +121,7 @@ export default function App() {
             <button className={view === 'overview' ? 'quick-menu-active' : ''} onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Vue d'ensemble</span></button>
             <button className={view === 'story' ? 'quick-menu-active' : ''} onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button className={view === 'characters' ? 'quick-menu-active' : ''} onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
-            <button className={view === 'core' ? 'quick-menu-active quick-menu-core' : 'quick-menu-core'} onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>KENNETH AI Core</span><small>Laboratoire neuronal & moteurs</small></button>
+            <button className={view === 'core' ? 'quick-menu-active quick-menu-core' : 'quick-menu-core'} onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>Tester le réseau neuronal</span><small>Ouvrir le laboratoire IA</small></button>
           </div>}
         </header>
         {view === 'overview' && <section>
