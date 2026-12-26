@@ -1,6 +1,9 @@
 import {useRef,useState} from 'react'
 
-type Scene = {id:number; title:string; duration:number; palette:string}
+type VisualAsset={id:string;name:string;kind:'person'|'place'|'fantasy'|'object';svg:string}
+type Scene = {id:number; title:string; duration:number; palette:string; assetId?:string}
+const ASSET_STORAGE='kenneth-ai-visual-assets-v1'
+function readVisualAssets():VisualAsset[]{try{return JSON.parse(localStorage.getItem(ASSET_STORAGE)||'[]') as VisualAsset[]}catch{return []}}
 const palettes:Record<string,[string,string,string]>={cinema:['#07111f','#174a70','#f5b85b'],sunset:['#30143e','#c64b58','#ffcf75'],ocean:['#031d35','#087e8b','#8de4d5'],dream:['#17113c','#6246a5','#e4b7ff']}
 
 export default function VideoEngine(){
@@ -11,6 +14,7 @@ export default function VideoEngine(){
     {id:3,title:'The future is yours',duration:4,palette:'sunset'}
   ])
   const [status,setStatus]=useState('')
+  const [visualAssets]=useState<VisualAsset[]>(readVisualAssets)
   const [videoUrl,setVideoUrl]=useState('')
   const [busy,setBusy]=useState(false)
   const totalDuration=scenes.reduce((sum,scene)=>sum+scene.duration,0)
@@ -27,7 +31,7 @@ export default function VideoEngine(){
     setScenes(current=>current.filter(scene=>scene.id!==id))
   }
 
-  function paint(ctx:CanvasRenderingContext2D,scene:Scene,localTime:number,globalTime:number){
+  function paint(ctx:CanvasRenderingContext2D,scene:Scene,localTime:number,globalTime:number,assetImage?:HTMLImageElement){
     const [a,b,c]=palettes[scene.palette]||palettes.cinema
     const g=ctx.createLinearGradient(0,0,1280,720)
     g.addColorStop(0,a);g.addColorStop(.58,b);g.addColorStop(1,'#050914')
@@ -44,6 +48,22 @@ export default function VideoEngine(){
       ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(px,py,(i%3)+1,0,Math.PI*2);ctx.fill()
     }
     ctx.globalAlpha=1
+    if(assetImage&&assetImage.complete&&assetImage.naturalWidth>0){
+      ctx.save()
+      const asset=visualAssets.find(item=>item.id===scene.assetId)
+      if(asset?.kind==='place'||asset?.kind==='fantasy'){
+        ctx.globalAlpha=.82
+        ctx.drawImage(assetImage,0,0,1280,720)
+        ctx.fillStyle='rgba(3,8,18,.24)';ctx.fillRect(0,0,1280,720)
+      }else{
+        ctx.shadowColor='rgba(0,0,0,.55)';ctx.shadowBlur=28
+        ctx.drawImage(assetImage,760,118,420,280)
+        ctx.shadowBlur=0
+        ctx.fillStyle='rgba(5,10,22,.72)';ctx.fillRect(760,398,420,42)
+        ctx.fillStyle='#fff';ctx.font='600 18px Arial';ctx.fillText(asset?.name.slice(0,34)||'Élément visuel',778,426)
+      }
+      ctx.restore()
+    }
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.fillRect(0,500,1280,220)
     ctx.fillStyle=c;ctx.fillRect(96,535,5,92)
     ctx.fillStyle='#ffffff';ctx.font='600 54px Arial';ctx.fillText(scene.title.slice(0,42),125,578)
@@ -64,6 +84,16 @@ export default function VideoEngine(){
     if(videoUrl)URL.revokeObjectURL(videoUrl)
     setVideoUrl('')
     const stream=canvas.captureStream(30)
+    const imageMap=new Map<string,HTMLImageElement>()
+    const assignedAssets=scenes.map(scene=>scene.assetId).filter((id):id is string=>Boolean(id))
+    await Promise.all([...new Set(assignedAssets)].map(id=>new Promise<void>(resolve=>{
+      const asset=visualAssets.find(item=>item.id===id)
+      if(!asset){resolve();return}
+      const img=new Image()
+      img.onload=()=>{imageMap.set(id,img);resolve()}
+      img.onerror=()=>resolve()
+      img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(asset.svg)
+    })))
     let audioContext:AudioContext|undefined
     let audioOscillators:OscillatorNode[]=[]
     try{
@@ -115,18 +145,18 @@ export default function VideoEngine(){
         if(remaining<candidate.duration){scene=candidate;localTime=remaining;break}
         remaining-=candidate.duration
       }
-      paint(ctx,scene,localTime,elapsed)
+      paint(ctx,scene,localTime,elapsed,scene.assetId?imageMap.get(scene.assetId):undefined)
       const base=({cinema:110,sunset:146.83,ocean:130.81,dream:164.81} as Record<string,number>)[scene.palette]
       audioOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*[1,1.5,2][index],audioContext!.currentTime,0.18))
       if(elapsed<totalDuration&&recorder.state==='recording')frame=requestAnimationFrame(draw)
     }
     draw()
-    window.setTimeout(()=>{cancelAnimationFrame(frame);const last=scenes[scenes.length-1];paint(ctx,last,last.duration,totalDuration);if(recorder.state==='recording')recorder.stop()},totalDuration*1000+150)
+    window.setTimeout(()=>{cancelAnimationFrame(frame);const last=scenes[scenes.length-1];paint(ctx,last,last.duration,totalDuration,last.assetId?imageMap.get(last.assetId):undefined);if(recorder.state==='recording')recorder.stop()},totalDuration*1000+150)
   }
 
   return <div className="panel core-panel">
     <div className="eyebrow">06 / MONTAGE VIDÉO MULTI-SCÈNES</div><h2>Scene Engine</h2>
-    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée et son ambiance. Une bande-son ambiante synthétisée en temps réel est ajoutée et adaptée à l'ambiance de chaque scène. Tout est calculé localement, sans API externe.</p>
+    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée, son ambiance et peut réutiliser un personnage, un lieu ou un objet sauvegardé dans Image Studio. Une bande-son ambiante synthétisée en temps réel est ajoutée et adaptée à l'ambiance de chaque scène. Tout est calculé localement, sans API externe.</p>
     <div className="scene-list">
       {scenes.map((scene,index)=><section className="scene-card" key={scene.id}>
         <div className="scene-card-heading"><b>SCÈNE {String(index+1).padStart(2,'0')}</b><button type="button" className="scene-remove" onClick={()=>removeScene(scene.id)} disabled={scenes.length<=1}>Supprimer</button></div>
@@ -134,6 +164,7 @@ export default function VideoEngine(){
         <div className="scene-fields">
           <label className="core-label">Durée : {scene.duration}s<input type="range" min="2" max="8" value={scene.duration} onChange={e=>updateScene(scene.id,{duration:Number(e.target.value)})}/></label>
           <label className="core-label">Ambiance<select value={scene.palette} onChange={e=>updateScene(scene.id,{palette:e.target.value})}><option value="cinema">Cinématique</option><option value="sunset">Coucher de soleil</option><option value="ocean">Océan</option><option value="dream">Rêve</option></select></label>
+          <label className="core-label">Élément visuel de la bibliothèque<select value={scene.assetId||''} onChange={e=>updateScene(scene.id,{assetId:e.target.value||undefined})}><option value="">Aucun élément</option>{visualAssets.map(asset=><option key={asset.id} value={asset.id}>{asset.name} — {asset.kind==='person'?'Personnage':asset.kind==='place'?'Lieu':asset.kind==='fantasy'?'Univers':'Objet'}</option>)}</select></label>
         </div>
       </section>)}
     </div>
@@ -142,6 +173,6 @@ export default function VideoEngine(){
     <button className="button-primary" onClick={render} disabled={busy}>{busy?'Assemblage en cours…':'Générer le montage complet'}</button>
     {status&&<p className="muted" role="status">{status}</p>}
     {videoUrl&&<div className="video-result"><video controls src={videoUrl}/><a className="button-quiet" href={videoUrl} download="kenneth-ai-multiscene.webm">Télécharger le montage WebM</a></div>}
-    <p className="core-footnote">Prototype procédural 2D avec bande-son électronique synthétique synchronisée. La narration vocale, les personnages réalistes et les scènes filmées restent à développer. La piste audio est créée par le moteur Web Audio du navigateur.</p>
+    <p className="core-footnote">Prototype procédural 2D avec bande-son électronique synthétique synchronisée. Les éléments sélectionnés depuis Image Studio sont intégrés dans les scènes comme illustrations réutilisables. L'animation avancée et les personnages photoréalistes restent à développer. La piste audio est créée par le moteur Web Audio du navigateur.</p>
   </div>
 }
