@@ -18,7 +18,7 @@ export default function DatasetStudio(){
  <div className="content-grid dataset-layout">
  <form className="panel form-panel" onSubmit={addExample}><h2>Ajouter un exemple image</h2>
  <label>Fichier image<input id="dataset-image-file" type="file" accept="image/*" required onChange={e=>setFile(e.target.files?.[0]??null)}/></label>
- {file&&<div className="dataset-file-preview"><img src={URL.createObjectURL(file)} alt="Aperçu de l'image sélectionnée"/><span>{file.name} · {formatSize(file.size)}</span></div>}
+ {file&&<div className="dataset-file-preview"><SelectedFilePreview file={file}/><span>{file.name} · {formatSize(file.size)}</span></div>}
  <label>Description exacte (légende)<textarea rows={4} maxLength={1200} required value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Décris ce qui est réellement visible : sujet, apparence, vêtements, environnement, lumière, cadrage..."/></label>
  <label>Catégorie<select value={category} onChange={e=>setCategory(e.target.value)}>{categories.map(item=><option key={item}>{item}</option>)}</select></label>
  <label>Mots-clés séparés par des virgules<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="portrait, lumière douce, extérieur..."/></label>
@@ -33,4 +33,10 @@ export default function DatasetStudio(){
 function DatasetCard({item,onDelete}:{item:ImageExample;onDelete:(id:string)=>void}){
  const [src,setSrc]=useState('');useEffect(()=>{const url=URL.createObjectURL(item.image);setSrc(url);return()=>URL.revokeObjectURL(url);},[item.image]);
  return <article className="dataset-card">{src&&<img src={src} alt={item.caption}/>}<div className="dataset-card-body"><div className="dataset-card-top"><b>{item.fileName}</b><span>{item.split==='train'?'ENTRAÎNEMENT':item.split==='validation'?'VALIDATION':'TEST'}</span></div><p>{item.caption}</p><small>{item.category} · {formatSize(item.size)}</small>{item.tags.length>0&&<div className="dataset-tags">{item.tags.map(tag=><span key={tag}>{tag}</span>)}</div>}<button className="button-quiet" type="button" onClick={()=>onDelete(item.id)}>Supprimer</button></div></article>;
+}
+
+function SelectedFilePreview({file}:{file:File}){
+ const [src,setSrc]=useState('');
+ useEffect(()=>{const url=URL.createObjectURL(file);setSrc(url);return()=>URL.revokeObjectURL(url);},[file]);
+ return src?<img src={src} alt="Aperçu de l'image sélectionnée"/>:null;
 }
