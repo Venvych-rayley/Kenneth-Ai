@@ -1,0 +1,31 @@
+name: KENNETH AI training runtime checks
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "training/**"
+      - ".github/workflows/training-ci.yml"
+  pull_request:
+    paths:
+      - "training/**"
+      - ".github/workflows/training-ci.yml"
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        working-directory: training
+        run: python -m unittest discover -s tests -v
+      - name: Run training demonstration
+        working-directory: training
+        run: python -m kenneth_ai.cli --epochs 1200 --checkpoint /tmp/kenneth-ai-xor.json
+      - name: Verify checkpoint reload
+        working-directory: training
+        run: |
+          python -c "from kenneth_ai.network import DenseNetwork; m = DenseNetwork.load('/tmp/kenneth-ai-xor.json'); assert m.epochs_trained == 1200; print('Checkpoint reload OK:', m.sizes)"
