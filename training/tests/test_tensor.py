@@ -30,7 +30,7 @@ class TensorTests(unittest.TestCase):
         w = Tensor([[2.0], [1.0]], requires_grad=True)
         loss = x.matmul(w).mean()
         loss.backward()
-        self.assertAlmostEqual(loss.item(), 5.0)
+        self.assertAlmostEqual(loss.item(), 7.0)
         self.assertEqual(x.grad, [1.0, 0.5, 1.0, 0.5])
         self.assertEqual(w.grad, [2.0, 3.0])
 
