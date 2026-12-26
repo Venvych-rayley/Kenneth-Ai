@@ -25,11 +25,12 @@ The selected direction is **A: build the learning and generation architecture fr
 - [ ] Provenance, licence and consent fields.
 
 ### Phase 02 — Tensor and training runtime
-- [ ] Add a Python training package in a separate training/ directory.
-- [ ] Establish deterministic seeds, tensor shapes, batching, gradient checks and checkpoint format.
-- [ ] Add a tiny educational image model and synthetic dataset tests first.
-- [ ] Add CPU smoke tests and GPU detection; CPU tests do not prove useful image quality.
-- [ ] Add an experiment registry and resumable checkpoint metadata.
+- [x] Add a Python training package in a separate training/ directory.
+- [x] Establish deterministic seeds, tensor shapes, automatic gradients and checkpoint format.
+- [x] Add CPU unit tests for tensor operations, gradients and the MLP training loop.
+- [ ] Add numerical gradient checks and batch training.
+- [ ] Add an educational image model and synthetic dataset tests.
+- [ ] Add GPU detection and an experiment registry with resumable metadata.
 
 ### Phase 03 — Learn visual representations
 - [ ] Implement image loading, resizing, normalization and augmentation.
@@ -65,6 +66,8 @@ The selected direction is **A: build the learning and generation architecture fr
 The existing TypeScript TinyNetwork is a small dense MLP for numerical learning demonstrations. It is not a convolutional image model, transformer, diffusion model or video model. The SVG image studio and canvas video engine are procedural renderers, not learned generative models. Browser-based speech transcription is an inference integration, not a speech model trained by this project.
 
 The new Dataset Studio stores original image blobs and annotations in IndexedDB on the current browser/device. Browser storage can be cleared, quota-limited or unavailable in private browsing. The current manifest export contains metadata only, not binary image files. Back up original media separately.
+
+The Python tensor engine is a deliberately small CPU implementation. It supports limited broadcasting and reverse-mode gradients for its implemented operations; it is not a mature framework and does not yet include GPU execution or convolution.
 
 ## First measurable milestone
 Create a small, licensed image dataset; verify samples and splits; then train a tiny convolutional autoencoder in a separate Python runtime. The milestone is complete only when training loss, validation loss, checkpoint reload and sample reconstructions are reproducible. This is a learning foundation, not yet a text-to-image generator.
