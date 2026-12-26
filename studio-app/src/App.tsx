@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import StoryBuilder from './features/story/StoryBuilder'\nimport KennethCore from './KennethCore'
+import StoryBuilder from './features/story/StoryBuilder'
+import KennethCore from './KennethCore'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -100,7 +101,8 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
-        <button className={view === 'core' ? 'nav-active' : ''} onClick={() => setView('core')}>⌘ <span>KENNETH AI Core</span></button>\n        </nav>
+        <button className={view === 'core' ? 'nav-active' : ''} onClick={() => setView('core')}>⌘ <span>KENNETH AI Core</span></button>
+        </nav>
         <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
@@ -135,7 +137,8 @@ export default function App() {
           <div className="story-builder-wrap"><StoryBuilder projects={data.projects} /></div>
         </section>}
 
-        {view === 'core' && <KennethCore />}\n        {view === 'characters' && <section>
+        {view === 'core' && <KennethCore />}
+        {view === 'characters' && <section>
           <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
           <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
           {!activeProject ? <div className="empty-state"><h3>Commence par créer un projet.</h3><p>Chaque personnage doit être associé à un film ou à une série.</p><button className="button-primary" onClick={() => setView('story')}>Créer un projet</button></div> :
