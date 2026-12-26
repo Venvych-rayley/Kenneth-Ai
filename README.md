@@ -69,6 +69,16 @@ The frontend must never contain private provider credentials. Heavy video infere
 - [ ] Character reference images and visual consistency workflow.
 - [ ] Storyboard and asset library.
 
+### Learning and dataset foundation
+- [x] Local image dataset manager with captions, categories, tags and train/validation/test splits.
+- [x] IndexedDB persistence for image examples on the current browser/device.
+- [x] Export annotated dataset manifest (metadata only; original media must be backed up separately).
+- [ ] Portable dataset archive, data validation and provenance metadata.
+- [ ] Separate Python training runtime, tensor tests and resumable checkpoints.
+- [ ] Train a small convolutional autoencoder before attempting text-conditioned diffusion.
+
+See [the from-scratch research and training roadmap](docs/FROM_SCRATCH_TRAINING_ROADMAP.md) for scope, constraints and milestones.
+
 ### AI and media pipeline
 - [ ] Provider adapters for open-source image models.
 - [ ] Video generation in short scene-level clips.
