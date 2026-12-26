@@ -74,7 +74,7 @@ export default function VideoEngine(){
     if(fade<1){ctx.fillStyle='rgba(0,0,0,'+(1-Math.max(0,fade))+')';ctx.fillRect(0,0,1280,720)}
   }
 
-  function render(){
+  async function render(){
     const canvas=canvasRef.current
     if(!canvas||busy)return
     if(!('captureStream'in canvas)||!('MediaRecorder'in window)){setStatus('Ton navigateur ne prend pas en charge l’export vidéo.');return}
