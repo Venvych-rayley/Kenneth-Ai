@@ -74,10 +74,11 @@ The frontend must never contain private provider credentials. Heavy video infere
 - [x] IndexedDB persistence for image examples on the current browser/device.
 - [x] Export annotated dataset manifest (metadata only; original media must be backed up separately).
 - [ ] Portable dataset archive, data validation and provenance metadata.
-- [ ] Separate Python training runtime, tensor tests and resumable checkpoints.
+- [x] Separate Python training runtime with MLP training, tests and JSON checkpoints.
+- [ ] Reusable tensor/matrix layer and numerical gradient checks.
 - [ ] Train a small convolutional autoencoder before attempting text-conditioned diffusion.
 
-See [the from-scratch research and training roadmap](docs/FROM_SCRATCH_TRAINING_ROADMAP.md) for scope, constraints and milestones.
+See [the training runtime guide](training/README.md) and [the from-scratch research and training roadmap](docs/FROM_SCRATCH_TRAINING_ROADMAP.md) for scope, constraints and milestones.
 
 ### AI and media pipeline
 - [ ] Provider adapters for open-source image models.
