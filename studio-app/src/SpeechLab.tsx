@@ -153,7 +153,7 @@ export default function SpeechLab(){
   <div className="transcription-panel">
    <div className="transcription-heading"><div><div className="eyebrow">WHISPER · MULTILINGUAL ASR</div><b>Texte reconnu</b></div><span className="visual-kind">Détection automatique</span></div>
    <button className="button-primary" onClick={()=>void transcribe()} disabled={!audioBlob||recording||transcribing||loadingModel}>{transcribing?'Transcription en cours…':'Transcrire l’audio'}</button>
-   {(loadingModel||modelProgress)&&<p className="core-footnote">{modelProgress||'Chargement du modèle…'} La première utilisation télécharge le modèle dans le navigateur (environ 75–150 Mo selon les fichiers distribués).</p>}
+   {(loadingModel||modelProgress)&&<p className="core-footnote">{modelProgress||'Chargement du modèle…'} La première utilisation nécessite le téléchargement des poids du modèle ; la taille peut être importante selon la variante distribuée et la mémoire de ton téléphone.</p>}
    {transcript&&<><textarea className="transcript-output" value={transcript} readOnly rows={8} aria-label="Texte transcrit"/><button className="button-quiet" onClick={()=>void copyTranscript()}>Copier la transcription</button></>}
    {error&&<p className="transcription-error" role="alert">{error}</p>}
   </div>
