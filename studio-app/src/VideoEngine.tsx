@@ -80,6 +80,9 @@ export default function VideoEngine(){
     ctx.fillStyle='rgba(255,255,255,.72)';ctx.font='22px Arial';ctx.fillText('KENNETH AI STUDIO  /  SCENE '+String(scenes.findIndex(s=>s.id===scene.id)+1).padStart(2,'0'),128,625)
     ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(96,680,1088,3)
     ctx.fillStyle=c;ctx.fillRect(96,680,1088*Math.min(1,globalTime/totalDuration),3)
+    const vignette=ctx.createRadialGradient(640,350,180,640,350,760)
+    vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,.48)')
+    ctx.fillStyle=vignette;ctx.fillRect(0,0,1280,720)
     const fade=Math.min(1,localTime/.45,(scene.duration-localTime)/.45)
     if(fade<1){ctx.fillStyle='rgba(0,0,0,'+(1-Math.max(0,fade))+')';ctx.fillRect(0,0,1280,720)}
   }
@@ -90,10 +93,12 @@ export default function VideoEngine(){
     if(!('captureStream'in canvas)||!('MediaRecorder'in window)){setStatus('Ton navigateur ne prend pas en charge l’export vidéo.');return}
     const ctx=canvas.getContext('2d')
     if(!ctx)return
-    setBusy(true);setStatus('Assemblage des scènes et export vidéo en cours…')
+    // Render at Full HD while keeping the composition authored in a 1280 × 720 coordinate space.
+    ctx.setTransform(1.5,0,0,1.5,0,0)
+    setBusy(true);setStatus('Rendu cinématographique Full HD 1920 × 1080 à 24 images/seconde…')
     if(videoUrl)URL.revokeObjectURL(videoUrl)
     setVideoUrl('')
-    const stream=canvas.captureStream(30)
+    const stream=canvas.captureStream(24)
     const imageMap=new Map<string,HTMLImageElement>()
     const assignedAssets=scenes.map(scene=>scene.assetId).filter((id):id is string=>Boolean(id))
     await Promise.all([...new Set(assignedAssets)].map(id=>new Promise<void>(resolve=>{
@@ -132,7 +137,7 @@ export default function VideoEngine(){
     }
     const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'
     let recorder:MediaRecorder
-    try{recorder=new MediaRecorder(stream,{mimeType:mime})}
+    try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:12000000})}
     catch{stream.getTracks().forEach(track=>track.stop());audioOscillators.forEach(oscillator=>oscillator.stop());if(audioContext)void audioContext.close();setBusy(false);setStatus('Le format vidéo WebM n’est pas pris en charge par ce navigateur.');return}
     const chunks:BlobPart[]=[]
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
@@ -166,7 +171,7 @@ export default function VideoEngine(){
   }
 
   return <div className="panel core-panel">
-    <div className="eyebrow">06 / MONTAGE VIDÉO MULTI-SCÈNES</div><h2>Scene Engine</h2>
+    <div className="eyebrow">06 / MONTAGE VIDÉO MULTI-SCÈNES</div><h2>Scene Engine · Full HD</h2>
     <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée, son ambiance et peut réutiliser un personnage, un lieu ou un objet sauvegardé dans Image Studio. Une bande-son originale est synthétisée en temps réel selon le style musical choisi. Tout est calculé localement, sans API externe.</p>
     <section className="scene-card music-style-panel">
       <div className="scene-card-heading"><b>MUSIC STUDIO · BANDE-SON ORIGINALE</b><span className="muted">Synthèse locale</span></div>
@@ -185,7 +190,7 @@ export default function VideoEngine(){
       </section>)}
     </div>
     <div className="scene-toolbar"><span>{scenes.length}/6 scènes · {totalDuration} secondes au total</span><button type="button" className="button-quiet" onClick={addScene} disabled={scenes.length>=6}>+ Ajouter une scène</button></div>
-    <canvas ref={canvasRef} width={1280} height={720} className="video-canvas"/>
+    <div className="video-quality-label">FULL HD · 1920 × 1080 · 24 FPS · WEBM</div><canvas ref={canvasRef} width={1920} height={1080} className="video-canvas"/>
     <button className="button-primary" onClick={render} disabled={busy}>{busy?'Assemblage en cours…':'Générer le montage complet'}</button>
     {status&&<p className="muted" role="status">{status}</p>}
     {videoUrl&&<div className="video-result"><video controls src={videoUrl}/><a className="button-quiet" href={videoUrl} download="kenneth-ai-multiscene.webm">Télécharger le montage WebM</a></div>}
