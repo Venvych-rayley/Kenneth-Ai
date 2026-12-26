@@ -1,9 +1,17 @@
 import {useRef,useState} from 'react'
 
 type VisualAsset={id:string;name:string;kind:'person'|'place'|'fantasy'|'object';svg:string}
-type Scene = {id:number; title:string; duration:number; palette:string; assetId?:string}
+type MusicStyle='cinema'|'afro'|'hiphop'|'electronic'|'ambient'|'piano'\ntype Scene = {id:number; title:string; duration:number; palette:string; assetId?:string}
 const ASSET_STORAGE='kenneth-ai-visual-assets-v1'
 function readVisualAssets():VisualAsset[]{try{return JSON.parse(localStorage.getItem(ASSET_STORAGE)||'[]') as VisualAsset[]}catch{return []}}
+const musicProfiles:Record<MusicStyle,{label:string;ratios:number[];waves:OscillatorType[];levels:number[]}>={
+  cinema:{label:'Cinématique orchestral synthétique',ratios:[1,1.5,2],waves:['sine','triangle','sine'],levels:[.65,.22,.12]},
+  afro:{label:'Afro groove synthétique',ratios:[1,1.25,1.5],waves:['triangle','sawtooth','triangle'],levels:[.58,.12,.16]},
+  hiphop:{label:'Hip-hop / lo-fi synthétique',ratios:[1,.75,1.5],waves:['triangle','sine','triangle'],levels:[.62,.18,.1]},
+  electronic:{label:'Électronique / synthwave',ratios:[1,1.414,2],waves:['sawtooth','square','triangle'],levels:[.22,.07,.12]},
+  ambient:{label:'Ambiance / relaxation',ratios:[1,1.5,2.01],waves:['sine','sine','triangle'],levels:[.55,.16,.08]},
+  piano:{label:'Piano synthétique',ratios:[1,1.25,1.5],waves:['sine','sine','sine'],levels:[.62,.2,.12]}
+}
 const palettes:Record<string,[string,string,string]>={cinema:['#07111f','#174a70','#f5b85b'],sunset:['#30143e','#c64b58','#ffcf75'],ocean:['#031d35','#087e8b','#8de4d5'],dream:['#17113c','#6246a5','#e4b7ff']}
 
 export default function VideoEngine(){
@@ -14,7 +22,7 @@ export default function VideoEngine(){
     {id:3,title:'The future is yours',duration:4,palette:'sunset'}
   ])
   const [status,setStatus]=useState('')
-  const [visualAssets]=useState<VisualAsset[]>(readVisualAssets)
+  const [visualAssets]=useState<VisualAsset[]>(readVisualAssets)\n  const [musicStyle,setMusicStyle]=useState<MusicStyle>('cinema')
   const [videoUrl,setVideoUrl]=useState('')
   const [busy,setBusy]=useState(false)
   const totalDuration=scenes.reduce((sum,scene)=>sum+scene.duration,0)
@@ -103,12 +111,13 @@ export default function VideoEngine(){
       master.gain.value=0.035
       master.connect(destination)
       const baseFrequency:Record<string,number>={cinema:110,sunset:146.83,ocean:130.81,dream:164.81}
-      ;[1,1.5,2].forEach((ratio,index)=>{
+      const profile=musicProfiles[musicStyle]
+      profile.ratios.forEach((ratio,index)=>{
         const oscillator=audioContext!.createOscillator()
         const gain=audioContext!.createGain()
-        oscillator.type=index===0?'sine':'triangle'
+        oscillator.type=profile.waves[index]
         oscillator.frequency.value=baseFrequency[scenes[0].palette]*ratio
-        gain.gain.value=index===0?0.65:index===1?0.22:0.12
+        gain.gain.value=profile.levels[index]
         oscillator.connect(gain);gain.connect(master);oscillator.start()
         audioOscillators.push(oscillator)
       })
@@ -147,7 +156,7 @@ export default function VideoEngine(){
       }
       paint(ctx,scene,localTime,elapsed,scene.assetId?imageMap.get(scene.assetId):undefined)
       const base=({cinema:110,sunset:146.83,ocean:130.81,dream:164.81} as Record<string,number>)[scene.palette]
-      audioOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*[1,1.5,2][index],audioContext!.currentTime,0.18))
+      audioOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*musicProfiles[musicStyle].ratios[index],audioContext!.currentTime,0.18))
       if(elapsed<totalDuration&&recorder.state==='recording')frame=requestAnimationFrame(draw)
     }
     draw()
@@ -156,7 +165,12 @@ export default function VideoEngine(){
 
   return <div className="panel core-panel">
     <div className="eyebrow">06 / MONTAGE VIDÉO MULTI-SCÈNES</div><h2>Scene Engine</h2>
-    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée, son ambiance et peut réutiliser un personnage, un lieu ou un objet sauvegardé dans Image Studio. Une bande-son ambiante synthétisée en temps réel est ajoutée et adaptée à l'ambiance de chaque scène. Tout est calculé localement, sans API externe.</p>
+    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée, son ambiance et peut réutiliser un personnage, un lieu ou un objet sauvegardé dans Image Studio. Une bande-son originale est synthétisée en temps réel selon le style musical choisi. Tout est calculé localement, sans API externe.</p>
+    <section className="scene-card music-style-panel">
+      <div className="scene-card-heading"><b>MUSIC STUDIO · BANDE-SON ORIGINALE</b><span className="muted">Synthèse locale</span></div>
+      <label className="core-label">Style musical<select value={musicStyle} onChange={e=>setMusicStyle(e.target.value as MusicStyle)}>{Object.entries(musicProfiles).map(([id,profile])=><option key={id} value={id}>{profile.label}</option>)}</select></label>
+      <p className="core-footnote">Cette première palette produit une ambiance musicale originale à partir de synthétiseurs Web Audio. Elle ne génère pas encore une chanson complète avec instruments réalistes, paroles ou musique commerciale.</p>
+    </section>
     <div className="scene-list">
       {scenes.map((scene,index)=><section className="scene-card" key={scene.id}>
         <div className="scene-card-heading"><b>SCÈNE {String(index+1).padStart(2,'0')}</b><button type="button" className="scene-remove" onClick={()=>removeScene(scene.id)} disabled={scenes.length<=1}>Supprimer</button></div>
@@ -173,6 +187,6 @@ export default function VideoEngine(){
     <button className="button-primary" onClick={render} disabled={busy}>{busy?'Assemblage en cours…':'Générer le montage complet'}</button>
     {status&&<p className="muted" role="status">{status}</p>}
     {videoUrl&&<div className="video-result"><video controls src={videoUrl}/><a className="button-quiet" href={videoUrl} download="kenneth-ai-multiscene.webm">Télécharger le montage WebM</a></div>}
-    <p className="core-footnote">Prototype procédural 2D avec bande-son électronique synthétique synchronisée. Les éléments sélectionnés depuis Image Studio sont intégrés dans les scènes comme illustrations réutilisables. L'animation avancée et les personnages photoréalistes restent à développer. La piste audio est créée par le moteur Web Audio du navigateur.</p>
+    <p className="core-footnote">Prototype procédural 2D avec bande-son synthétique originale synchronisée. Les éléments sélectionnés depuis Image Studio sont intégrés dans les scènes comme illustrations réutilisables. L'animation avancée et les personnages photoréalistes restent à développer. La piste audio est créée par le moteur Web Audio du navigateur.</p>
   </div>
 }
