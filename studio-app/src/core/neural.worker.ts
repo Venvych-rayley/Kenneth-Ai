@@ -2,11 +2,11 @@
 import { TinyNetwork, xorSamples, andSamples, orSamples, type Activation } from './neural';
 
 type Request = { hidden: number[]; activation: Activation; dataset: 'xor' | 'and' | 'or' | 'custom'; customSamples?: { input: number[]; target: number[] }[]; epochs: number; rate: number };
-type Response = { ok: true; architecture: string; parameterCount: number; epochs: number; history: number[]; predictions: number[]; parameters: ReturnType<TinyNetwork['exportParameters']> } | { ok: false; error: string };
+type Response = { ok: true; architecture: string; parameterCount: number; epochs: number; history: number[]; predictions: number[][]; parameters: ReturnType<TinyNetwork['exportParameters']> } | { ok: false; error: string };
 
 self.onmessage = (event: MessageEvent<Request>) => {
   try {
-    const { hidden, activation, dataset, epochs, rate } = event.data;
+    const { hidden, activation, dataset, customSamples, epochs, rate } = event.data;
     const samples = dataset === 'custom' ? customSamples : dataset === 'and' ? andSamples : dataset === 'or' ? orSamples : xorSamples;
     if (!samples || !samples.length || samples.length > 1000) throw Error('Le jeu personnalisé doit contenir entre 1 et 1 000 exemples.');
     const inputSize = samples[0].input.length, outputSize = samples[0].target.length;
@@ -23,7 +23,7 @@ self.onmessage = (event: MessageEvent<Request>) => {
       parameterCount: network.parameterCount,
       epochs: network.lastEpochs,
       history,
-      predictions: samples.map(sample => network.predict(sample.input)[0]),
+      predictions: samples.map(sample => network.predict(sample.input)),
       parameters: network.exportParameters(),
     };
     self.postMessage(response);
