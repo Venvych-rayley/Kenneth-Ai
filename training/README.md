@@ -27,3 +27,18 @@ The demo writes a checkpoint to `training/artifacts/xor-demo.json`. Do not commi
 The tensor engine is deliberately small and CPU-only. Elementwise operations support identical shapes or scalar broadcasting; general NumPy-style broadcasting, GPU kernels, convolution, batching and optimizers are not implemented yet. Autodiff covers the operations listed above and is not a mature deep-learning framework.
 
 Next: numerical gradient checks, batched tensor operations, convolution primitives, then a tiny convolutional autoencoder trained on a curated, licensed dataset.
+
+
+## Image recognition starter
+
+The optional vision runtime uses NumPy and Pillow; the base MLP/tensor runtime remains standard-library-only.
+
+```bash
+cd training
+pip install -e ".[vision]"
+python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 120
+python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 80 --learning-rate 0.01 --output artifacts/vision-cnn
+python -m kenneth_ai.vision_predict --model artifacts/vision-cnn --image /path/to/your-image.png
+```
+
+The current CNN is a small educational classifier trained on six synthetic geometric-shape classes. Its predictions are not meaningful for arbitrary real-world objects until it is trained on suitable labelled examples. See `docs/ADDING_REAL_IMAGES.md` for preparing a properly licensed local image collection. The manifest builder does not scrape or upload files.
