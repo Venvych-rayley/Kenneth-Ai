@@ -9,8 +9,12 @@ description = "From-scratch educational neural training runtime for KENNETH AI S
 requires-python = ">=3.10"
 dependencies = []
 
+[project.optional-dependencies]
+vision = ["numpy>=1.26", "Pillow>=10"]
+
 [project.scripts]
 kenneth-ai-train-demo = "kenneth_ai.cli:main"
+kenneth-ai-vision-train = "kenneth_ai.vision_cnn:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
