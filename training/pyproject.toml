@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kenneth-ai-training"
+version = "0.1.0"
+description = "From-scratch educational neural training runtime for KENNETH AI STUDIO"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+kenneth-ai-train-demo = "kenneth_ai.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["kenneth_ai*"]
