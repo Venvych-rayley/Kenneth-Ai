@@ -5,7 +5,7 @@ type VisualAsset = { id:string; name:string; kind:AssetKind; style:string; prima
 const STORAGE='kenneth-ai-visual-assets-v1'
 const palettes=[{name:'Nuit cinématique',a:'#101a36',b:'#5267a8',c:'#f2c078'},{name:'Aube chaude',a:'#3d2344',b:'#d66b58',c:'#ffd38b'},{name:'Océan',a:'#06283d',b:'#087e8b',c:'#a5e8e0'},{name:'Forêt',a:'#102b24',b:'#28734c',c:'#c6e6a1'},{name:'Néon',a:'#17112e',b:'#673ab7',c:'#5ce1e6'}]
 const kindLabels:Record<AssetKind,string>={person:'Personnage / personne',place:'Lieu / espace public',fantasy:'Univers imaginaire',object:'Objet / accessoire'}
-function escapeXml(value:string){return value.replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'}[c]!))}
+function escapeXml(value:string){const entities:Record<string,string>={'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'};return value.replace(/[<>&"']/g,c=>entities[c]??c)}
 function makeArtwork(kind:AssetKind,name:string,description:string,style:string,primary:string,accent:string){
  const safe=escapeXml(name||'Création sans titre'),detail=escapeXml(description||'Création originale')
  const common='<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+primary+'"/><stop offset="1" stop-color="#080d19"/></linearGradient><radialGradient id="light"><stop stop-color="'+accent+'" stop-opacity=".85"/><stop offset="1" stop-color="'+accent+'" stop-opacity="0"/></radialGradient></defs><rect width="900" height="600" rx="28" fill="url(#bg)"/><circle cx="680" cy="150" r="230" fill="url(#light)" opacity=".55"/>'
