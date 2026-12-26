@@ -64,10 +64,35 @@ export default function VideoEngine(){
     if(videoUrl)URL.revokeObjectURL(videoUrl)
     setVideoUrl('')
     const stream=canvas.captureStream(30)
+    let audioContext:AudioContext|undefined
+    let audioOscillators:OscillatorNode[]=[]
+    try{
+      audioContext=new AudioContext()
+      const destination=audioContext.createMediaStreamDestination()
+      const master=audioContext.createGain()
+      master.gain.value=0.035
+      master.connect(destination)
+      const baseFrequency:Record<string,number>={cinema:110,sunset:146.83,ocean:130.81,dream:164.81}
+      ;[1,1.5,2].forEach((ratio,index)=>{
+        const oscillator=audioContext!.createOscillator()
+        const gain=audioContext!.createGain()
+        oscillator.type=index===0?'sine':'triangle'
+        oscillator.frequency.value=baseFrequency[scenes[0].palette]*ratio
+        gain.gain.value=index===0?0.65:index===1?0.22:0.12
+        oscillator.connect(gain);gain.connect(master);oscillator.start()
+        audioOscillators.push(oscillator)
+      })
+      destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track))
+      void audioContext.resume()
+    }catch{
+      stream.getTracks().forEach(track=>track.stop())
+      if(audioContext)void audioContext.close()
+      setBusy(false);setStatus('Impossible de créer la piste audio sur ce navigateur.');return
+    }
     const mime=MediaRecorder.isTypeSupported('video/webm;codecs=vp9')?'video/webm;codecs=vp9':'video/webm'
     let recorder:MediaRecorder
     try{recorder=new MediaRecorder(stream,{mimeType:mime})}
-    catch{stream.getTracks().forEach(track=>track.stop());setBusy(false);setStatus('Le format vidéo WebM n’est pas pris en charge par ce navigateur.');return}
+    catch{stream.getTracks().forEach(track=>track.stop());audioOscillators.forEach(oscillator=>oscillator.stop());if(audioContext)void audioContext.close();setBusy(false);setStatus('Le format vidéo WebM n’est pas pris en charge par ce navigateur.');return}
     const chunks:BlobPart[]=[]
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
     recorder.onerror=()=>{setBusy(false);setStatus('Une erreur est survenue pendant l’enregistrement.')}
@@ -75,6 +100,8 @@ export default function VideoEngine(){
       const blob=new Blob(chunks,{type:'video/webm'})
       setVideoUrl(URL.createObjectURL(blob));setBusy(false);setStatus('Montage terminé : toutes les scènes ont été assemblées.')
       stream.getTracks().forEach(track=>track.stop())
+      audioOscillators.forEach(oscillator=>{try{oscillator.stop()}catch{}})
+      if(audioContext)void audioContext.close()
     }
     const start=performance.now()
     let frame=0
@@ -89,6 +116,8 @@ export default function VideoEngine(){
         remaining-=candidate.duration
       }
       paint(ctx,scene,localTime,elapsed)
+      const base=({cinema:110,sunset:146.83,ocean:130.81,dream:164.81} as Record<string,number>)[scene.palette]
+      audioOscillators.forEach((oscillator,index)=>oscillator.frequency.setTargetAtTime(base*[1,1.5,2][index],audioContext!.currentTime,0.18))
       if(elapsed<totalDuration&&recorder.state==='recording')frame=requestAnimationFrame(draw)
     }
     draw()
@@ -97,7 +126,7 @@ export default function VideoEngine(){
 
   return <div className="panel core-panel">
     <div className="eyebrow">06 / MONTAGE VIDÉO MULTI-SCÈNES</div><h2>Scene Engine</h2>
-    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée et son ambiance. Le moteur dessine les animations et assemble le tout dans un fichier WebM, localement et sans API externe.</p>
+    <p className="muted">Compose une courte vidéo en plusieurs scènes. Chaque scène possède son titre, sa durée et son ambiance. Une bande-son ambiante synthétisée en temps réel est ajoutée et adaptée à l'ambiance de chaque scène. Tout est calculé localement, sans API externe.</p>
     <div className="scene-list">
       {scenes.map((scene,index)=><section className="scene-card" key={scene.id}>
         <div className="scene-card-heading"><b>SCÈNE {String(index+1).padStart(2,'0')}</b><button type="button" className="scene-remove" onClick={()=>removeScene(scene.id)} disabled={scenes.length<=1}>Supprimer</button></div>
@@ -113,6 +142,6 @@ export default function VideoEngine(){
     <button className="button-primary" onClick={render} disabled={busy}>{busy?'Assemblage en cours…':'Générer le montage complet'}</button>
     {status&&<p className="muted" role="status">{status}</p>}
     {videoUrl&&<div className="video-result"><video controls src={videoUrl}/><a className="button-quiet" href={videoUrl} download="kenneth-ai-multiscene.webm">Télécharger le montage WebM</a></div>}
-    <p className="core-footnote">Prototype procédural 2D : transitions fondues, particules et textes animés. Le montage multi-scènes fonctionne, mais la génération de personnages réalistes, de voix narratives et de scènes filmées reste à développer.</p>
+    <p className="core-footnote">Prototype procédural 2D avec bande-son électronique synthétique synchronisée. La narration vocale, les personnages réalistes et les scènes filmées restent à développer. La piste audio est créée par le moteur Web Audio du navigateur.</p>
   </div>
 }
