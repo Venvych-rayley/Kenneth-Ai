@@ -1,4 +1,5 @@
 name: Build and deploy KENNETH AI STUDIO
+# Rebuild after the independent core integration.
 
 on:
   push:
