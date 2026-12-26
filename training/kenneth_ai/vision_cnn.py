@@ -34,7 +34,7 @@ def load_dataset(root: Path):
     for row in rows:
         with Image.open(root / row["file"]) as image:
             rgb = image.convert("RGB").resize((IMAGE_SIZE, IMAGE_SIZE))
-            x = np.asarray(rgb, dtype=np.float32) / 255.0
+            x = np.asarray(rgb, dtype=np.float32) / 255.0 - 0.5
         data[row["split"]].append((x, label_to_id[row["label"]]))
     return data, labels
 
@@ -96,11 +96,23 @@ class TinyCNN:
         return int(probs.argmax()), probs
 
 
-def evaluate(model, samples):
+def evaluate(model, samples, class_names=None):
     if not samples:
-        return {"accuracy": 0.0, "count": 0}
-    correct = sum(model.predict(x)[0] == y for x, y in samples)
-    return {"accuracy": correct / len(samples), "count": len(samples)}
+        return {"accuracy": 0.0, "count": 0, "confusion_matrix": []}
+    class_count = len(class_names) if class_names else model.head.shape[1]
+    matrix = [[0 for _ in range(class_count)] for _ in range(class_count)]
+    correct = 0
+    for image, target in samples:
+        predicted, _ = model.predict(image)
+        matrix[target][predicted] += 1
+        correct += int(predicted == target)
+    per_class = {}
+    if class_names:
+        for index, name in enumerate(class_names):
+            total = sum(matrix[index])
+            per_class[name] = (matrix[index][index] / total) if total else 0.0
+    return {"accuracy": correct / len(samples), "count": len(samples),
+            "per_class_recall": per_class, "confusion_matrix": matrix}
 
 
 def train(root: Path, epochs: int = 12, learning_rate: float = 0.03, seed: int = 17):
@@ -116,8 +128,10 @@ def train(root: Path, epochs: int = 12, learning_rate: float = 0.03, seed: int =
         history.append({"epoch": epoch + 1, "loss": sum(losses) / max(1, len(losses)),
                         "validation_accuracy": validation["accuracy"]})
     result = {"classes": labels, "epochs": epochs, "train_count": len(data["train"]),
-              "validation": evaluate(model, data["validation"]),
-              "test": evaluate(model, data["test"]), "history": history}
+              "final_training_loss": history[-1]["loss"] if history else None,
+              "initial_training_loss": history[0]["loss"] if history else None,
+              "validation": evaluate(model, data["validation"], labels),
+              "test": evaluate(model, data["test"], labels), "history": history}
     return model, result
 
 
