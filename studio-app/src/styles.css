@@ -49,3 +49,44 @@
 .asset-detail p{margin:0;color:#aab8d0;font-size:12px}
 @media(max-width:760px){.visual-grid{grid-template-columns:1fr}.asset-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:390px){.asset-grid{grid-template-columns:1fr}}
+
+/* Always-accessible navigation button: floats above the page on every screen. */
+.topbar{position:relative;z-index:1000}
+.menu-toggle{
+  position:fixed;
+  top:14px;
+  left:14px;
+  z-index:1100;
+  min-height:48px;
+  min-width:112px;
+  padding:0 17px;
+  border:2px solid #8da0ff;
+  border-radius:14px;
+  background:linear-gradient(135deg,#3156c9,#653fc1);
+  color:#fff;
+  font-size:14px;
+  font-weight:800;
+  letter-spacing:.03em;
+  box-shadow:0 8px 28px #020611cc,0 0 0 3px #8da0ff22;
+}
+.menu-toggle-icon{font-size:21px;font-weight:900}
+.menu-toggle:hover,.menu-toggle:focus-visible{
+  outline:3px solid #c3ccff;
+  outline-offset:3px;
+  background:linear-gradient(135deg,#4168e8,#7951d8);
+}
+.quick-menu{
+  position:fixed;
+  top:72px;
+  left:14px;
+  z-index:1101;
+  width:min(340px,calc(100vw - 28px));
+  max-height:calc(100dvh - 88px);
+  overflow-y:auto;
+}
+.topbar-left{padding-left:126px}
+@media(max-width:700px){
+  .menu-toggle{top:12px;left:12px;min-height:48px;min-width:108px}
+  .quick-menu{top:68px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 82px)}
+  .topbar-left{padding-left:118px}
+}
