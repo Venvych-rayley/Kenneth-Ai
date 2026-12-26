@@ -103,7 +103,7 @@ export default function App() {
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
         <button className={view === 'core' ? 'nav-active' : ''} onClick={() => setView('core')}>⌘ <span>KENNETH AI Core</span></button>
         </nav>
-        <div className="sidebar-note"><b>Prototype évolutif</b><p>Les outils créatifs fonctionnent localement. Les moteurs IA et la synchronisation cloud seront ajoutés séparément.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
+        <div className="sidebar-note"><b>Laboratoire disponible</b><p>Les moteurs locaux sont déjà accessibles dans KENNETH AI Core. Aucun assistant externe n'est requis pour les tester.</p><small>OPEN SOURCE FIRST · NO PAID API</small></div>
       </aside>
 
       <main className="main">
@@ -114,6 +114,12 @@ export default function App() {
             <div className="stat"><small>PROJETS</small><strong>{data.projects.length}</strong></div>
             <div className="stat"><small>PERSONNAGES</small><strong>{data.characters.length}</strong></div>
             <div className="stat"><small>FICHES COMPLÈTES</small><strong>{data.characters.filter(item => item.appearance && item.personality && item.wardrobe).length}</strong></div>
+          </div>
+          <div className="panel" style={{ marginTop: 22 }}>
+            <div className="eyebrow">LABORATOIRE LOCAL · PRÊT À TESTER</div>
+            <h2>Moteurs disponibles</h2>
+            <p className="muted">Réseau neuronal, calcul scientifique, génération sonore, synthèse vocale, vidéo procédurale et analyse audio. Ouvre le laboratoire pour lancer chaque test directement sur cet appareil.</p>
+            <button className="button-primary" onClick={() => setView('core')}>Ouvrir KENNETH AI Core →</button>
           </div>
           <div className="section-heading"><h2>Projets récents</h2><button className="button-quiet" onClick={() => setView('story')}>Voir les projets →</button></div>
           {data.projects.length === 0 ? <div className="empty-state"><span>✧</span><h3>Ton premier film commence ici.</h3><p>Crée un projet pour organiser ton histoire et ses personnages.</p><button className="button-primary" onClick={() => setView('story')}>Créer mon premier projet</button></div> :
