@@ -100,3 +100,11 @@
  .global-navigation .menu-toggle{top:10px!important;left:10px!important;min-height:50px!important;min-width:112px!important}
  .global-navigation .quick-menu{top:68px!important;left:10px!important;width:calc(100vw - 20px)!important}
 }
+
+
+/* Cinematic Full HD output and visual lab presentation */
+.video-quality-label{display:inline-flex;align-items:center;justify-self:start;padding:7px 11px;border:1px solid #5267a8;border-radius:999px;background:#111d30;color:#cbd5ff;font-size:10px;font-weight:800;letter-spacing:.1em}
+.video-canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:68vh;object-fit:contain;border:1px solid #344765;border-radius:13px;background:#050914;box-shadow:0 16px 40px #0006}
+.visual-preview>img{aspect-ratio:16/9;object-fit:contain;background:#050914}
+.visual-actions .button-primary{min-height:40px}
+@media(max-width:560px){.video-quality-label{font-size:9px;letter-spacing:.05em}.visual-actions>*{width:100%}}
