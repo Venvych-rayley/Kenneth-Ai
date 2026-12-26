@@ -1,5 +1,6 @@
 export type Sample = { input: number[]; target: number[] };
 export type Activation = 'sigmoid' | 'tanh' | 'relu';
+export type NeuralParameters = { weights: number[][]; biases: number[][] };
 
 export const MAX_NEURONS = 4096;
 export const MAX_PARAMETERS = 1_500_000;
@@ -101,6 +102,20 @@ export class TinyNetwork {
       if (epoch % Math.max(1, Math.floor(loops / 100)) === 0 || epoch === loops - 1) history.push(loss / data.length);
     }
     return history;
+  }
+
+  exportParameters(): NeuralParameters {
+    return { weights: this.weights.map(layer => Array.from(layer)), biases: this.biases.map(layer => Array.from(layer)) };
+  }
+
+  importParameters(parameters: NeuralParameters): void {
+    if (parameters.weights.length !== this.weights.length || parameters.biases.length !== this.biases.length) throw Error('Le modèle sauvegardé ne correspond pas à cette architecture.');
+    for (let i = 0; i < this.weights.length; i++) {
+      if (parameters.weights[i].length !== this.weights[i].length || parameters.biases[i].length !== this.biases[i].length) throw Error('Dimensions des paramètres invalides.');
+      if (![...parameters.weights[i], ...parameters.biases[i]].every(Number.isFinite)) throw Error('Le modèle contient des paramètres non numériques.');
+      this.weights[i].set(parameters.weights[i]);
+      this.biases[i].set(parameters.biases[i]);
+    }
   }
 
   get architecture(): string { return this.sizes.join(' → '); }
