@@ -69,7 +69,8 @@ export function validateModelFile(value: unknown): SavedNeuralModel {
   if (model.parameters.weights.length !== model.sizes.length-1 || model.parameters.biases.length !== model.sizes.length-1) throw new Error('Paramètres incomplets.');
   for (let i=0;i<model.sizes.length-1;i++) {
     if (model.parameters.weights[i].length !== model.sizes[i]*model.sizes[i+1] || model.parameters.biases[i].length !== model.sizes[i+1]) throw new Error('Dimensions des poids invalides.');
-    if (![...model.parameters.weights[i],...model.parameters.biases[i]].every(Number.isFinite)) throw new Error('Le fichier contient des valeurs non numériques.');
+    for (const value of model.parameters.weights[i]) if (!Number.isFinite(value)) throw new Error('Le fichier contient des valeurs non numériques.');
+    for (const value of model.parameters.biases[i]) if (!Number.isFinite(value)) throw new Error('Le fichier contient des valeurs non numériques.');
   }
   return model;
 }
