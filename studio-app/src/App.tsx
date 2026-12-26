@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
 import StoryBuilder from './features/story/StoryBuilder'
 import KennethCore from './KennethCore'
 import VisualStudio from './VisualStudio'
@@ -96,6 +97,22 @@ export default function App() {
 
   return (
     <div className="studio-shell">
+      {createPortal(
+        <div className="global-navigation">
+          <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
+            <span className="menu-toggle-icon">{menuOpen ? '×' : '☰'}</span><span>{menuOpen ? 'FERMER' : 'MENU'}</span>
+          </button>
+          {menuOpen && <div className="quick-menu" role="navigation" aria-label="Menu principal">
+            <div className="quick-menu-heading"><b>KENNETH AI STUDIO</b><small>ACCÈS RAPIDE À TOUS LES ESPACES</small></div>
+            <button onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Accueil / Tableau de bord</span></button>
+            <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
+            <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
+            <button onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span></button>
+            <button className="quick-menu-core" onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>KENNETH AI Core</span><small>Texte · Mathématiques · Neurones · Images · Audio · Voix · Vidéo</small></button>
+          </div>}
+        </div>,
+        document.body
+      )}
       <aside className="sidebar">
         <div className="brand"><span className="brand-mark">✦</span><span><b>KENNETH AI STUDIO</b><small>CINEMATIC CREATION SUITE</small></span></div>
         <div className="nav-label">ESPACE CRÉATIF</div>
@@ -112,20 +129,10 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
-              <span className="menu-toggle-icon">{menuOpen ? '×' : '☰'}</span><span>{menuOpen ? 'Fermer' : 'Menu'}</span>
-            </button>
-            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : 'Character Studio'}</div>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : 'Character Studio'}</div>
           </div>
           <div className="user-mark">K</div>
-          {menuOpen && <div className="quick-menu" role="navigation" aria-label="Menu principal">
-            <div className="quick-menu-heading"><b>Navigation</b><small>KENNETH AI STUDIO</small></div>
-            <button className={view === 'overview' ? 'quick-menu-active' : ''} onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Vue d'ensemble</span></button>
-            <button className={view === 'story' ? 'quick-menu-active' : ''} onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
-            <button className={view === 'characters' ? 'quick-menu-active' : ''} onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
-            <button className={view === 'visual' ? 'quick-menu-active' : ''} onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span><small>Personnages, lieux et univers</small></button>
-            <button className={view === 'core' ? 'quick-menu-active quick-menu-core' : 'quick-menu-core'} onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>Tester le réseau neuronal</span><small>Ouvrir le laboratoire IA</small></button>
-          </div>}
+
         </header>
         {view === 'overview' && <section>
           <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
