@@ -26,7 +26,7 @@ function makeArtwork(kind:AssetKind,name:string,description:string,primary:strin
  <rect y="890" width="1920" height="190" fill="#050811" opacity=".38"/>`
  let scene=''
  if(kind==='person'){
-  const cx=close?960:full?960:960, headY=close?390:full?300:330, headScale=close?1.42:full?.82:1
+  const headY=close?390:full?300:330, headScale=close?1.42:(full ? 0.82 : 1)
   scene=`<ellipse cx="960" cy="1000" rx="480" ry="95" fill="#000" opacity=".4" filter="url(#shadow)"/>
   <path d="M${full?620:440} 1080 Q${full?650:580} 650 760 640 L1160 640 Q${full?1270:1340} 770 ${full?1300:1480} 1080Z" fill="url(#cloth)"/>
   <path d="M770 680 Q960 820 1150 680 L1220 1080 H700Z" fill="#111b2d" opacity=".85"/>
