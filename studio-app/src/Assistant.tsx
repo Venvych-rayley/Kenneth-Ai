@@ -15,6 +15,7 @@ const LONG_MEMORY_KEY = 'kenneth-ai-long-memory-v1'
 type Conversation = { id: string; title: string; updatedAt: number; messages: Message[] }
 type ConversationState = { conversations: Conversation[]; activeId: string }
 type LongMemory = { id: string; title: string; content: string; tags: string; createdAt: number }
+type MemoryCandidate = { id: string; content: string; category: string; conflict?: string }
 
 function loadLongMemory(): LongMemory[] {
   try {
@@ -31,6 +32,26 @@ function findLocalMemories(items: LongMemory[], query: string): LongMemory[] {
     const score = words.filter(word => haystack.includes(word)).length
     return { item, score }
   }).filter(result => result.score > 0).sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt).slice(0, 8).map(result => result.item)
+}
+
+function extractMemoryCandidates(messages: Message[], existing: LongMemory[]): MemoryCandidate[] {
+  const patterns = [
+    { category: 'Préférence', pattern: /\b(j'aime|j’adore|je préfère|je n'aime pas|je déteste|mon style préféré)\b/i },
+    { category: 'Objectif', pattern: /\b(mon objectif|mon ambition|je veux devenir|mon projet est|mon but)\b/i },
+    { category: 'Projet', pattern: /\b(je travaille sur|je développe|mon projet|je construis|je prépare)\b/i },
+    { category: 'Compétence', pattern: /\b(mon niveau|je maîtrise|j'apprends|j’étudie|ma formation|mon diplôme)\b/i },
+    { category: 'Contexte', pattern: /\b(je vis|j'habite|je suis basé|je travaille comme|je suis étudiant)\b/i },
+  ]
+  const candidates: MemoryCandidate[] = []
+  for (const message of messages.filter(item => item.role === 'user').slice(-20)) {
+    const text = message.text.trim().replace(/\s+/g, ' ')
+    if (text.length < 18 || text.length > 260) continue
+    const match = patterns.find(item => item.pattern.test(text))
+    if (!match || candidates.some(item => item.content.toLocaleLowerCase() === text.toLocaleLowerCase())) continue
+    const conflict = existing.find(item => item.tags === match.category && item.content.toLocaleLowerCase() !== text.toLocaleLowerCase())
+    candidates.push({ id: message.id, content: text, category: match.category, ...(conflict ? { conflict: conflict.title + ' : ' + conflict.content.slice(0, 110) } : {}) })
+  }
+  return candidates.slice(0, 6)
 }
 
 function createConversation(title = 'Nouvelle conversation'): Conversation {
@@ -105,6 +126,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [memoryTitle, setMemoryTitle] = useState('')
   const [memoryQuery, setMemoryQuery] = useState('')
   const [memoryResults, setMemoryResults] = useState<LongMemory[]>([])
+  const [memoryCandidates, setMemoryCandidates] = useState<MemoryCandidate[]>([])
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null)
+  const [editingMemoryTitle, setEditingMemoryTitle] = useState('')
+  const [editingMemoryContent, setEditingMemoryContent] = useState('')
   const [busy, setBusy] = useState(false)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
@@ -129,6 +154,26 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   useEffect(() => {
     try { localStorage.setItem(LONG_MEMORY_KEY, JSON.stringify(longMemories.slice(0, 100))) } catch { /* stockage local indisponible */ }
   }, [longMemories])
+
+  function scanForMemoryCandidates() { setMemoryCandidates(extractMemoryCandidates(messages, longMemories)) }
+  function approveMemoryCandidate(candidate: MemoryCandidate) {
+    const entry: LongMemory = { id: crypto.randomUUID(), title: candidate.category, content: candidate.content, tags: candidate.category, createdAt: Date.now() }
+    setLongMemories(current => [entry, ...current].slice(0, 100))
+    setMemoryCandidates(current => current.filter(item => item.id !== candidate.id))
+  }
+  function beginEditMemory(item: LongMemory) {
+    setEditingMemoryId(item.id); setEditingMemoryTitle(item.title); setEditingMemoryContent(item.content)
+  }
+  function saveEditedMemory() {
+    if (!editingMemoryId || !editingMemoryTitle.trim() || !editingMemoryContent.trim()) return
+    setLongMemories(current => current.map(item => item.id === editingMemoryId ? { ...item, title: editingMemoryTitle.trim(), content: editingMemoryContent.trim() } : item))
+    setEditingMemoryId(null)
+  }
+  function deleteLongMemory(id: string) {
+    setLongMemories(current => current.filter(item => item.id !== id))
+    setMemoryResults(current => current.filter(item => item.id !== id))
+    if (editingMemoryId === id) setEditingMemoryId(null)
+  }
 
   async function saveConversationMemory() {
     const content = messages.filter(item => item.id !== 'welcome').map(item => (item.role === 'user' ? 'Utilisateur : ' : 'KENNETH AI : ') + item.text).join('\n\n').trim()
@@ -309,10 +354,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     <section className="assistant-memory-panel">
       <div><strong>MÉMOIRE À LONG TERME</strong><small>Enregistre une conversation importante pour la retrouver plus tard. La mémoire locale reste sur cet appareil.</small></div>
       <input value={memoryTitle} onChange={event => setMemoryTitle(event.target.value)} placeholder="Titre de cette mémoire (facultatif)" aria-label="Titre de la mémoire" />
-      <button type="button" className="button-primary" onClick={() => void saveConversationMemory()} disabled={!messages.some(item => item.role === 'user')}>Mémoriser cette conversation</button>
+      <div className="assistant-memory-actions"><button type="button" className="button-primary" onClick={() => void saveConversationMemory()} disabled={!messages.some(item => item.role === 'user')}>Mémoriser toute la conversation</button><button type="button" onClick={scanForMemoryCandidates} disabled={!messages.some(item => item.role === 'user')}>Repérer les informations importantes</button></div>
+      {memoryCandidates.length > 0 && <div className="assistant-memory-candidates"><b>Suggestions à confirmer — rien n'est enregistré sans ton accord</b>{memoryCandidates.map(item => <article key={item.id}><small>{item.category}</small><p>{item.content}</p>{item.conflict && <small className="assistant-memory-warning">Possible contradiction : {item.conflict}. Vérifie avant d'enregistrer.</small>}<button type="button" onClick={() => approveMemoryCandidate(item)}>Confirmer et mémoriser</button><button type="button" onClick={() => setMemoryCandidates(current => current.filter(candidate => candidate.id !== item.id))}>Ignorer</button></article>)}</div>}
       <div className="assistant-memory-search"><input value={memoryQuery} onChange={event => setMemoryQuery(event.target.value)} placeholder="Rechercher dans les souvenirs…" aria-label="Rechercher dans la mémoire" /><button type="button" onClick={() => void searchLongMemory()}>Rechercher</button></div>
       <small>{longMemories.length} souvenir(s) local(aux) enregistré(s)</small>
-      {memoryResults.length > 0 && <div className="assistant-memory-results">{memoryResults.map(item => <article key={item.id}><b>{item.title}</b><p>{item.content.slice(0, 420)}{item.content.length > 420 ? '…' : ''}</p></article>)}</div>}
+      {memoryResults.length > 0 && <div className="assistant-memory-results">{memoryResults.map(item => <article key={item.id}><b>{item.title}</b>{editingMemoryId === item.id ? <><input value={editingMemoryTitle} onChange={event => setEditingMemoryTitle(event.target.value)} aria-label="Titre modifié" /><textarea value={editingMemoryContent} onChange={event => setEditingMemoryContent(event.target.value)} aria-label="Contenu modifié" /><button type="button" onClick={saveEditedMemory}>Enregistrer</button><button type="button" onClick={() => setEditingMemoryId(null)}>Annuler</button></> : <><p>{item.content.slice(0, 420)}{item.content.length > 420 ? '…' : ''}</p><button type="button" onClick={() => beginEditMemory(item)}>Modifier</button><button type="button" onClick={() => deleteLongMemory(item.id)}>Supprimer</button></>}</article>)}</div>}
     </section>
     <div className="assistant-model-panel">
       <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{ANDROID_SAFE_MODE ? 'Le chargement du modèle Qwen de 0,5 milliard de paramètres est bloqué sur Android : sa mémoire de travail peut faire fermer Chrome. Pour activer le vrai moteur conversationnel sur ce téléphone, il faudra connecter une API Python hébergée sur un serveur compatible. Les outils et réponses de démonstration restent disponibles.' : modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
