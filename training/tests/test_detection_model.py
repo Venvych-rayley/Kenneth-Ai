@@ -24,7 +24,7 @@ class TinyGridDetectorTests(unittest.TestCase):
 
     def test_training_loss_is_finite_and_changes_parameters(self):
         model = TinyGridDetector(["square"], seed=2)
-        image = np.zeros((32, 32, 3), dtype=np.float32)
+        image = np.full((32, 32, 3), 0.25, dtype=np.float32)
         before = model.weights.copy()
         loss = model.train_one(image, [Box(8, 8, 20, 20, "square")], 0.01)
         self.assertTrue(np.isfinite(loss))
