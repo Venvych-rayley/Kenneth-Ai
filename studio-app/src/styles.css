@@ -307,3 +307,23 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .assistant-model-progress{height:5px;overflow:hidden;border-radius:99px;background:#263650}
 .assistant-model-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#59c8ff,#a78bfa);transition:width .2s}
 @media(max-width:600px){.assistant-model-panel{align-items:stretch;flex-direction:column}.assistant-model-panel button{width:100%}}
+
+
+/* Knowledge Studio */
+.knowledge-page{max-width:1100px;margin:0 auto}
+.knowledge-notice{margin:16px 0;padding:12px 14px;border:1px solid #344b70;border-radius:11px;background:#101d31;color:#c9d8f2;font-size:11px}
+.knowledge-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.knowledge-file-list{display:grid;gap:5px;padding:9px;border-radius:9px;background:#0c1728;color:#b9c9e4;font-size:10px;overflow-wrap:anywhere}
+.knowledge-search{display:flex;gap:8px;margin:14px 0}
+.knowledge-search input{flex:1;min-width:0;padding:11px;border:1px solid #3a4d70;border-radius:10px;background:#080f1c;color:#edf3ff}
+.knowledge-results{display:grid;gap:9px}
+.knowledge-hit{padding:11px;border:1px solid #2b405f;border-radius:10px;background:#101d31}
+.knowledge-hit-title{display:grid;gap:4px;width:100%;padding:0;border:0;background:transparent;color:#e4ecff;text-align:left}
+.knowledge-hit-title span,.knowledge-hit small,.knowledge-source small{color:#91a5c5;font-size:9px}
+.knowledge-hit p{margin:8px 0;color:#cbd7ed;font-size:11px;line-height:1.6;white-space:pre-wrap}
+.knowledge-sources{margin-top:16px}
+.knowledge-source{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #293a55}
+.knowledge-source>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.knowledge-source b{color:#e4ecff;font-size:12px}
+.knowledge-source>span{color:#9eafff;font-size:10px}
+@media(max-width:760px){.knowledge-grid{grid-template-columns:1fr}.knowledge-search{flex-direction:column}.knowledge-search button{width:100%}}
