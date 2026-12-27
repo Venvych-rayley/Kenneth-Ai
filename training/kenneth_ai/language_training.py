@@ -25,10 +25,22 @@ def evaluate(model,loader,device)->float:
     return sum(losses)/max(1,len(losses))
 
 def train(args):
-    torch.manual_seed(args.seed); text=Path(args.text).read_text(encoding="utf-8")
-    if len(text)<args.block_size*11: raise ValueError("Training text is too short for a 90/10 split; provide at least about 11 times block_size characters")
-    tokenizer=CharacterTokenizer.from_text(text); ids=tokenizer.encode(text)
-    split=int(len(ids)*0.9); train_data=NextTokenDataset(ids[:split],args.block_size); val_data=NextTokenDataset(ids[split:],args.block_size)
+    torch.manual_seed(args.seed)
+    text=Path(args.text).read_text(encoding="utf-8")
+    if args.validation_text:
+        validation_text=Path(args.validation_text).read_text(encoding="utf-8")
+        if len(text)<=args.block_size or len(validation_text)<=args.block_size:
+            raise ValueError("Training and validation texts must each contain more characters than block_size")
+        tokenizer=CharacterTokenizer.from_text(text)
+        train_data=NextTokenDataset(tokenizer.encode(text),args.block_size)
+        val_data=NextTokenDataset(tokenizer.encode(validation_text),args.block_size)
+    else:
+        if len(text)<args.block_size*11:
+            raise ValueError("Training text is too short for an internal 90/10 split; provide --validation-text or more text")
+        tokenizer=CharacterTokenizer.from_text(text); ids=tokenizer.encode(text)
+        split=int(len(ids)*0.9)
+        train_data=NextTokenDataset(ids[:split],args.block_size)
+        val_data=NextTokenDataset(ids[split:],args.block_size)
     train_loader=DataLoader(train_data,batch_size=args.batch_size,shuffle=True); val_loader=DataLoader(val_data,batch_size=args.batch_size)
     device=torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
     model=KennethLanguageModel(tokenizer.vocab_size,width=args.width,layers=args.layers,heads=args.heads,max_length=args.block_size,dropout=args.dropout).to(device)
@@ -58,7 +70,7 @@ def sample(args):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__); sub=parser.add_subparsers(dest="command",required=True)
-    fit=sub.add_parser("train"); fit.add_argument("--text",required=True); fit.add_argument("--output",default="artifacts/language-model")
+    fit=sub.add_parser("train"); fit.add_argument("--text",required=True); fit.add_argument("--validation-text",default=None,help="Optional held-out validation text file; otherwise text is split 90/10"); fit.add_argument("--output",default="artifacts/language-model")
     fit.add_argument("--epochs",type=int,default=10); fit.add_argument("--batch-size",type=int,default=32); fit.add_argument("--block-size",type=int,default=128)
     fit.add_argument("--width",type=int,default=128); fit.add_argument("--layers",type=int,default=4); fit.add_argument("--heads",type=int,default=4)
     fit.add_argument("--dropout",type=float,default=0.1); fit.add_argument("--learning-rate",type=float,default=3e-4); fit.add_argument("--seed",type=int,default=42); fit.add_argument("--cpu",action="store_true"); fit.set_defaults(func=train)
