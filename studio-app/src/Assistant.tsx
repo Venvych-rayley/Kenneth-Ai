@@ -60,7 +60,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [messages, setMessages] = useState<Message[]>(loadMessages)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
-  const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())\n  const [modelLoading, setModelLoading] = useState(false)\n  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')\n  const [modelProgress, setModelProgress] = useState(0)
+  const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
+  const [modelLoading, setModelLoading] = useState(false)
+  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
+  const [modelProgress, setModelProgress] = useState(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
   useEffect(() => {
