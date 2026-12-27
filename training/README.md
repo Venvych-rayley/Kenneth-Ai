@@ -124,3 +124,10 @@ This is an untrained educational prototype. No large French corpus or pretrained
 ## Optional language model HTTP API
 
 A FastAPI service can load a trained language checkpoint and expose `/health` and `/generate`. Install `pip install -e ".[language-api]"`, set `KENNETH_AI_CHECKPOINT` and start `uvicorn kenneth_ai.api:app --host 127.0.0.1 --port 8000`. Set `VITE_KENNETH_AI_API_URL` in the web app build environment to connect the Assistant page. The GitHub Pages frontend cannot host this Python service itself. See `docs/LANGUAGE_API.md`; do not expose an unauthenticated public service without HTTPS, quotas and rate limiting.
+
+
+## Local document memory
+
+The runtime includes a SQLite-backed note store with lightweight keyword retrieval. The language API exposes `POST /memory`, `GET /memory/search?q=...` and `GET /memory/recent`. Retrieved notes and the last eight chat turns are passed as limited context to the language model. Configure the database path with `KENNETH_AI_MEMORY_DB`; see `docs/LOCAL_MEMORY.md`.
+
+This is retrieval, not model learning or vector/semantic memory. Keep the database out of Git and do not expose these endpoints publicly without authentication, authorization, HTTPS and rate limits.
