@@ -86,7 +86,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       setModelProgress(100)
       setModelStatus('Modèle chargé dans ce navigateur')
     } catch (error) {
-      setModelStatus('Chargement impossible : ' + (error instanceof Error ? error.message : 'erreur inconnue'))
+      const detail = error instanceof Error ? error.message : 'erreur inconnue'
+      setModelStatus('Échec du chargement. Réessaie après avoir fermé les autres applications. Détail : ' + detail)
     } finally {
       setModelLoading(false)
     }
@@ -160,10 +161,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     </div>
     <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
     <div className="assistant-model-panel">
-      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · exécution dans le navigateur' : 'Premier chargement : environ 483 Mo (WebGPU) ou 786 Mo (CPU). Aucun jeton API payant requis.'}</small>
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. À la prochaine visite, le modèle sera réinitialisé depuis ce cache sans tout retélécharger. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
-      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Chargement…' : 'Charger le modèle IA'}</button>
+      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Initialisation…' : 'Initialiser le modèle IA'}</button>
     </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
