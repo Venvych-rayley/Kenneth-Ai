@@ -5,6 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from .memory import LocalMemory
 import torch
 from .language_model import KennethLanguageModel
 from .tokenizer import CharacterTokenizer
@@ -14,10 +15,12 @@ origins=[item.strip() for item in os.getenv("KENNETH_AI_CORS_ORIGINS","http://lo
 app.add_middleware(CORSMiddleware,allow_origins=origins,allow_credentials=False,allow_methods=["GET","POST"],allow_headers=["Content-Type"])
 model=None
 tokenizer=None
+memory=LocalMemory(os.getenv("KENNETH_AI_MEMORY_DB","kenneth_memory.sqlite3"))
 device=torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 class GenerateRequest(BaseModel):
     prompt: str=Field(min_length=1,max_length=1200)
+    history: list[str]=Field(default_factory=list,max_length=8)
     max_new_tokens: int=Field(default=160,ge=1,le=400)
     temperature: float=Field(default=0.8,gt=0.05,le=2.0)
     top_k: int=Field(default=30,ge=1,le=100)
@@ -43,7 +46,13 @@ def generate(request:GenerateRequest):
     if model is None or tokenizer is None:
         raise HTTPException(status_code=503,detail="No language checkpoint is loaded. Set KENNETH_AI_CHECKPOINT.")
     try:
-        prompt_ids=tokenizer.encode(request.prompt,add_bos=True,add_eos=False)
+        history_text="\\n".join(request.history[-8:])
+        retrieved=memory.search(request.prompt,limit=3)
+        memory_text="\\n".join(item["title"]+": "+item["content"][:240] for item in retrieved)
+        combined=(history_text+"\\n"+memory_text+"\\n"+request.prompt).strip()
+        max_chars=max(1,model.max_length-2)
+        combined=combined[-max_chars:]
+        prompt_ids=tokenizer.encode(combined,add_bos=True,add_eos=False)
         prompt_tensor=torch.tensor([prompt_ids],dtype=torch.long,device=device)
         with torch.inference_mode():
             output=model.generate(prompt_tensor,max_new_tokens=request.max_new_tokens,temperature=request.temperature,top_k=request.top_k)
@@ -51,3 +60,27 @@ def generate(request:GenerateRequest):
         return {"response":completion,"model":"kenneth-character-transformer","tokens_generated":request.max_new_tokens}
     except (ValueError,RuntimeError) as exc:
         raise HTTPException(status_code=400,detail=str(exc)) from exc
+
+
+class MemoryRequest(BaseModel):
+    title: str = Field(min_length=1, max_length=180)
+    content: str = Field(min_length=1, max_length=12000)
+    tags: str = Field(default="", max_length=500)
+
+@app.post("/memory")
+def add_memory(request: MemoryRequest):
+    try:
+        memory_id = memory.add(request.title, request.content, request.tags)
+        return {"id": memory_id, "saved": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+@app.get("/memory/search")
+def search_memory(q: str = "", limit: int = 5):
+    if len(q) > 1200:
+        raise HTTPException(status_code=400, detail="Query is too long")
+    return {"results": memory.search(q, limit)}
+
+@app.get("/memory/recent")
+def recent_memory(limit: int = 20):
+    return {"results": memory.list_recent(limit)}
