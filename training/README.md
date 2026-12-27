@@ -85,3 +85,15 @@ See docs/GRID_OBJECT_DETECTOR.md. This is an educational prototype with one
 object per grid cell and fixed 32x32 input, not a production detector. It is
 not trained on general real-world objects until you provide suitable labelled
 images and evaluate it on a separate test set.
+
+
+## Evaluating object detection
+
+Evaluate a trained detector on a separate held-out dataset. The report includes
+precision, recall, F1, mean IoU, per-class AP11 and mAP at IoU 0.50:
+
+    cd training
+    pip install -e ".[vision]"
+    python -m kenneth_ai.detection_metrics --model artifacts/grid-detector --data path/to/test-data --annotations annotations.jsonl
+
+See docs/DETECTOR_EVALUATION.md for metric definitions and limitations.
