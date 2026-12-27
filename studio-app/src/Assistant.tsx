@@ -7,27 +7,43 @@ type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core
 type KnowledgeSource = { title?: string; source_name?: string; license?: string; content?: string }
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[] }
 
-const MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
+const MEMORY_KEY = 'kenneth-ai-conversations-v1'
+const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
+const MAX_CONVERSATIONS = 30
+type Conversation = { id: string; title: string; updatedAt: number; messages: Message[] }
+type ConversationState = { conversations: Conversation[]; activeId: string }
+
+function createConversation(title = 'Nouvelle conversation'): Conversation {
+  return { id: crypto.randomUUID(), title, updatedAt: Date.now(), messages: [welcome] }
+}
+
+function loadConversationState(): ConversationState {
+  try {
+    const saved = localStorage.getItem(MEMORY_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as ConversationState
+      if (parsed && Array.isArray(parsed.conversations) && parsed.conversations.length) {
+        const conversations = parsed.conversations.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)).slice(0, MAX_CONVERSATIONS)
+        if (conversations.length) return { conversations, activeId: conversations.some(item => item.id === parsed.activeId) ? parsed.activeId : conversations[0].id }
+      }
+    }
+    const legacy = localStorage.getItem(LEGACY_MEMORY_KEY)
+    const messages = legacy ? JSON.parse(legacy) as Message[] : [welcome]
+    const safe = Array.isArray(messages) ? messages.filter(item => item && (item.role === 'assistant' || item.role === 'user') && typeof item.text === 'string').slice(-MAX_MESSAGES) : [welcome]
+    const migrated = { ...createConversation('Conversation précédente'), messages: safe.length ? safe : [welcome] }
+    return { conversations: [migrated], activeId: migrated.id }
+  } catch {
+    const initial = createConversation()
+    return { conversations: [initial], activeId: initial.id }
+  }
+}
 const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
 // Large in-browser models can terminate Chrome tabs on memory-constrained Android devices.
 const ANDROID_SAFE_MODE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !LANGUAGE_API
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
   text: 'Bienvenue. Je suis KENNETH AI. Sur Android, le grand modèle local est désactivé pour protéger le navigateur. Un serveur de langage distant pourra activer les réponses générées ; en attendant, tu peux utiliser les réponses de démonstration et les outils du studio.',
-}
-
-function loadMessages(): Message[] {
-  try {
-    const raw = localStorage.getItem(MEMORY_KEY)
-    if (!raw) return [welcome]
-    const parsed = JSON.parse(raw) as Message[]
-    if (!Array.isArray(parsed)) return [welcome]
-    const safe = parsed.filter(item => item && (item.role === 'assistant' || item.role === 'user') && typeof item.text === 'string').slice(-MAX_MESSAGES)
-    return safe.length ? safe : [welcome]
-  } catch {
-    return [welcome]
-  }
 }
 
 const suggestions = [
@@ -61,7 +77,10 @@ function answerFor(question: string, history: Message[]): Message {
 }
 
 export default function Assistant({ onOpenModule }: { onOpenModule: (module: Module) => void }) {
-  const [messages, setMessages] = useState<Message[]>(loadMessages)
+  const [conversationState, setConversationState] = useState<ConversationState>(loadConversationState)
+  const activeConversationId = conversationState.activeId
+  const activeConversation = conversationState.conversations.find(item => item.id === activeConversationId) ?? conversationState.conversations[0]
+  const [messages, setMessages] = useState<Message[]>(() => activeConversation?.messages ?? [welcome])
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
@@ -72,8 +91,47 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
   useEffect(() => {
-    try { localStorage.setItem(MEMORY_KEY, JSON.stringify(messages.slice(-MAX_MESSAGES))) } catch { /* stockage indisponible ou plein */ }
-  }, [messages])
+    setConversationState(current => ({
+      ...current,
+      conversations: current.conversations.map(item => item.id === activeConversationId
+        ? { ...item, messages: messages.slice(-MAX_MESSAGES), updatedAt: Date.now(), title: item.title === 'Nouvelle conversation' ? (messages.find(message => message.role === 'user')?.text.slice(0, 42) || item.title) : item.title }
+        : item),
+    }))
+  }, [messages, activeConversationId])
+
+  useEffect(() => {
+    try { localStorage.setItem(MEMORY_KEY, JSON.stringify(conversationState)) } catch { /* stockage indisponible ou plein */ }
+  }, [conversationState])
+
+  function startConversation() {
+    requestSequence.current += 1
+    setBusy(false)
+    const conversation = createConversation()
+    setConversationState(current => ({ conversations: [conversation, ...current.conversations].slice(0, MAX_CONVERSATIONS), activeId: conversation.id }))
+    setMessages([welcome])
+    setDraft('')
+  }
+
+  function openConversation(id: string) {
+    if (id === activeConversationId) return
+    const conversation = conversationState.conversations.find(item => item.id === id)
+    if (!conversation) return
+    requestSequence.current += 1
+    setBusy(false)
+    setConversationState(current => ({ ...current, activeId: id }))
+    setMessages(conversation.messages)
+    setDraft('')
+  }
+
+  function deleteConversation(id: string) {
+    const remaining = conversationState.conversations.filter(item => item.id !== id)
+    const next = remaining.length ? remaining : [createConversation()]
+    const active = id === activeConversationId ? next[0] : (next.find(item => item.id === activeConversationId) ?? next[0])
+    requestSequence.current += 1
+    setBusy(false)
+    setConversationState({ conversations: next, activeId: active.id })
+    if (id === activeConversationId) setMessages(active.messages)
+  }
 
   async function activateModel() {
     if (modelReady || modelLoading) return
@@ -171,7 +229,6 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     requestSequence.current += 1
     setBusy(false)
     setMessages([welcome])
-    try { localStorage.removeItem(MEMORY_KEY) } catch { /* stockage indisponible */ }
   }
 
   return <section className="assistant-page">
@@ -180,7 +237,16 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       <h1>Assistant IA</h1>
       <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
     </div>
-    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
+    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>{conversationState.conversations.length} conversation(s) · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer cette conversation</button></div>
+    <div className="assistant-conversation-bar">
+      <button className="button-primary" type="button" onClick={startConversation}>+ Nouvelle conversation</button>
+      <div className="assistant-conversation-list" aria-label="Conversations enregistrées">
+        {conversationState.conversations.map(item => <div className={'assistant-conversation-item' + (item.id === activeConversationId ? ' active' : '')} key={item.id}>
+          <button type="button" onClick={() => openConversation(item.id)}>{item.title}</button>
+          <button type="button" className="assistant-conversation-delete" aria-label="Supprimer la conversation" onClick={() => deleteConversation(item.id)}>×</button>
+        </div>)}
+      </div>
+    </div>
     <div className="assistant-model-panel">
       <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{ANDROID_SAFE_MODE ? 'Le chargement du modèle Qwen de 0,5 milliard de paramètres est bloqué sur Android : sa mémoire de travail peut faire fermer Chrome. Pour activer le vrai moteur conversationnel sur ce téléphone, il faudra connecter une API Python hébergée sur un serveur compatible. Les outils et réponses de démonstration restent disponibles.' : modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
