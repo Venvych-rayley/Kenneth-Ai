@@ -29,6 +29,9 @@ function makeArtwork(kind:AssetKind,name:string,description:string,primary:strin
  const mouthMarkup=expression==='Sourire'?'<path d="M900 525 Q960 590 1020 525 Q960 565 900 525Z" fill="#853f4b"/><path d="M918 530 Q960 542 1002 530" stroke="#fff0e5" stroke-width="8" fill="none"/>':expression==='Joie'?'<path d="M890 515 Q960 625 1030 515 Q960 600 890 515Z" fill="#71333c"/>':expression==='Triste'?'<path d="M900 555 Q960 500 1020 555" stroke="#713b3c" stroke-width="13" fill="none"/>':expression==='Colère'?'<path d="M900 550 Q960 520 1020 550" stroke="#713b3c" stroke-width="14" fill="none"/>':expression==='Déterminé'?'<path d="M905 540 L1015 530" stroke="#713b3c" stroke-width="13" fill="none" stroke-linecap="round"/>':'<path d="M910 535 Q960 545 1010 535" stroke="#793f42" stroke-width="12" fill="none" stroke-linecap="round"/>'
  const bodyWidth=build==='Fine'?420:build==='Athlétique'?560:build==='Large'?650:500
  const facePath=gender==='Homme'?'M760 220 Q770 75 960 70 Q1150 75 1160 220 L1140 445 Q1100 580 960 600 Q820 580 780 445Z':'M760 220 Q770 75 960 70 Q1150 75 1160 220 L1140 445 Q1100 590 960 610 Q820 590 780 445Z'
+ const eyeScale=characterStyle==='anime'?1.28:characterStyle==='comic'?1.08:1
+ const faceStroke=characterStyle==='comic'?'#251c27':skin[2]
+ const comicStroke=characterStyle==='comic'?12:2
  const torsoPath='M'+(960-bodyWidth)+' 1080 Q'+(960-bodyWidth+70)+' 650 760 640 L1160 640 Q'+(960+bodyWidth-70)+' 770 '+(960+bodyWidth)+' 1080Z'
  const poseMarkup=pose==='Bras croisés'?'<path d="M650 835 Q850 770 1120 870 Q1200 900 1280 840" stroke="'+skin[1]+'" stroke-width="85" fill="none" stroke-linecap="round"/><path d="M1270 850 Q1080 950 800 860" stroke="'+skin[1]+'" stroke-width="82" fill="none" stroke-linecap="round"/>':pose==='Marche'?'<path d="M720 820 L600 990 M1200 820 L1320 990" stroke="'+skin[1]+'" stroke-width="76" fill="none" stroke-linecap="round"/>':''
  const accessoryMarkup=accessory==='Lunettes'?'<g fill="none" stroke="#171d2b" stroke-width="16"><rect x="815" y="350" width="125" height="82" rx="28"/><rect x="980" y="350" width="125" height="82" rx="28"/><path d="M940 385 Q960 365 980 385"/></g>':accessory==='Boucles'?'<g fill="'+accent+'"><circle cx="730" cy="455" r="17"/><circle cx="1190" cy="455" r="17"/></g>':accessory==='Couronne'?'<path d="M820 155 L860 55 L930 125 L960 30 L1000 125 L1070 55 L1100 155Z" fill="'+accent+'" stroke="#fff0c2" stroke-width="8"/>':''
@@ -56,12 +59,12 @@ function makeArtwork(kind:AssetKind,name:string,description:string,primary:strin
   <path d="M845 575 L1075 575 L1100 735 Q960 830 820 735Z" fill="url(#skin)"/>
   <g transform="translate(960 ${headY}) scale(${headScale}) translate(-960 -330)">
    <ellipse cx="730" cy="365" rx="54" ry="92" fill="url(#skin)"/><ellipse cx="1190" cy="365" rx="54" ry="92" fill="url(#skin)"/>${creatureEars}
-   <path d="${facePath}" fill="url(#skin)"/>
+   <path d="${facePath}" fill="url(#skin)" stroke="${faceStroke}" stroke-width="${comicStroke}"/>
    <path d="M790 300 Q805 130 960 125 Q1115 130 1130 300 L1100 240 Q1040 210 960 225 Q870 215 820 255Z" fill="#4b302c" opacity=".34"/>
    <path d="${hairPath}" fill="url(#hair)"/>${hairDetail}
    <path d="M820 195 Q900 85 1010 115 M850 175 Q925 105 1040 125 M1080 145 Q1145 195 1150 280" stroke="#9a7561" stroke-opacity=".42" stroke-width="12" fill="none" stroke-linecap="round"/>
    <path d="M835 355 Q885 320 930 350 M990 350 Q1040 320 1085 355" stroke="#392522" stroke-width="17" fill="none" stroke-linecap="round"/>
-   <path d="M835 382 Q885 350 930 382 Q885 414 835 382Z M990 382 Q1040 350 1085 382 Q1040 414 990 382Z" fill="#f4e8d9"/>
+   <g transform="translate(960 382) scale(${eyeScale}) translate(-960 -382)"><path d="M835 382 Q885 350 930 382 Q885 414 835 382Z M990 382 Q1040 350 1085 382 Q1040 414 990 382Z" fill="#f4e8d9"/></g>
    <ellipse cx="884" cy="382" rx="18" ry="22" fill="#3a514c"/><ellipse cx="1036" cy="382" rx="18" ry="22" fill="#3a514c"/>
    <circle cx="888" cy="381" r="8" fill="#10151b"/><circle cx="1040" cy="381" r="8" fill="#10151b"/>
    <circle cx="894" cy="373" r="5" fill="#fff"/><circle cx="1046" cy="373" r="5" fill="#fff"/>
