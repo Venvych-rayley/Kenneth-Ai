@@ -26,7 +26,7 @@ def evaluate(model,loader,device)->float:
 
 def train(args):
     torch.manual_seed(args.seed); text=Path(args.text).read_text(encoding="utf-8")
-    if len(text)<args.block_size*3: raise ValueError("Training text is too short; provide a larger UTF-8 text corpus")
+    if len(text)<args.block_size*11: raise ValueError("Training text is too short for a 90/10 split; provide at least about 11 times block_size characters")
     tokenizer=CharacterTokenizer.from_text(text); ids=tokenizer.encode(text)
     split=int(len(ids)*0.9); train_data=NextTokenDataset(ids[:split],args.block_size); val_data=NextTokenDataset(ids[split:],args.block_size)
     train_loader=DataLoader(train_data,batch_size=args.batch_size,shuffle=True); val_loader=DataLoader(val_data,batch_size=args.batch_size)
