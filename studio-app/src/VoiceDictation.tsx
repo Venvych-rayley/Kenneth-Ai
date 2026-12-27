@@ -7,7 +7,7 @@ const MODEL_ID = 'onnx-community/whisper-tiny'
 const MIN_SEGMENT_SECONDS = 0.25
 const SILENCE_SECONDS = 0.7
 const VAD_THRESHOLD = 0.035
-const MAX_RECORDING_SECONDS = 120
+const MAX_RECORDING_SECONDS = 30 * 60
 const SEGMENT_PADDING_SECONDS = 0.18
 
 // Lightweight acoustic fingerprint. It is an experimental grouping hint, not biometric speaker recognition.
