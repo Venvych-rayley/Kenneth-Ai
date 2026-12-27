@@ -11,7 +11,7 @@ This module adds a local, source-aware retrieval layer. It does **not** train th
 - Search returns passages with source metadata so the caller can show provenance.
 - The language API retrieves up to four passages and adds them as untrusted evidence to the generation context. The API response includes source identifiers.
 
-This is lexical full-text retrieval, not semantic embedding search. It may miss paraphrases and multilingual synonyms. FTS5 availability depends on the Python SQLite build.
+This remains lexical retrieval, not semantic embedding search. A small transparent French synonym map and accent normalization broaden common queries (for example, IA/intelligence artificielle, voix/audio, modèle/moteur). It still cannot reliably understand arbitrary paraphrases or multilingual meaning. FTS5 availability depends on the Python SQLite build.
 
 ## API
 
