@@ -10,13 +10,15 @@ const STORAGE='kenneth-ai-visual-assets-v1'
 const palettes=[{name:'Nuit cinématique',a:'#101a36',b:'#5267a8',c:'#f2c078'},{name:'Aube chaude',a:'#3d2344',b:'#d66b58',c:'#ffd38b'},{name:'Océan',a:'#06283d',b:'#087e8b',c:'#a5e8e0'},{name:'Forêt',a:'#102b24',b:'#28734c',c:'#c6e6a1'},{name:'Néon',a:'#17112e',b:'#673ab7',c:'#5ce1e6'}]
 const kindLabels:Record<AssetKind,string>={person:'Personnage / personne',place:'Lieu / espace public',fantasy:'Univers imaginaire',object:'Objet / accessoire'}
 function escapeXml(value:string){const entities:Record<string,string>={'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'};return value.replace(/[<>&"']/g,c=>entities[c]??c)}
-function makeArtwork(kind:AssetKind,name:string,description:string,primary:string,secondary:string,accent:string,shot:Shot,photoData:string){
+function makeArtwork(kind:AssetKind,name:string,description:string,primary:string,secondary:string,accent:string,shot:Shot,photoData:string,skinTone:SkinTone,characterStyle:CharacterStyle,gender:CharacterGender){
  const safe=escapeXml(name||'Création sans titre'),detail=escapeXml(description||'Création originale')
  const close=shot==='closeup',full=shot==='full'
+ const skinMap:Record<SkinTone,[string,string,string]>={Porcelaine:['#ffe1d3','#eab9a6','#bd8277'],Claire:['#f6c8a5','#d99a78','#9b6254'],Dorée:['#e9b184','#c98258','#8a503d'],Mate:['#c98a63','#a96749','#70402f'],Brune:['#a96b4d','#814b36','#512d27'],Ébène:['#754735','#4f2d25','#281b1b'],Fantaisie:['#b9a4ed','#826bc4','#44326f']}
+ const skin=skinMap[skinTone]
  const common=`<defs>
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${primary}"/><stop offset=".55" stop-color="${secondary}"/><stop offset="1" stop-color="#050811"/></linearGradient>
  <radialGradient id="keyLight"><stop stop-color="${accent}" stop-opacity=".75"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
- <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f6c8a5"/><stop offset=".48" stop-color="#c98768"/><stop offset="1" stop-color="#75483f"/></linearGradient>
+ <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${skin[0]}"/><stop offset=".48" stop-color="${skin[1]}"/><stop offset="1" stop-color="${skin[2]}"/></linearGradient>
  <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#53647e"/><stop offset=".5" stop-color="#202b43"/><stop offset="1" stop-color="#090f1d"/></linearGradient>
  <linearGradient id="hair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#594037"/><stop offset=".35" stop-color="#211b20"/><stop offset="1" stop-color="#080b13"/></linearGradient>
  <filter id="blur"><feGaussianBlur stdDeviation="32"/></filter><filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
@@ -70,7 +72,7 @@ function loadAssets():VisualAsset[]{try{return JSON.parse(localStorage.getItem(S
 export default function VisualStudio(){
  const [kind,setKind]=useState<AssetKind>('person'),[name,setName]=useState('Héroïne principale'),[description,setDescription]=useState('Jeune adulte, tenue contemporaine, expression déterminée'),[paletteIndex,setPaletteIndex]=useState(0),[shot,setShot]=useState<Shot>('portrait'),[characterStyle,setCharacterStyle]=useState<CharacterStyle>('cinematic'),[gender,setGender]=useState<CharacterGender>('Femme'),[skinTone,setSkinTone]=useState<SkinTone>('Dorée'),[photoData,setPhotoData]=useState(''),[assets,setAssets]=useState<VisualAsset[]>(loadAssets),[selected,setSelected]=useState(''),[status,setStatus]=useState('Moteur de concept cinématographique local · rendu vectoriel détaillé 1920 × 1080.')
  const palette=palettes[paletteIndex]
- const preview=useMemo(()=>makeArtwork(kind,name,description,palette.a,palette.b,palette.c,shot,photoData),[kind,name,description,palette,shot,photoData])
+ const preview=useMemo(()=>makeArtwork(kind,name,description+' · '+gender+' · '+characterStyle,palette.a,palette.b,palette.c,shot,photoData,skinTone,characterStyle,gender),[kind,name,description,palette,shot,photoData,skinTone,characterStyle,gender])
  const selectedAsset=assets.find(a=>a.id===selected)
  function loadReference(file?:File){if(!file)return;if(!file.type.startsWith('image/')){setStatus('Choisis un fichier image.');return}if(file.size>5*1024*1024){setStatus('Image trop volumineuse : maximum 5 Mo.');return}const reader=new FileReader();reader.onload=()=>{setPhotoData(String(reader.result||''));setStatus('Photo de référence chargée dans la composition.')};reader.readAsDataURL(file)}
  function save(){const asset:VisualAsset={id:crypto.randomUUID(),name:name.trim()||'Création sans titre',kind,style:palette.name,primary:palette.a,accent:palette.c,description,createdAt:new Date().toISOString(),svg:preview};const next=[asset,...assets].slice(0,100);setAssets(next);localStorage.setItem(STORAGE,JSON.stringify(next));setSelected(asset.id);setStatus('Concept enregistré dans ta bibliothèque locale.')}
