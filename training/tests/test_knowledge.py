@@ -23,6 +23,20 @@ class KnowledgeBaseTests(unittest.TestCase):
             self.assertTrue(hits[0]["license"])
             self.assertEqual(len(kb.sources()), 1)
 
+
+    def test_french_query_synonyms_and_accents(self):
+        with tempfile.TemporaryDirectory() as folder:
+            kb = KnowledgeBase(Path(folder) / "knowledge.sqlite3")
+            kb.add_document(
+                "Guide IA",
+                "L'intelligence artificielle utilise un moteur de génération de texte. " * 15,
+                "ia.md",
+                "Document personnel autorisé",
+            )
+            self.assertTrue(kb.search("IA"))
+            self.assertTrue(kb.search("modèle"))
+            self.assertTrue(kb.search("moteur"))
+
     def test_duplicate_hash(self):
         with tempfile.TemporaryDirectory() as folder:
             kb = KnowledgeBase(Path(folder) / "knowledge.sqlite3")
