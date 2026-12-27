@@ -10,9 +10,11 @@ type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: 
 const MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
 const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
+// Large in-browser models can terminate Chrome tabs on memory-constrained Android devices.
+const ANDROID_SAFE_MODE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !LANGUAGE_API
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
-  text: 'Bienvenue. Je suis KENNETH AI. Charge le modèle conversationnel pour activer les réponses générées par un modèle de langage. Tu peux aussi utiliser les réponses de démonstration pour naviguer dans le studio.',
+  text: 'Bienvenue. Je suis KENNETH AI. Sur Android, le grand modèle local est désactivé pour protéger le navigateur. Un serveur de langage distant pourra activer les réponses générées ; en attendant, tu peux utiliser les réponses de démonstration et les outils du studio.',
 }
 
 function loadMessages(): Message[] {
@@ -64,7 +66,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [busy, setBusy] = useState(false)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
-  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
+  const [modelStatus, setModelStatus] = useState(ANDROID_SAFE_MODE ? 'Mode Android sécurisé · modèle lourd désactivé' : 'Modèle conversationnel non chargé')
   const [modelProgress, setModelProgress] = useState(0)
   const requestSequence = useRef(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
@@ -75,6 +77,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
 
   async function activateModel() {
     if (modelReady || modelLoading) return
+    if (ANDROID_SAFE_MODE) {
+      setModelStatus('Sur Android, configure un serveur de langage distant pour éviter le plantage de Chrome.')
+      return
+    }
     setModelLoading(true)
     setModelStatus('Initialisation du modèle…')
     setModelProgress(0)
@@ -176,10 +182,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     </div>
     <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
     <div className="assistant-model-panel">
-      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. À la prochaine visite, le modèle sera réinitialisé depuis ce cache sans tout retélécharger. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{ANDROID_SAFE_MODE ? 'Le chargement du modèle Qwen de 0,5 milliard de paramètres est bloqué sur Android : sa mémoire de travail peut faire fermer Chrome. Pour activer le vrai moteur conversationnel sur ce téléphone, il faudra connecter une API Python hébergée sur un serveur compatible. Les outils et réponses de démonstration restent disponibles.' : modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
-      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Initialisation…' : 'Initialiser le modèle IA'}</button>
+      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={ANDROID_SAFE_MODE || modelReady || modelLoading}>{ANDROID_SAFE_MODE ? 'Serveur requis sur Android' : modelReady ? 'Modèle prêt' : modelLoading ? 'Initialisation…' : 'Initialiser le modèle IA'}</button>
     </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
@@ -187,7 +193,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           <div className="assistant-avatar">{message.role === 'assistant' ? 'K' : 'VOUS'}</div>
           <div className="assistant-bubble"><small>{message.role === 'assistant' ? 'KENNETH AI' : 'VOUS'}</small><p>{message.text}</p>
             {message.action && <button className="button-primary assistant-action" onClick={() => onOpenModule(message.action!.module)}>{message.action.label} →</button>}
-            {message.sources && message.sources.length > 0 && <div className="assistant-sources"><small>DOCUMENTS UTILISÉS</small>{message.sources.map((source, index) => <div key={index}>[{index + 1}] {source.title || source.source_name || 'Document'}{source.license ? ' · ' + source.license : ''}</div>)}</div>}\n            {message.sources && message.sources.length > 0 && <div className="assistant-sources"><small>DOCUMENTS UTILISÉS</small>{message.sources.map((source, index) => <div key={index}>[{index + 1}] {source.title || source.source_name || 'Document'}{source.license ? ' · ' + source.license : ''}</div>)}</div>}
+            {message.sources && message.sources.length > 0 && <div className="assistant-sources"><small>DOCUMENTS UTILISÉS</small>{message.sources.map((source, index) => <div key={index}>[{index + 1}] {source.title || source.source_name || 'Document'}{source.license ? ' · ' + source.license : ''}</div>)}</div>}
           </div>
         </article>)}
         {busy && <div className="assistant-typing"><span /><span /><span /> KENNETH AI prépare une réponse…</div>}
