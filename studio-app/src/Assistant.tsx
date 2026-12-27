@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import VoiceDictation from './VoiceDictation'
-import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ChatMessage, type ModelProgress } from './core/localLanguageEngine'
+import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ModelProgress } from './core/localLanguageEngine'
+import { buildApiHistory, buildChatContext } from './core/conversationManager'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module } }
@@ -64,6 +65,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [modelLoading, setModelLoading] = useState(false)
   const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
   const [modelProgress, setModelProgress] = useState(0)
+  const requestSequence = useRef(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
   useEffect(() => {
@@ -94,6 +96,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     const text = value.trim()
     if (!text || busy) return
     const previousMessages = messages
+    const requestId = ++requestSequence.current
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user' as const, text }].slice(-MAX_MESSAGES))
     setDraft('')
     setBusy(true)
@@ -106,7 +109,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               prompt: text,
-              history: previousMessages.slice(-8).map(item => (item.role === 'user' ? 'Utilisateur : ' : 'Assistant : ') + item.text),
+              history: buildApiHistory(previousMessages),
               max_new_tokens: 220,
               temperature: 0.7,
               top_k: 40,
@@ -123,22 +126,17 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       }
       if (!reply && modelReady) {
         try {
-          const chat: ChatMessage[] = [
-            { role: 'system', content: 'Tu es KENNETH AI, un assistant utile, honnête et polyvalent. Réponds dans la langue de l’utilisateur, principalement en français si la question est en français. Donne des réponses claires, structurées et proportionnées. N’invente pas de faits, de sources ou de capacités. Si tu ne sais pas, dis-le.' },
-            ...previousMessages.slice(-8).filter(item => item.id !== 'welcome').map(item => ({
-              role: item.role,
-              content: item.text,
-            } as ChatMessage)),
-            { role: 'user', content: text },
-          ]
+          const chat = buildChatContext(previousMessages, text)
           const answer = await generateLocalReply(chat)
           reply = { id: crypto.randomUUID(), role: 'assistant', text: answer }
         } catch (error) {
           reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Le moteur de langage a rencontré une erreur : ' + (error instanceof Error ? error.message : 'erreur inconnue') }
         }
       }
-      setMessages(current => [...current, reply ?? answerFor(text, previousMessages)].slice(-MAX_MESSAGES))
-      setBusy(false)
+      if (requestSequence.current === requestId) {
+        setMessages(current => [...current, reply ?? answerFor(text, previousMessages)].slice(-MAX_MESSAGES))
+        setBusy(false)
+      }
     })()
   }
 
@@ -148,6 +146,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   }
 
   function clearHistory() {
+    requestSequence.current += 1
+    setBusy(false)
     setMessages([welcome])
     try { localStorage.removeItem(MEMORY_KEY) } catch { /* stockage indisponible */ }
   }
