@@ -11,7 +11,7 @@ const palettes=[{name:'Nuit cinématique',a:'#101a36',b:'#5267a8',c:'#f2c078'},{
 const kindLabels:Record<AssetKind,string>={person:'Personnage / personne',place:'Lieu / espace public',fantasy:'Univers imaginaire',object:'Objet / accessoire'}
 function escapeXml(value:string){const entities:Record<string,string>={'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&apos;'};return value.replace(/[<>&"']/g,c=>entities[c]??c)}
 function makeArtwork(kind:AssetKind,name:string,description:string,primary:string,secondary:string,accent:string,shot:Shot,photoData:string,skinTone:SkinTone,characterStyle:CharacterStyle,gender:CharacterGender){
- const safe=escapeXml(name||'Création sans titre'),detail=escapeXml(description||'Création originale')
+ const safe=escapeXml(name||'Création sans titre'),detail=escapeXml((description||'Création originale')+' · '+characterStyle+' · '+gender)
  const close=shot==='closeup',full=shot==='full'
  const skinMap:Record<SkinTone,[string,string,string]>={Porcelaine:['#ffe1d3','#eab9a6','#bd8277'],Claire:['#f6c8a5','#d99a78','#9b6254'],Dorée:['#e9b184','#c98258','#8a503d'],Mate:['#c98a63','#a96749','#70402f'],Brune:['#a96b4d','#814b36','#512d27'],Ébène:['#754735','#4f2d25','#281b1b'],Fantaisie:['#b9a4ed','#826bc4','#44326f']}
  const skin=skinMap[skinTone]
