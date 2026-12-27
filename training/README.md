@@ -112,3 +112,10 @@ A compact, authored U-Net denoiser is available in `kenneth_ai.unet`. It include
 ## Train and sample the diffusion U-Net
 
 Install `pip install -e ".[diffusion]"`, then train with `python -m kenneth_ai.diffusion_training train --data path/to/labelled-dataset --epochs 10 --output artifacts/diffusion-unet`. Generate class-conditioned samples with `python -m kenneth_ai.diffusion_training sample --checkpoint artifacts/diffusion-unet/best.pt --count 4 --output artifacts/generated`. Dataset manifests require `file`, `label`, and `split` columns. See `docs/DIFFUSION_TRAINING.md`. The starter shapes teach only geometric classes; text-to-image and photorealistic people require a caption encoder and a substantial licensed image dataset.
+
+
+## Language model foundations
+
+A small character-level decoder-only Transformer is included for next-token training experiments. It has causal multi-head self-attention, embeddings, residual blocks, AdamW training, validation, checkpoints and temperature/top-k sampling. Install with `pip install -e ".[language]"`. Train using `python -m kenneth_ai.language_training train --text path/to/licensed-french-corpus.txt --epochs 10`. Generate using `python -m kenneth_ai.language_training sample --checkpoint artifacts/language-model/best.pt --prompt "Bonjour"`. See `docs/LANGUAGE_MODEL_FOUNDATIONS.md`.
+
+This is an untrained educational prototype. No large French corpus or pretrained language weights are included; it is not yet a general-purpose assistant. A small corpus and small model cannot produce ChatGPT-level reasoning.
