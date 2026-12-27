@@ -59,7 +59,8 @@ function answerFor(question: string, history: Message[]): Message {
 export default function Assistant({ onOpenModule }: { onOpenModule: (module: Module) => void }) {
   const [messages, setMessages] = useState<Message[]>(loadMessages)
   const [draft, setDraft] = useState('')
-  const [busy, setBusy] = useState(false)\n  const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())\n  const [modelLoading, setModelLoading] = useState(false)\n  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')\n  const [modelProgress, setModelProgress] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())\n  const [modelLoading, setModelLoading] = useState(false)\n  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')\n  const [modelProgress, setModelProgress] = useState(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
   useEffect(() => {
