@@ -46,10 +46,10 @@ def generate(request:GenerateRequest):
     if model is None or tokenizer is None:
         raise HTTPException(status_code=503,detail="No language checkpoint is loaded. Set KENNETH_AI_CHECKPOINT.")
     try:
-        history_text="\\n".join(request.history[-8:])
+        history_text="\n".join(request.history[-8:])
         retrieved=memory.search(request.prompt,limit=3)
-        memory_text="\\n".join(item["title"]+": "+item["content"][:240] for item in retrieved)
-        combined=(history_text+"\\n"+memory_text+"\\n"+request.prompt).strip()
+        memory_text="\n".join(item["title"]+": "+item["content"][:240] for item in retrieved)
+        combined=(history_text+"\n"+memory_text+"\n"+request.prompt).strip()
         max_chars=max(1,model.max_length-2)
         combined=combined[-max_chars:]
         prompt_ids=tokenizer.encode(combined,add_bos=True,add_eos=False)
