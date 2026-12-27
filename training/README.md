@@ -45,3 +45,8 @@ python -m kenneth_ai.vision_predict --model artifacts/vision-cnn --image /path/t
 Run the dataset audit before training: it validates image decoding, manifest paths and dimensions, class/split coverage, provenance fields and exact duplicate images (including duplicates leaking across splits).
 
 The current CNN is a small educational classifier trained on six synthetic geometric-shape classes. Its predictions are not meaningful for arbitrary real-world objects until it is trained on suitable labelled examples. See `docs/ADDING_REAL_IMAGES.md` for preparing a properly licensed local image collection. The manifest builder does not scrape or upload files.
+
+
+## Object detection foundations
+
+The dependency-free `kenneth_ai.detection` module provides bounding-box validation, Intersection over Union (IoU), class-aware Non-Maximum Suppression (NMS), and box transforms for horizontal flips and image resizing. These are building blocks only, not a trained detector. See `docs/OBJECT_DETECTION_FOUNDATIONS.md`.
