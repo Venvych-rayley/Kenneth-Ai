@@ -296,3 +296,14 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .voice-secondary-button{min-height:42px;padding:8px 12px;border:1px solid #354a6b;border-radius:10px;background:#172740;color:#dbe7ff;font-size:11px;font-weight:700}
 .voice-cancel-button{border-color:#754354;color:#ffc8d0;background:#321e2a}
 @media(max-width:600px){.voice-controls{display:grid;grid-template-columns:1fr 1fr}.voice-controls .voice-mic-button{grid-column:1/-1}}
+
+/* Optional in-browser language model loader */
+
+.assistant-model-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 16px;padding:14px 16px;border:1px solid #40547a;border-radius:13px;background:linear-gradient(120deg,#111f35,#171b35);color:#e6edff}
+.assistant-model-copy{display:grid;gap:5px;min-width:0}
+.assistant-model-copy strong{font-size:12px}
+.assistant-model-copy small{color:#9aaccb;font-size:10px;line-height:1.5}
+.assistant-model-panel button{flex:0 0 auto;min-height:38px;font-size:11px}
+.assistant-model-progress{height:5px;overflow:hidden;border-radius:99px;background:#263650}
+.assistant-model-progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#59c8ff,#a78bfa);transition:width .2s}
+@media(max-width:600px){.assistant-model-panel{align-items:stretch;flex-direction:column}.assistant-model-panel button{width:100%}}
