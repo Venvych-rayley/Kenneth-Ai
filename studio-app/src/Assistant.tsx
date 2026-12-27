@@ -4,7 +4,7 @@ import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel,
 import { buildApiHistory, buildChatContext } from './core/conversationManager'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
-type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module } }
+type KnowledgeSource = { title?: string; source_name?: string; license?: string; content?: string }\ntype Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[] }
 
 const MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
@@ -171,7 +171,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
           <div className="assistant-avatar">{message.role === 'assistant' ? 'K' : 'VOUS'}</div>
           <div className="assistant-bubble"><small>{message.role === 'assistant' ? 'KENNETH AI' : 'VOUS'}</small><p>{message.text}</p>
-            {message.action && <button className="button-primary assistant-action" onClick={() => onOpenModule(message.action!.module)}>{message.action.label} →</button>}
+            {message.action && <button className="button-primary assistant-action" onClick={() => onOpenModule(message.action!.module)}>{message.action.label} →</button>}\n            {message.sources && message.sources.length > 0 && <div className="assistant-sources"><small>DOCUMENTS UTILISÉS</small>{message.sources.map((source, index) => <div key={index}>[{index + 1}] {source.title || source.source_name || 'Document'}{source.license ? ' · ' + source.license : ''}</div>)}</div>}
           </div>
         </article>)}
         {busy && <div className="assistant-typing"><span /><span /><span /> KENNETH AI prépare une réponse…</div>}
