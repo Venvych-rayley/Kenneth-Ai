@@ -78,7 +78,13 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           const response = await fetch(LANGUAGE_API + '/generate', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: text, max_new_tokens: 160, temperature: 0.8, top_k: 30 }),
+            body: JSON.stringify({
+              prompt: text,
+              history: previousMessages.slice(-8).map(item => (item.role === 'user' ? 'Utilisateur : ' : 'Assistant : ') + item.text),
+              max_new_tokens: 160,
+              temperature: 0.8,
+              top_k: 30,
+            }),
           })
           if (!response.ok) throw new Error('Language API returned ' + response.status)
           const data = await response.json() as { response?: string }
