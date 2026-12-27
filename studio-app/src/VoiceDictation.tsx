@@ -86,6 +86,8 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
   const contextRef = useRef<AudioContext | null>(null)
   const frameRef = useRef<number>(0)
   const startRef = useRef(0)
+  const pausedAtRef = useRef<number | null>(null)
+  const pausedTotalRef = useRef(0)
   const speechStartRef = useRef<number | null>(null)
   const lastVoiceRef = useRef(0)
   const segmentsRef = useRef<Segment[]>([])
@@ -182,6 +184,8 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       speechStartRef.current = null
       lastVoiceRef.current = 0
       startRef.current = Date.now()
+      pausedAtRef.current = null
+      pausedTotalRef.current = 0
       setSegments(0)
       setElapsed(0)
       setParts([])
@@ -189,9 +193,10 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
         const finalSegments = [...segmentsRef.current]
+        const activeElapsed = Math.max(0, (Date.now() - startRef.current - pausedTotalRef.current - (pausedAtRef.current === null ? 0 : Date.now() - pausedAtRef.current)) / 1000)
         if (cancelRef.current) { chunksRef.current = []; setStatus('Dictée annulée.'); return }
         if (speechStartRef.current !== null) {
-          finalSegments.push({ start: Math.max(0, speechStartRef.current - SEGMENT_PADDING_SECONDS), end: Math.max(speechStartRef.current + MIN_SEGMENT_SECONDS, (Date.now() - startRef.current) / 1000) + SEGMENT_PADDING_SECONDS })
+          finalSegments.push({ start: Math.max(0, speechStartRef.current - SEGMENT_PADDING_SECONDS), end: Math.max(speechStartRef.current + MIN_SEGMENT_SECONDS, activeElapsed) + SEGMENT_PADDING_SECONDS })
           speechStartRef.current = null
         }
         release()
@@ -207,7 +212,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
         for (let i = 0; i < samples.length; i += 1) { const value = (samples[i] - 128) / 128; sum += value * value }
         const rms = Math.sqrt(sum / samples.length)
         setLevel(Math.min(100, Math.round(rms * 300)))
-        const now = (Date.now() - startRef.current) / 1000
+        const now = (Date.now() - startRef.current - pausedTotalRef.current - (pausedAtRef.current === null ? 0 : Date.now() - pausedAtRef.current)) / 1000
         if (recorder.state === 'paused') { frameRef.current = requestAnimationFrame(detect); return }
         if (rms > VAD_THRESHOLD) {
           if (speechStartRef.current === null) speechStartRef.current = now
@@ -237,10 +242,19 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
     if (!recorder || recorder.state === 'inactive') return
     if (recorder.state === 'recording') {
       recorder.pause()
+      pausedAtRef.current = Date.now()
+      const pauseAt = (Date.now() - startRef.current - pausedTotalRef.current) / 1000
+      if (speechStartRef.current !== null) {
+        const segment = { start: Math.max(0, speechStartRef.current - SEGMENT_PADDING_SECONDS), end: pauseAt + SEGMENT_PADDING_SECONDS }
+        if (segment.end - segment.start >= MIN_SEGMENT_SECONDS) { segmentsRef.current.push(segment); setSegments(segmentsRef.current.length) }
+        speechStartRef.current = null
+      }
       setPaused(true)
       setStatus('Dictée en pause. Tu peux reprendre ou terminer.')
     } else if (recorder.state === 'paused') {
       recorder.resume()
+      if (pausedAtRef.current !== null) pausedTotalRef.current += Date.now() - pausedAtRef.current
+      pausedAtRef.current = null
       setPaused(false)
       setStatus('Écoute reprise.')
       
