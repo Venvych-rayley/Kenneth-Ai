@@ -11,8 +11,27 @@ const MEMORY_KEY = 'kenneth-ai-conversations-v1'
 const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
 const MAX_CONVERSATIONS = 30
+const LONG_MEMORY_KEY = 'kenneth-ai-long-memory-v1'
 type Conversation = { id: string; title: string; updatedAt: number; messages: Message[] }
 type ConversationState = { conversations: Conversation[]; activeId: string }
+type LongMemory = { id: string; title: string; content: string; tags: string; createdAt: number }
+
+function loadLongMemory(): LongMemory[] {
+  try {
+    const value = JSON.parse(localStorage.getItem(LONG_MEMORY_KEY) || '[]') as LongMemory[]
+    return Array.isArray(value) ? value.filter(item => item && typeof item.title === 'string' && typeof item.content === 'string').slice(0, 100) : []
+  } catch { return [] }
+}
+
+function findLocalMemories(items: LongMemory[], query: string): LongMemory[] {
+  const words = query.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').match(/[\\p{L}\\p{N}]+/gu) ?? []
+  if (!words.length) return []
+  return items.map(item => {
+    const haystack = (item.title + ' ' + item.content + ' ' + item.tags).toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const score = words.filter(word => haystack.includes(word)).length
+    return { item, score }
+  }).filter(result => result.score > 0).sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt).slice(0, 8).map(result => result.item)
+}
 
 function createConversation(title = 'Nouvelle conversation'): Conversation {
   return { id: crypto.randomUUID(), title, updatedAt: Date.now(), messages: [welcome] }
@@ -82,6 +101,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const activeConversation = conversationState.conversations.find(item => item.id === activeConversationId) ?? conversationState.conversations[0]
   const [messages, setMessages] = useState<Message[]>(() => activeConversation?.messages ?? [welcome])
   const [draft, setDraft] = useState('')
+  const [longMemories, setLongMemories] = useState<LongMemory[]>(loadLongMemory)
+  const [memoryTitle, setMemoryTitle] = useState('')
+  const [memoryQuery, setMemoryQuery] = useState('')
+  const [memoryResults, setMemoryResults] = useState<LongMemory[]>([])
   const [busy, setBusy] = useState(false)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
@@ -102,6 +125,42 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   useEffect(() => {
     try { localStorage.setItem(MEMORY_KEY, JSON.stringify(conversationState)) } catch { /* stockage indisponible ou plein */ }
   }, [conversationState])
+
+  useEffect(() => {
+    try { localStorage.setItem(LONG_MEMORY_KEY, JSON.stringify(longMemories.slice(0, 100))) } catch { /* stockage local indisponible */ }
+  }, [longMemories])
+
+  async function saveConversationMemory() {
+    const content = messages.filter(item => item.id !== 'welcome').map(item => (item.role === 'user' ? 'Utilisateur : ' : 'KENNETH AI : ') + item.text).join('\\n\\n').trim()
+    if (!content) return
+    const title = memoryTitle.trim() || activeConversation?.title || 'Conversation importante'
+    const entry: LongMemory = { id: crypto.randomUUID(), title, content: content.slice(0, 12000), tags: 'conversation', createdAt: Date.now() }
+    setLongMemories(current => [entry, ...current].slice(0, 100))
+    setMemoryTitle('')
+    if (LANGUAGE_API) {
+      try {
+        await fetch(LANGUAGE_API + '/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: entry.title, content: entry.content, tags: entry.tags }) })
+      } catch { /* la copie locale reste disponible */ }
+    }
+    setMemoryQuery(title)
+    setMemoryResults([entry])
+  }
+
+  async function searchLongMemory() {
+    const query = memoryQuery.trim()
+    if (!query) { setMemoryResults([]); return }
+    let results = findLocalMemories(longMemories, query)
+    if (LANGUAGE_API) {
+      try {
+        const response = await fetch(LANGUAGE_API + '/memory/search?q=' + encodeURIComponent(query) + '&limit=8')
+        if (response.ok) {
+          const data = await response.json() as { results?: Array<{ id: number; title: string; content: string; tags: string; created_at?: string }> }
+          if (Array.isArray(data.results)) results = data.results.map(item => ({ id: String(item.id), title: item.title, content: item.content, tags: item.tags, createdAt: item.created_at ? Date.parse(item.created_at) || Date.now() : Date.now() }))
+        }
+      } catch { /* utiliser les résultats locaux */ }
+    }
+    setMemoryResults(results)
+  }
 
   function startConversation() {
     requestSequence.current += 1
@@ -247,6 +306,14 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         </div>)}
       </div>
     </div>
+    <section className="assistant-memory-panel">
+      <div><strong>MÉMOIRE À LONG TERME</strong><small>Enregistre une conversation importante pour la retrouver plus tard. La mémoire locale reste sur cet appareil.</small></div>
+      <input value={memoryTitle} onChange={event => setMemoryTitle(event.target.value)} placeholder="Titre de cette mémoire (facultatif)" aria-label="Titre de la mémoire" />
+      <button type="button" className="button-primary" onClick={() => void saveConversationMemory()} disabled={!messages.some(item => item.role === 'user')}>Mémoriser cette conversation</button>
+      <div className="assistant-memory-search"><input value={memoryQuery} onChange={event => setMemoryQuery(event.target.value)} placeholder="Rechercher dans les souvenirs…" aria-label="Rechercher dans la mémoire" /><button type="button" onClick={() => void searchLongMemory()}>Rechercher</button></div>
+      <small>{longMemories.length} souvenir(s) local(aux) enregistré(s)</small>
+      {memoryResults.length > 0 && <div className="assistant-memory-results">{memoryResults.map(item => <article key={item.id}><b>{item.title}</b><p>{item.content.slice(0, 420)}{item.content.length > 420 ? '…' : ''}</p></article>)}</div>}
+    </section>
     <div className="assistant-model-panel">
       <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{ANDROID_SAFE_MODE ? 'Le chargement du modèle Qwen de 0,5 milliard de paramètres est bloqué sur Android : sa mémoire de travail peut faire fermer Chrome. Pour activer le vrai moteur conversationnel sur ce téléphone, il faudra connecter une API Python hébergée sur un serveur compatible. Les outils et réponses de démonstration restent disponibles.' : modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
