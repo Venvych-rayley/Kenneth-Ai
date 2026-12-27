@@ -6,16 +6,20 @@ on:
     paths:
       - "training/kenneth_ai/diffusion*.py"
       - "training/kenneth_ai/unet.py"
+      - "training/kenneth_ai/corpus_*.py"
       - "training/tests/test_diffusion*.py"
       - "training/tests/test_unet.py"
+      - "training/tests/test_corpus*.py"
       - "training/pyproject.toml"
       - ".github/workflows/diffusion-ci.yml"
   pull_request:
     paths:
       - "training/kenneth_ai/diffusion*.py"
       - "training/kenneth_ai/unet.py"
+      - "training/kenneth_ai/corpus_*.py"
       - "training/tests/test_diffusion*.py"
       - "training/tests/test_unet.py"
+      - "training/tests/test_corpus*.py"
       - "training/pyproject.toml"
       - ".github/workflows/diffusion-ci.yml"
 
@@ -33,8 +37,12 @@ jobs:
         run: pip install -e ".[diffusion]"
       - name: Test U-Net and diffusion training pipeline
         working-directory: training
-        run: python -m unittest discover -s tests -p 'test_unet.py' -v
+        run: |
+          python -m unittest discover -s tests -p 'test_unet.py' -v
           python -m unittest discover -s tests -p 'test_diffusion*.py' -v
+      - name: Test local corpus preparation
+        working-directory: training
+        run: python -m unittest discover -s tests -p 'test_corpus*.py' -v
       - name: Train a tiny model and generate a sample
         working-directory: training
         run: |
