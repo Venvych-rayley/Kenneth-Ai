@@ -119,3 +119,8 @@ Install `pip install -e ".[diffusion]"`, then train with `python -m kenneth_ai.d
 A small character-level decoder-only Transformer is included for next-token training experiments. It has causal multi-head self-attention, embeddings, residual blocks, AdamW training, validation, checkpoints and temperature/top-k sampling. Install with `pip install -e ".[language]"`. Train using `python -m kenneth_ai.language_training train --text path/to/licensed-french-corpus.txt --epochs 10`. Generate using `python -m kenneth_ai.language_training sample --checkpoint artifacts/language-model/best.pt --prompt "Bonjour"`. See `docs/LANGUAGE_MODEL_FOUNDATIONS.md`.
 
 This is an untrained educational prototype. No large French corpus or pretrained language weights are included; it is not yet a general-purpose assistant. A small corpus and small model cannot produce ChatGPT-level reasoning.
+
+
+## Optional language model HTTP API
+
+A FastAPI service can load a trained language checkpoint and expose `/health` and `/generate`. Install `pip install -e ".[language-api]"`, set `KENNETH_AI_CHECKPOINT` and start `uvicorn kenneth_ai.api:app --host 127.0.0.1 --port 8000`. Set `VITE_KENNETH_AI_API_URL` in the web app build environment to connect the Assistant page. The GitHub Pages frontend cannot host this Python service itself. See `docs/LANGUAGE_API.md`; do not expose an unauthenticated public service without HTTPS, quotas and rate limiting.
