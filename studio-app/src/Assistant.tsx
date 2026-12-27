@@ -115,6 +115,8 @@ function loadConversationState(): ConversationState {
   }
 }
 const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
+const NEURAL_ROUTER_URL = import.meta.env.VITE_KENNETH_AI_ROUTER_URL?.replace(/\/$/, '') ?? ''
+const NEURAL_ROUTER_TOKEN = import.meta.env.VITE_KENNETH_AI_ROUTER_TOKEN ?? ''
 // Large in-browser models can terminate Chrome tabs on memory-constrained Android devices.
 const ANDROID_SAFE_MODE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !LANGUAGE_API
 const welcome: Message = {
@@ -311,7 +313,30 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setBusy(true)
     void (async () => {
       let reply: Message | null = null
-      if (LANGUAGE_API) {
+      if (NEURAL_ROUTER_URL) {
+        try {
+          const routerMessages = [
+            ...(activeConversation?.summary ? [{ role: 'system', content: 'Résumé extractif des anciens échanges, à vérifier avec les messages récents :\\n' + activeConversation.summary }] : []),
+            ...buildApiHistory(previousMessages).map(item => ({ role: item.role as 'user' | 'assistant', content: item.content })),
+            { role: 'user' as const, content: text },
+          ]
+          const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+          if (NEURAL_ROUTER_TOKEN) headers.Authorization = 'Bearer ' + NEURAL_ROUTER_TOKEN
+          const response = await fetch(NEURAL_ROUTER_URL + '/v1/chat/completions', {
+            method: 'POST', headers,
+            body: JSON.stringify({ messages: routerMessages, max_tokens: 700, temperature: 0.7 }),
+          })
+          if (!response.ok) throw new Error('Neural Router HTTP ' + response.status)
+          const data = await response.json() as { choices?: Array<{ message?: { content?: string } }>; provider?: string }
+          const content = data.choices?.[0]?.message?.content
+          if (typeof content === 'string' && content.trim()) {
+            reply = { id: crypto.randomUUID(), role: 'assistant', text: content.trim() }
+          }
+        } catch {
+          reply = null
+        }
+      }
+      if (!reply && LANGUAGE_API) {
         try {
           const response = await fetch(LANGUAGE_API + '/generate', {
             method: 'POST',
@@ -392,7 +417,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       <h1>Assistant IA</h1>
       <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
     </div>
-    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>{conversationState.conversations.length} conversation(s) · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer cette conversation</button></div>
+    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{NEURAL_ROUTER_URL ? 'Routeur IA multi-fournisseurs configuré' : LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>{conversationState.conversations.length} conversation(s) · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer cette conversation</button></div>
     <div className="assistant-conversation-bar">
       <button className="button-primary" type="button" onClick={startConversation}>+ Nouvelle conversation</button>
       <div className="assistant-conversation-list" aria-label="Conversations enregistrées">
@@ -435,7 +460,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
       <div className="assistant-voice-row"><VoiceDictation onTranscript={text => setDraft(current => current ? current.trimEnd() + ' ' + text : text)} /></div>
-      <p className="assistant-disclaimer">Transparence : {LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par Qwen2.5-0.5B-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
+      <p className="assistant-disclaimer">Transparence : {NEURAL_ROUTER_URL ? 'le routeur multi-fournisseurs essaie Cloudflare AI, puis Gemini et Groq selon leur disponibilité ; si tous échouent, le studio essaie le serveur Python ou le modèle local.' : LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par Qwen2.5-0.5B-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
 }
