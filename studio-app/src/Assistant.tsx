@@ -24,10 +24,10 @@ function loadLongMemory(): LongMemory[] {
 }
 
 function findLocalMemories(items: LongMemory[], query: string): LongMemory[] {
-  const words = query.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').match(/[\\p{L}\\p{N}]+/gu) ?? []
+  const words = query.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) ?? []
   if (!words.length) return []
   return items.map(item => {
-    const haystack = (item.title + ' ' + item.content + ' ' + item.tags).toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+    const haystack = (item.title + ' ' + item.content + ' ' + item.tags).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     const score = words.filter(word => haystack.includes(word)).length
     return { item, score }
   }).filter(result => result.score > 0).sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt).slice(0, 8).map(result => result.item)
@@ -131,7 +131,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   }, [longMemories])
 
   async function saveConversationMemory() {
-    const content = messages.filter(item => item.id !== 'welcome').map(item => (item.role === 'user' ? 'Utilisateur : ' : 'KENNETH AI : ') + item.text).join('\\n\\n').trim()
+    const content = messages.filter(item => item.id !== 'welcome').map(item => (item.role === 'user' ? 'Utilisateur : ' : 'KENNETH AI : ') + item.text).join('\n\n').trim()
     if (!content) return
     const title = memoryTitle.trim() || activeConversation?.title || 'Conversation importante'
     const entry: LongMemory = { id: crypto.randomUUID(), title, content: content.slice(0, 12000), tags: 'conversation', createdAt: Date.now() }
