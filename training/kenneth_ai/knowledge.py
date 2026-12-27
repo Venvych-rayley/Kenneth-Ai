@@ -7,6 +7,27 @@ from pathlib import Path
 
 _WORD = re.compile(r"[\wÀ-ÿ]+", re.UNICODE)
 
+# Small transparent French vocabulary expansion; this is lexical retrieval,
+# not a semantic embedding model.
+_SYNONYMS = {
+    "ia": ("intelligence", "artificielle"),
+    "intelligence": ("ia",),
+    "artificielle": ("ia",),
+    "modele": ("moteur", "reseau", "systeme"),
+    "moteur": ("modele", "systeme"),
+    "entrainement": ("apprentissage", "formation"),
+    "apprentissage": ("entrainement", "formation"),
+    "image": ("photo", "visuel", "illustration"),
+    "photo": ("image", "visuel"),
+    "voix": ("audio", "parole", "son"),
+    "audio": ("voix", "parole", "son"),
+    "parole": ("voix", "audio"),
+    "texte": ("document", "contenu"),
+    "document": ("texte", "fichier"),
+    "recherche": ("retrouver", "chercher"),
+    "chercher": ("recherche", "retrouver"),
+}
+
 
 def split_chunks(text: str, size: int = 900, overlap: int = 120) -> list[str]:
     text = re.sub(r"\s+", " ", text).strip()
@@ -29,7 +50,16 @@ def split_chunks(text: str, size: int = 900, overlap: int = 120) -> list[str]:
 
 
 def _fts_query(query: str) -> str:
-    terms = ['"' + word.replace('"', '""') + '"' for word in _WORD.findall(query)[:12] if len(word) > 1]
+    original = [word.casefold() for word in _WORD.findall(query) if len(word) > 1][:12]
+    expanded: list[str] = []
+    seen: set[str] = set()
+    for word in original:
+        for candidate in (word, *_SYNONYMS.get(word, ())):
+            if candidate not in seen:
+                expanded.append(candidate)
+                seen.add(candidate)
+    # Keep the expression bounded even when several query terms have aliases.
+    terms = ['"' + word.replace('"', '""') + '"' for word in expanded[:24]]
     return " OR ".join(terms)
 
 
