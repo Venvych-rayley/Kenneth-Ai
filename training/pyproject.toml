@@ -13,6 +13,7 @@ dependencies = []
 vision = ["numpy>=1.26", "Pillow>=10"]
 diffusion = ["numpy>=1.26", "Pillow>=10", "torch>=2.2"]
 language = ["torch>=2.2"]
+language-api = ["torch>=2.2", "fastapi>=0.110", "uvicorn[standard]>=0.27"]
 
 [project.scripts]
 kenneth-ai-train-demo = "kenneth_ai.cli:main"
