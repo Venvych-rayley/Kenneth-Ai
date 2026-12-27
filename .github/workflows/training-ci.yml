@@ -38,6 +38,7 @@ jobs:
       - name: Audit the generated image dataset
         working-directory: training
         run: python -m kenneth_ai.vision_audit --data artifacts/vision-shapes
+      - name: Train the starter convolutional neural network
         working-directory: training
         run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 80 --learning-rate 0.01 --output artifacts/vision-cnn
       - name: Upload vision dataset and model metrics
