@@ -18,4 +18,19 @@ class LocalMemoryTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as folder:
    memory=LocalMemory(Path(folder)/"memory.sqlite3"); memory.add("Note","contenu utile")
    self.assertEqual(memory.search("!!!"),[])
+
+ def test_french_synonyms_find_related_memory(self):
+  with tempfile.TemporaryDirectory() as folder:
+   memory=LocalMemory(Path(folder)/"memory.sqlite3")
+   memory.add("Projet KENNETH AI","Je développe une plateforme logicielle pour créer des conversations et retenir les informations.")
+   result=memory.search("application pour construire une discussion et garder des souvenirs")
+   self.assertTrue(result)
+   self.assertEqual(result[0]["title"],"Projet KENNETH AI")
+
+ def test_accent_insensitive_retrieval(self):
+  with tempfile.TemporaryDirectory() as folder:
+   memory=LocalMemory(Path(folder)/"memory.sqlite3")
+   memory.add("Préférences","L'utilisateur préfère les réponses détaillées.")
+   self.assertTrue(memory.search("preferences utilisateur"))
+
 if __name__=="__main__": unittest.main()
