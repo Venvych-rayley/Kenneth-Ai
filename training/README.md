@@ -50,3 +50,21 @@ The current CNN is a small educational classifier trained on six synthetic geome
 ## Object detection foundations
 
 The dependency-free `kenneth_ai.detection` module provides bounding-box validation, Intersection over Union (IoU), class-aware Non-Maximum Suppression (NMS), and box transforms for horizontal flips and image resizing. These are building blocks only, not a trained detector. See `docs/OBJECT_DETECTION_FOUNDATIONS.md`.
+
+
+## Object-detection data
+
+The object-detection annotation loader accepts one JSON object per image in a
+JSONL file. Each object contains an image path relative to the dataset root and
+a list of labelled pixel-coordinate boxes. It checks image paths, box
+boundaries and duplicate image rows; it can resize images and boxes together
+and optionally return normalized RGB pixels.
+
+See docs/OBJECT_DETECTION_DATA.md for the format and examples.
+
+    cd training
+    pip install -e ".[vision]"
+    python -m kenneth_ai.detection_dataset --data path/to/dataset --annotations annotations.jsonl
+
+This is annotation ingestion, not a trained object detector. Use only images
+you have permission to use, and record accurate licence and provenance.
