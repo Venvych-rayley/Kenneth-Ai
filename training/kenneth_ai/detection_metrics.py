@@ -28,7 +28,7 @@ def evaluate_detections(predictions, ground_truths, classes, iou_threshold=0.5):
         raise ValueError("iou_threshold must be in (0, 1].")
     if len(predictions) != len(ground_truths):
         raise ValueError("Predictions and ground truths must have equal image counts.")
-    class_names = sorted(set(classes))
+    class_names = sorted(set(classes) | {box.label for image_boxes in ground_truths for box in image_boxes})
     results = {}
     total_tp = total_fp = total_fn = 0
     ap_values = []
