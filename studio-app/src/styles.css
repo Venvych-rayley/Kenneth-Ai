@@ -265,3 +265,18 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .assistant-clear{margin-left:auto;padding:7px 10px;border:1px solid #704b60;border-radius:8px;background:#281b2a;color:#f0c8d4;font-size:10px}
 .assistant-clear:hover{border-color:#d28eae;background:#392235}
 @media(max-width:600px){.assistant-clear{margin-left:0}}
+
+/* Voice dictation inside the assistant chat */
+.assistant-voice-row{padding:0 18px 14px;border-top:1px solid #263650;background:#0b1423}
+.voice-dictation{display:flex;align-items:center;gap:12px;padding-top:12px}
+.voice-mic-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:9px 14px;border:1px solid #5267a8;border-radius:11px;background:linear-gradient(120deg,#253d79,#44336f);color:#f4f6ff;font-size:12px;font-weight:800;white-space:nowrap}
+.voice-mic-button>span{font-size:16px}
+.voice-mic-button.recording{border-color:#c66b7b;background:#572a3b}
+.voice-dictation-info{display:grid;gap:5px;min-width:0;flex:1}
+.voice-dictation-status{display:flex;align-items:center;gap:7px;color:#aebbd3;font-size:10px;line-height:1.4}
+.voice-dictation-metrics{display:flex;gap:12px;flex-wrap:wrap;color:#8194b3;font-size:9px}
+.voice-level{height:4px;overflow:hidden;border-radius:99px;background:#202e46}
+.voice-level span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#4d83e8,#55d6be);transition:width .12s}
+.voice-spinner{width:9px;height:9px;border:2px solid #5267a8;border-top-color:#fff;border-radius:50%;animation:voice-spin .8s linear infinite}
+@keyframes voice-spin{to{transform:rotate(360deg)}}
+@media(max-width:600px){.voice-dictation{align-items:stretch;flex-direction:column}.voice-mic-button{width:100%}.voice-dictation-metrics{justify-content:space-between}}
