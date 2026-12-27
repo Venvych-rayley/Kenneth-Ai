@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import VoiceDictation from './VoiceDictation'
+import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ChatMessage, type ModelProgress } from './core/localLanguageEngine'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module } }
@@ -9,7 +10,7 @@ const MAX_MESSAGES = 100
 const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
-  text: 'Bienvenue. Je suis l’assistant de KENNETH AI STUDIO. Je peux t’orienter dans les modules et expliquer les fonctions disponibles. Mon intelligence conversationnelle complète est encore en cours de développement.',
+  text: 'Bienvenue. Je suis KENNETH AI. Charge le modèle conversationnel pour activer les réponses générées par un modèle de langage. Tu peux aussi utiliser les réponses de démonstration pour naviguer dans le studio.',
 }
 
 function loadMessages(): Message[] {
@@ -52,18 +53,38 @@ function answerFor(question: string, history: Message[]): Message {
   if (/audio|voix|parle|parler|transcri|micro|son/.test(q)) return make('KENNETH AI Core regroupe les fonctions audio, voix et transcription. Certaines fonctions utilisent les capacités du navigateur ou téléchargent un petit modèle de reconnaissance vocale.', 'Ouvrir KENNETH AI Core', 'core')
   if (/vidéo|video|film|scène|scenario|scénario|histoire/.test(q)) return make('Pour structurer un film, commence dans Projets & scénario. Le moteur vidéo actuel sait produire des séquences procédurales exportables ; la génération vidéo réaliste et la cohérence avancée des personnages restent à développer.', 'Ouvrir Projets & scénario', 'story')
   if (/aide|fonction|capabilit|faire|module|studio/.test(q)) return make('Le studio contient plusieurs espaces : Projets & scénario, Character Studio, Image Studio, Dataset & apprentissage et KENNETH AI Core. Je peux t’orienter vers chacun. Mon moteur conversationnel actuel est une première version locale à règles : il ne possède pas encore un grand modèle de langage entraîné.', 'Voir le tableau de bord', 'overview')
-  return make('J’ai bien reçu ta demande. Mon assistant conversationnel est actuellement une première version locale : il reconnaît quelques intentions et oriente vers les outils du studio, mais il ne dispose pas encore d’un modèle de langage général capable de répondre librement à toutes les questions. Cette prochaine étape nécessitera un modèle de langage et une mémoire de conversation.')
+  return make('Pour répondre librement aux questions générales, charge d’abord le modèle conversationnel avec le bouton au-dessus du chat. Sans ce modèle, je peux seulement fournir des réponses de démonstration et orienter vers les modules du studio.')
 }
 
 export default function Assistant({ onOpenModule }: { onOpenModule: (module: Module) => void }) {
   const [messages, setMessages] = useState<Message[]>(loadMessages)
   const [draft, setDraft] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(false)\n  const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())\n  const [modelLoading, setModelLoading] = useState(false)\n  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')\n  const [modelProgress, setModelProgress] = useState(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
   useEffect(() => {
     try { localStorage.setItem(MEMORY_KEY, JSON.stringify(messages.slice(-MAX_MESSAGES))) } catch { /* stockage indisponible ou plein */ }
   }, [messages])
+
+  async function activateModel() {
+    if (modelReady || modelLoading) return
+    setModelLoading(true)
+    setModelStatus('Initialisation du modèle…')
+    setModelProgress(0)
+    try {
+      await loadLocalLanguageModel((progress: ModelProgress) => {
+        if (progress.status) setModelStatus(progress.status)
+        if (typeof progress.progress === 'number') setModelProgress(Math.max(0, Math.min(100, progress.progress)))
+      })
+      setModelReady(true)
+      setModelProgress(100)
+      setModelStatus('Modèle chargé dans ce navigateur')
+    } catch (error) {
+      setModelStatus('Chargement impossible : ' + (error instanceof Error ? error.message : 'erreur inconnue'))
+    } finally {
+      setModelLoading(false)
+    }
+  }
 
   function send(value = draft) {
     const text = value.trim()
@@ -82,9 +103,9 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             body: JSON.stringify({
               prompt: text,
               history: previousMessages.slice(-8).map(item => (item.role === 'user' ? 'Utilisateur : ' : 'Assistant : ') + item.text),
-              max_new_tokens: 160,
-              temperature: 0.8,
-              top_k: 30,
+              max_new_tokens: 220,
+              temperature: 0.7,
+              top_k: 40,
             }),
           })
           if (!response.ok) throw new Error('Language API returned ' + response.status)
@@ -94,6 +115,22 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           }
         } catch {
           reply = null
+        }
+      }
+      if (!reply && modelReady) {
+        try {
+          const chat: ChatMessage[] = [
+            { role: 'system', content: 'Tu es KENNETH AI, un assistant utile, honnête et polyvalent. Réponds dans la langue de l’utilisateur, principalement en français si la question est en français. Donne des réponses claires, structurées et proportionnées. N’invente pas de faits, de sources ou de capacités. Si tu ne sais pas, dis-le.' },
+            ...previousMessages.slice(-8).filter(item => item.id !== 'welcome').map(item => ({
+              role: item.role,
+              content: item.text,
+            } as ChatMessage)),
+            { role: 'user', content: text },
+          ]
+          const answer = await generateLocalReply(chat)
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: answer }
+        } catch (error) {
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Le moteur de langage a rencontré une erreur : ' + (error instanceof Error ? error.message : 'erreur inconnue') }
         }
       }
       setMessages(current => [...current, reply ?? answerFor(text, previousMessages)].slice(-MAX_MESSAGES))
@@ -117,7 +154,13 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       <h1>Assistant IA</h1>
       <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
     </div>
-    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : 'Assistant local initialisé'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
+    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
+    <div className="assistant-model-panel">
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · exécution dans le navigateur' : 'Premier chargement : environ 483 Mo à télécharger. Aucun jeton API payant requis.'}</small>
+        {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
+      </div>
+      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Chargement…' : 'Charger le modèle IA'}</button>
+    </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
         {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
@@ -134,7 +177,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
       <div className="assistant-voice-row"><VoiceDictation onTranscript={text => setDraft(current => current ? current.trimEnd() + ' ' + text : text)} /></div>
-      <p className="assistant-disclaimer">Transparence : {LANGUAGE_API ? 'le studio tente d’utiliser le modèle configuré sur un serveur Python ; si celui-ci est indisponible, les réponses locales prennent le relais.' : 'cette version utilise les réponses locales à règles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
+      <p className="assistant-disclaimer">Transparence : {LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par Qwen2.5-0.5B-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
 }
