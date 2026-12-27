@@ -116,7 +116,7 @@ Install `pip install -e ".[diffusion]"`, then train with `python -m kenneth_ai.d
 
 ## Language model foundations
 
-A small character-level decoder-only Transformer is included for next-token training experiments. It has causal multi-head self-attention, embeddings, residual blocks, AdamW training, validation, checkpoints and temperature/top-k sampling. Install with `pip install -e ".[language]"`. Train using `python -m kenneth_ai.language_training train --text path/to/licensed-french-corpus.txt --epochs 10`. Generate using `python -m kenneth_ai.language_training sample --checkpoint artifacts/language-model/best.pt --prompt "Bonjour"`. See `docs/LANGUAGE_MODEL_FOUNDATIONS.md`.
+A small character-level decoder-only Transformer is included for next-token training experiments. It has causal multi-head self-attention, embeddings, residual blocks, AdamW training, validation, checkpoints and temperature/top-k sampling. Install with `pip install -e ".[language]"`. Train using `python -m kenneth_ai.language_training train --text artifacts/curated-corpus/train.txt --validation-text artifacts/curated-corpus/validation.txt --epochs 10`. Generate using `python -m kenneth_ai.language_training sample --checkpoint artifacts/language-model/best.pt --prompt "Bonjour"`. See `docs/LANGUAGE_MODEL_FOUNDATIONS.md`.
 
 This is an untrained educational prototype. No large French corpus or pretrained language weights are included; it is not yet a general-purpose assistant. A small corpus and small model cannot produce ChatGPT-level reasoning.
 
