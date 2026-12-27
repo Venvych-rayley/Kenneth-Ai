@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import VoiceDictation from './VoiceDictation'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module } }
@@ -132,6 +133,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} placeholder="Écris ton message à KENNETH AI…" rows={2} aria-label="Message à KENNETH AI" />
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
+      <div className="assistant-voice-row"><VoiceDictation onTranscript={text => setDraft(current => current ? current.trimEnd() + ' ' + text : text)} /></div>
       <p className="assistant-disclaimer">Transparence : {LANGUAGE_API ? 'le studio tente d’utiliser le modèle configuré sur un serveur Python ; si celui-ci est indisponible, les réponses locales prennent le relais.' : 'cette version utilise les réponses locales à règles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
