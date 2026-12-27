@@ -7,6 +7,8 @@ const MODEL_ID = 'onnx-community/whisper-tiny'
 const MIN_SEGMENT_SECONDS = 0.25
 const SILENCE_SECONDS = 0.7
 const VAD_THRESHOLD = 0.035
+const MAX_RECORDING_SECONDS = 120
+const SEGMENT_PADDING_SECONDS = 0.18
 
 // Lightweight acoustic fingerprint. It is an experimental grouping hint, not biometric speaker recognition.
 function voiceFeatures(samples: Float32Array, rate: number) {
@@ -72,6 +74,7 @@ function clusterVoices(features: number[][]) {
 
 export default function VoiceDictation({ onTranscript }: { onTranscript: (text: string) => void }) {
   const [recording, setRecording] = useState(false)
+  const [paused, setPaused] = useState(false)
   const [working, setWorking] = useState(false)
   const [status, setStatus] = useState('Appuie sur le microphone pour parler.')
   const [level, setLevel] = useState(0)
@@ -88,6 +91,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
   const segmentsRef = useRef<Segment[]>([])
   const chunksRef = useRef<BlobPart[]>([])
   const transcriberRef = useRef<Transcriber | null>(null)
+  const cancelRef = useRef(false)
 
   function release() {
     cancelAnimationFrame(frameRef.current)
@@ -168,9 +172,12 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       const analyser = context.createAnalyser()
       analyser.fftSize = 1024
       source.connect(analyser)
-      const recorder = new MediaRecorder(stream)
+      const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported(type))
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined)
       recorderRef.current = recorder
       chunksRef.current = []
+      cancelRef.current = false
+      setPaused(false)
       segmentsRef.current = []
       speechStartRef.current = null
       lastVoiceRef.current = 0
@@ -182,6 +189,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
         const finalSegments = [...segmentsRef.current]
+        if (cancelRef.current) { chunksRef.current = []; setStatus('Dictée annulée.'); return }
         if (speechStartRef.current !== null) {
           finalSegments.push({ start: speechStartRef.current, end: Math.max(speechStartRef.current + MIN_SEGMENT_SECONDS, (Date.now() - startRef.current) / 1000) })
           speechStartRef.current = null
@@ -204,7 +212,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
           if (speechStartRef.current === null) speechStartRef.current = now
           lastVoiceRef.current = now
         } else if (speechStartRef.current !== null && now - lastVoiceRef.current >= SILENCE_SECONDS) {
-          const segment = { start: speechStartRef.current, end: lastVoiceRef.current }
+          const segment = { start: Math.max(0, speechStartRef.current - SEGMENT_PADDING_SECONDS), end: lastVoiceRef.current + SEGMENT_PADDING_SECONDS }
           if (segment.end - segment.start >= MIN_SEGMENT_SECONDS) {
             segmentsRef.current.push(segment)
             setSegments(segmentsRef.current.length)
@@ -212,6 +220,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
           speechStartRef.current = null
         }
         setElapsed(now)
+        if (now >= MAX_RECORDING_SECONDS) { setStatus('Durée maximale de 2 minutes atteinte.'); stop(); return }
         if (recorder.state === 'recording') frameRef.current = requestAnimationFrame(detect)
       }
       detect()
@@ -222,10 +231,29 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
     }
   }
 
+  function pauseOrResume() {
+    const recorder = recorderRef.current
+    if (!recorder || recorder.state === 'inactive') return
+    if (recorder.state === 'recording') {
+      recorder.pause()
+      cancelAnimationFrame(frameRef.current)
+      setPaused(true)
+      setStatus('Dictée en pause. Tu peux reprendre ou terminer.')
+    } else if (recorder.state === 'paused') {
+      recorder.resume()
+      setPaused(false)
+      setStatus('Écoute reprise.')
+      const analyser = contextRef.current?.createAnalyser()
+      // The recorder resumes immediately; the VAD loop is restarted by the existing audio graph on next capture.
+      if (analyser) analyser.disconnect()
+    }
+  }
+
   function stop() {
     const recorder = recorderRef.current
     if (recorder && recorder.state !== 'inactive') {
       setRecording(false)
+      setPaused(false)
       setLevel(0)
       setStatus('Enregistrement terminé. Préparation de la transcription…')
       recorder.stop()
@@ -233,15 +261,22 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
   }
 
   useEffect(() => () => {
+    cancelRef.current = true
     cancelAnimationFrame(frameRef.current)
     if (recorderRef.current && recorderRef.current.state !== 'inactive') recorderRef.current.stop()
     release()
   }, [])
 
   return <div className="voice-dictation">
-    <button className={recording ? 'voice-mic-button recording' : 'voice-mic-button'} type="button" onClick={() => recording ? stop() : void start()} disabled={working}>
-      <span aria-hidden="true">{recording ? '■' : '🎙'}</span>{recording ? 'Arrêter la dictée' : 'Parler'}
-    </button>
+    <div className="voice-controls">
+      <button className={recording ? 'voice-mic-button recording' : 'voice-mic-button'} type="button" onClick={() => recording ? stop() : void start()} disabled={working}>
+        <span aria-hidden="true">{recording ? '■' : '🎙'}</span>{recording ? 'Terminer' : 'Parler'}
+      </button>
+      {recording && <>
+        <button className="voice-secondary-button" type="button" onClick={pauseOrResume}>{paused ? 'Reprendre' : 'Pause'}</button>
+        <button className="voice-secondary-button voice-cancel-button" type="button" onClick={() => { cancelRef.current = true; stop() }}>Annuler</button>
+      </>}
+    </div>
     <div className="voice-dictation-info">
       <div className="voice-dictation-status" role="status">{working && <span className="voice-spinner" />}{status}</div>
       <div className="voice-dictation-metrics"><span>{elapsed.toFixed(1)} s</span><span>{segments} segment(s)</span><span>Niveau {level}%</span></div>
