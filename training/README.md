@@ -97,3 +97,8 @@ precision, recall, F1, mean IoU, per-class AP11 and mAP at IoU 0.50:
     python -m kenneth_ai.detection_metrics --model artifacts/grid-detector --data path/to/test-data --annotations annotations.jsonl
 
 See docs/DETECTOR_EVALUATION.md for metric definitions and limitations.
+
+
+## Diffusion engine foundations
+
+The optional NumPy-based DDPM scheduler implements linear/cosine noise schedules, forward noising, epsilon-to-clean reconstruction, reverse posterior steps, sinusoidal time embeddings and classifier-free guidance mathematics. It is a scheduler, not a trained image generator. See `docs/DIFFUSION_ENGINE_FOUNDATIONS.md`.
