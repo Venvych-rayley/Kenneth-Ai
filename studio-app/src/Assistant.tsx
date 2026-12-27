@@ -157,7 +157,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     </div>
     <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
     <div className="assistant-model-panel">
-      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · exécution dans le navigateur' : 'Premier chargement : environ 483 Mo à télécharger. Aucun jeton API payant requis.'}</small>
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'Qwen2.5-0.5B-Instruct · exécution dans le navigateur' : 'Premier chargement : environ 483 Mo (WebGPU) ou 786 Mo (CPU). Aucun jeton API payant requis.'}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
       <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Chargement…' : 'Charger le modèle IA'}</button>
