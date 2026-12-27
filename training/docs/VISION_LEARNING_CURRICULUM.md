@@ -6,7 +6,7 @@
 2. **Pre-processing** — decode, resize, crop, normalize, channel ordering, batching and train-only augmentation.
 3. **Visual primitives** — edges, corners, contours, geometric shapes, color distributions and textures.
 4. **Classification** — labels, class balance, train/validation/test separation, cross-entropy, accuracy, precision, recall, confusion matrices and calibration.
-5. **Object detection** — bounding boxes, objectness, class scores, IoU and non-maximum suppression.
+5. **Object detection** — bounding boxes, objectness, class scores, IoU and non-maximum suppression. Initial geometry primitives and tests are in `kenneth_ai.detection`; no learned detector is claimed yet.
 6. **Segmentation** — pixel masks, semantic vs instance segmentation and intersection-over-union.
 7. **Scene understanding** — objects, attributes, spatial relations, indoor/outdoor context and scene labels.
 8. **OCR and document vision** — text regions, character recognition, reading order and layout.
