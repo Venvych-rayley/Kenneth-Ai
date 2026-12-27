@@ -40,26 +40,55 @@ export async function loadLocalLanguageModel(
   if (generator) return
   if (!loading) {
     loading = (async () => {
-      const { pipeline } = await import('@huggingface/transformers')
+      const { env, pipeline } = await import('@huggingface/transformers')
+      // Keep model files in the browser Cache API between visits.
+      env.useBrowserCache = true
+      env.allowRemoteModels = true
+
+      // Ask the browser not to evict the model cache automatically.
+      if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
+        try {
+          const persisted = await navigator.storage.persist()
+          onProgress?.({
+            status: persisted
+              ? 'Stockage persistant activé · vérification du cache…'
+              : 'Cache navigateur activé · conservation selon les règles du navigateur…',
+          })
+        } catch {
+          onProgress?.({ status: 'Cache navigateur activé · vérification des fichiers…' })
+        }
+      }
+
       const createPipeline = pipeline as unknown as (
         task: string,
         model: string,
         options: Record<string, unknown>,
       ) => Promise<TextGenerator>
+      const memory = typeof navigator !== 'undefined'
+        ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+        : undefined
+      const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
       const hasWebGPU = typeof navigator !== 'undefined'
         && Boolean((navigator as Navigator & { gpu?: unknown }).gpu)
+      // On lower-memory Android phones, avoid unstable GPU initialization.
+      const preferCpu = isAndroid && typeof memory === 'number' && memory <= 4
       const progress_callback = (progress: ModelProgress) => onProgress?.(progress)
 
-      if (hasWebGPU) {
+      if (hasWebGPU && !preferCpu) {
         try {
+          onProgress?.({ status: 'Initialisation WebGPU · les fichiers déjà en cache seront réutilisés…' })
           return await createPipeline('text-generation', MODEL_ID, {
             device: 'webgpu',
             dtype: 'q4f16',
             progress_callback,
           })
         } catch {
-          onProgress?.({ status: 'WebGPU indisponible, essai du moteur CPU…' })
+          onProgress?.({ status: 'WebGPU a échoué · bascule vers le moteur CPU…' })
         }
+      } else if (preferCpu) {
+        onProgress?.({ status: 'Mode CPU sélectionné pour limiter les plantages GPU sur ce téléphone…' })
+      } else {
+        onProgress?.({ status: 'WebGPU indisponible · initialisation du moteur CPU…' })
       }
 
       return await createPipeline('text-generation', MODEL_ID, {
