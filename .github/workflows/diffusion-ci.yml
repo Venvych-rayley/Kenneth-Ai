@@ -1,0 +1,43 @@
+name: KENNETH AI diffusion training checks
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "training/kenneth_ai/diffusion*.py"
+      - "training/kenneth_ai/unet.py"
+      - "training/tests/test_diffusion*.py"
+      - "training/tests/test_unet.py"
+      - "training/pyproject.toml"
+      - ".github/workflows/diffusion-ci.yml"
+  pull_request:
+    paths:
+      - "training/kenneth_ai/diffusion*.py"
+      - "training/kenneth_ai/unet.py"
+      - "training/tests/test_diffusion*.py"
+      - "training/tests/test_unet.py"
+      - "training/pyproject.toml"
+      - ".github/workflows/diffusion-ci.yml"
+
+jobs:
+  diffusion-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install diffusion dependencies
+        working-directory: training
+        run: pip install -e ".[diffusion]"
+      - name: Test U-Net and diffusion training pipeline
+        working-directory: training
+        run: python -m unittest tests.test_unet tests.test_diffusion tests.test_diffusion_training -v
+      - name: Train a tiny model and generate a sample
+        working-directory: training
+        run: |
+          python -m kenneth_ai.vision_dataset --output /tmp/kenneth-shapes --samples-per-class 20
+          python -m kenneth_ai.diffusion_training train --data /tmp/kenneth-shapes --epochs 1 --batch-size 8 --image-size 16 --timesteps 8 --base-channels 8 --device cpu --output /tmp/kenneth-diffusion
+          python -m kenneth_ai.diffusion_training sample --checkpoint /tmp/kenneth-diffusion/best.pt --count 1 --steps 4 --device cpu --output /tmp/kenneth-generated
+          test -s /tmp/kenneth-generated/kenneth-generated-001.png
