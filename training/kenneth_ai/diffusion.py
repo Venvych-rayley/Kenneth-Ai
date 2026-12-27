@@ -8,7 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable
 
-import numpy as np
+try:
+    import numpy as np
+except ImportError:  # keep the base runtime standard-library-only
+    np = None  # type: ignore[assignment]
 
 
 def _require_numpy():
