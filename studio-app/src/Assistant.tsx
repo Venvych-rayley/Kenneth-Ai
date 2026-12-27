@@ -24,12 +24,47 @@ function loadLongMemory(): LongMemory[] {
   } catch { return [] }
 }
 
+const MEMORY_SYNONYMS = [
+  ['projet', 'travail', 'application', 'logiciel', 'plateforme'],
+  ['objectif', 'but', 'ambition', 'cible', 'plan'],
+  ['apprendre', 'étudier', 'formation', 'études', 'maîtriser', 'compétence'],
+  ['mémoire', 'souvenir', 'rappel', 'retenir', 'enregistrer'],
+  ['image', 'photo', 'visuel', 'illustration', 'dessin'],
+  ['audio', 'voix', 'son', 'parole', 'transcription'],
+  ['langage', 'langue', 'texte', 'conversation', 'discussion'],
+  ['créer', 'construire', 'développer', 'fabriquer', 'réaliser'],
+  ['préférence', 'aimer', 'préférer', 'goût', 'choix'],
+]
+function normalizeMemoryText(value: string): string {
+  return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '')
+}
+function expandMemoryWords(words: string[]): Set<string> {
+  const expanded = new Set(words)
+  for (const group of MEMORY_SYNONYMS) {
+    const normalized = group.map(normalizeMemoryText)
+    if (normalized.some(word => expanded.has(word))) normalized.forEach(word => expanded.add(word))
+  }
+  for (const word of [...expanded]) {
+    for (const suffix of ['ements', 'ement', 'ations', 'ation', 'iques', 'ique', 'ees', 'es', 's']) {
+      if (word.length - suffix.length >= 4 && word.endsWith(suffix)) {
+        expanded.add(word.slice(0, -suffix.length))
+        break
+      }
+    }
+  }
+  return expanded
+}
 function findLocalMemories(items: LongMemory[], query: string): LongMemory[] {
-  const words = query.toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[\p{L}\p{N}]+/gu) ?? []
-  if (!words.length) return []
+  const queryWords = normalizeMemoryText(query).match(/[\\p{L}\\p{N}]+/gu) ?? []
+  if (!queryWords.length) return []
+  const exact = new Set(queryWords.filter(word => word.length > 1))
+  const expanded = expandMemoryWords([...exact])
   return items.map(item => {
-    const haystack = (item.title + ' ' + item.content + ' ' + item.tags).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-    const score = words.filter(word => haystack.includes(word)).length
+    const body = normalizeMemoryText(item.title + ' ' + item.content + ' ' + item.tags)
+    const bodyWords = new Set(body.match(/[\\p{L}\\p{N}]+/gu) ?? [])
+    let score = 0
+    exact.forEach(word => { if (bodyWords.has(word)) score += 1 })
+    expanded.forEach(word => { if (!exact.has(word) && bodyWords.has(word)) score += 0.35 })
     return { item, score }
   }).filter(result => result.score > 0).sort((a, b) => b.score - a.score || b.item.createdAt - a.item.createdAt).slice(0, 8).map(result => result.item)
 }
