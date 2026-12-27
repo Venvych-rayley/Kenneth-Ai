@@ -16,6 +16,7 @@ vision = ["numpy>=1.26", "Pillow>=10"]
 kenneth-ai-train-demo = "kenneth_ai.cli:main"
 kenneth-ai-vision-train = "kenneth_ai.vision_cnn:main"
 kenneth-ai-detect-train = "kenneth_ai.detection_model:main"
+kenneth-ai-detect-evaluate = "kenneth_ai.detection_metrics:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
