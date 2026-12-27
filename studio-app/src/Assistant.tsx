@@ -5,6 +5,7 @@ type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: 
 
 const MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
+const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
   text: 'Bienvenue. Je suis l’assistant de KENNETH AI STUDIO. Je peux t’orienter dans les modules et expliquer les fonctions disponibles. Mon intelligence conversationnelle complète est encore en cours de développement.',
@@ -66,13 +67,31 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   function send(value = draft) {
     const text = value.trim()
     if (!text || busy) return
+    const previousMessages = messages
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user' as const, text }].slice(-MAX_MESSAGES))
     setDraft('')
     setBusy(true)
-    window.setTimeout(() => {
-      setMessages(current => [...current, answerFor(text, current)].slice(-MAX_MESSAGES))
+    void (async () => {
+      let reply: Message | null = null
+      if (LANGUAGE_API) {
+        try {
+          const response = await fetch(LANGUAGE_API + '/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: text, max_new_tokens: 160, temperature: 0.8, top_k: 30 }),
+          })
+          if (!response.ok) throw new Error('Language API returned ' + response.status)
+          const data = await response.json() as { response?: string }
+          if (typeof data.response === 'string' && data.response.trim()) {
+            reply = { id: crypto.randomUUID(), role: 'assistant', text: data.response.trim() }
+          }
+        } catch {
+          reply = null
+        }
+      }
+      setMessages(current => [...current, reply ?? answerFor(text, previousMessages)].slice(-MAX_MESSAGES))
       setBusy(false)
-    }, 220)
+    })()
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -91,7 +110,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       <h1>Assistant IA</h1>
       <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
     </div>
-    <div className="assistant-status"><span className="assistant-status-dot" /> <b>Assistant local initialisé</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
+    <div className="assistant-status"><span className="assistant-status-dot" /> <b>{LANGUAGE_API ? 'API de langage configurée' : 'Assistant local initialisé'}</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
         {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
@@ -107,7 +126,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} placeholder="Écris ton message à KENNETH AI…" rows={2} aria-label="Message à KENNETH AI" />
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
-      <p className="assistant-disclaimer">Transparence : cette première version utilise un moteur local à règles, pas encore un grand modèle de langage. L’historique est sauvegardé sur cet appareil uniquement.</p>
+      <p className="assistant-disclaimer">Transparence : {LANGUAGE_API ? 'le studio tente d’utiliser le modèle configuré sur un serveur Python ; si celui-ci est indisponible, les réponses locales prennent le relais.' : 'cette version utilise les réponses locales à règles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
 }
