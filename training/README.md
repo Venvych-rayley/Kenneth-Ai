@@ -131,3 +131,16 @@ A FastAPI service can load a trained language checkpoint and expose `/health` an
 The runtime includes a SQLite-backed note store with lightweight keyword retrieval. The language API exposes `POST /memory`, `GET /memory/search?q=...` and `GET /memory/recent`. Retrieved notes and the last eight chat turns are passed as limited context to the language model. Configure the database path with `KENNETH_AI_MEMORY_DB`; see `docs/LOCAL_MEMORY.md`.
 
 This is retrieval, not model learning or vector/semantic memory. Keep the database out of Git and do not expose these endpoints publicly without authentication, authorization, HTTPS and rate limits.
+
+
+## Local text-corpus preparation
+
+A rights-aware local ingestion pipeline now prepares UTF-8 TXT, Markdown and HTML files for language-model experiments. It strips executable/style content from HTML, deduplicates identical documents, chunks text with overlap, records provenance/licence metadata, and assigns train/validation/test splits per source document to prevent chunk leakage. It never scrapes, uploads or starts training automatically.
+
+```bash
+cd training
+python -m kenneth_ai.corpus_ingest --input /path/to/authorized-documents --output artifacts/curated-corpus --license "My own writing or licensed material" --confirm-rights
+python -m kenneth_ai.corpus_validate --data artifacts/curated-corpus
+```
+
+Review `manifest.json` and all generated text before training. Small corpora may not populate validation and test splits. See `docs/CORPUS_INGESTION.md`; do not include private conversations, credentials or sensitive records.
