@@ -66,7 +66,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   function send(value = draft) {
     const text = value.trim()
     if (!text || busy) return
-    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', text }].slice(-MAX_MESSAGES))
+    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user' as const, text }].slice(-MAX_MESSAGES))
     setDraft('')
     setBusy(true)
     window.setTimeout(() => {
