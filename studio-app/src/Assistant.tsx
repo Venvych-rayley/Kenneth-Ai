@@ -1,7 +1,27 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module } }
+
+const MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
+const MAX_MESSAGES = 100
+const welcome: Message = {
+  id: 'welcome', role: 'assistant',
+  text: 'Bienvenue. Je suis l’assistant de KENNETH AI STUDIO. Je peux t’orienter dans les modules et expliquer les fonctions disponibles. Mon intelligence conversationnelle complète est encore en cours de développement.',
+}
+
+function loadMessages(): Message[] {
+  try {
+    const raw = localStorage.getItem(MEMORY_KEY)
+    if (!raw) return [welcome]
+    const parsed = JSON.parse(raw) as Message[]
+    if (!Array.isArray(parsed)) return [welcome]
+    const safe = parsed.filter(item => item && (item.role === 'assistant' || item.role === 'user') && typeof item.text === 'string').slice(-MAX_MESSAGES)
+    return safe.length ? safe : [welcome]
+  } catch {
+    return [welcome]
+  }
+}
 
 const suggestions = [
   'Que peut faire KENNETH AI STUDIO ?',
@@ -10,12 +30,18 @@ const suggestions = [
   'Ouvre le laboratoire mathématique.',
 ]
 
-function answerFor(question: string): Message {
+function answerFor(question: string, history: Message[]): Message {
   const q = question.toLocaleLowerCase()
   const make = (text: string, label?: string, module?: Module): Message => ({
     id: crypto.randomUUID(), role: 'assistant', text,
     ...(label && module ? { action: { label, module } } : {}),
   })
+  if (/^(et|puis|ensuite|pourquoi|comment ça|explique|continue)\b/.test(q) && history.some(item => item.role === 'user')) {
+    const previous = [...history].reverse().find(item => item.role === 'user')?.text ?? ''
+    const lower = previous.toLocaleLowerCase()
+    const topic = /image|photo|dessin/.test(lower) ? 'image' : /personnage|portrait/.test(lower) ? 'personnage' : /audio|voix|son/.test(lower) ? 'audio' : /vidéo|video|film/.test(lower) ? 'vidéo' : 'ce sujet'
+    return make('Tu fais probablement référence à notre échange sur « ' + topic + ' ». Précise la partie que tu veux approfondir et je t’orienterai vers le module correspondant. Je conserve les derniers messages dans cette conversation sur cet appareil.')
+  }
   if (/bonjour|salut|bonsoir|hello|hi\b/.test(q)) return make('Bonjour ! Je suis l’assistant intégré de KENNETH AI STUDIO. Je peux te guider dans les espaces du studio et t’aider à utiliser les outils déjà présents. Que souhaites-tu faire ?')
   if (/personnage|character|portrait/.test(q)) return make('Pour préparer un personnage, ouvre Character Studio. Tu peux y enregistrer son nom, son apparence, ses vêtements, sa personnalité, sa voix et son histoire. La génération de portraits cohérents reste une fonction à connecter au moteur visuel.', 'Ouvrir Character Studio', 'characters')
   if (/image|photo|dessin|diffusion|génér/.test(q)) return make('Image Studio permet actuellement de créer des visuels procéduraux et de les exporter. Le moteur de diffusion entraînable est développé dans le dossier training, mais il doit encore être relié à l’interface web et entraîné sur un jeu d’images adapté. Je ne présenterai pas cette génération comme déjà opérationnelle.', 'Ouvrir Image Studio', 'visual')
@@ -28,22 +54,23 @@ function answerFor(question: string): Message {
 }
 
 export default function Assistant({ onOpenModule }: { onOpenModule: (module: Module) => void }) {
-  const [messages, setMessages] = useState<Message[]>([{
-    id: 'welcome', role: 'assistant',
-    text: 'Bienvenue. Je suis l’assistant de KENNETH AI STUDIO. Je peux t’orienter dans les modules et expliquer les fonctions disponibles. Mon intelligence conversationnelle complète est encore en cours de développement.',
-  }])
+  const [messages, setMessages] = useState<Message[]>(loadMessages)
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
 
+  useEffect(() => {
+    try { localStorage.setItem(MEMORY_KEY, JSON.stringify(messages.slice(-MAX_MESSAGES))) } catch { /* stockage indisponible ou plein */ }
+  }, [messages])
+
   function send(value = draft) {
     const text = value.trim()
     if (!text || busy) return
-    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', text }])
+    setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user', text }].slice(-MAX_MESSAGES))
     setDraft('')
     setBusy(true)
     window.setTimeout(() => {
-      setMessages(current => [...current, answerFor(text)])
+      setMessages(current => [...current, answerFor(text, current)].slice(-MAX_MESSAGES))
       setBusy(false)
     }, 220)
   }
@@ -53,13 +80,18 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     send()
   }
 
+  function clearHistory() {
+    setMessages([welcome])
+    try { localStorage.removeItem(MEMORY_KEY) } catch { /* stockage indisponible */ }
+  }
+
   return <section className="assistant-page">
     <div className="page-heading">
       <div className="eyebrow">KENNETH AI · CONVERSATIONAL INTERFACE</div>
       <h1>Assistant IA</h1>
       <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
     </div>
-    <div className="assistant-status"><span className="assistant-status-dot" /> <b>Assistant local initialisé</b><span>Prototype conversationnel · {count} message(s) utilisateur</span></div>
+    <div className="assistant-status"><span className="assistant-status-dot" /> <b>Assistant local initialisé</b><span>Historique local sauvegardé · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer l’historique</button></div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
         {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
@@ -75,7 +107,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} placeholder="Écris ton message à KENNETH AI…" rows={2} aria-label="Message à KENNETH AI" />
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
-      <p className="assistant-disclaimer">Transparence : cette première version utilise un moteur local à règles, pas encore un grand modèle de langage. Les réponses libres, la mémoire avancée et les outils multimodaux seront connectés dans les prochaines phases.</p>
+      <p className="assistant-disclaimer">Transparence : cette première version utilise un moteur local à règles, pas encore un grand modèle de langage. L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
 }
