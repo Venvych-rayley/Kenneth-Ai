@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import VoiceDictation from './VoiceDictation'
 import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ModelProgress } from './core/localLanguageEngine'
 import { buildApiHistory, buildChatContext } from './core/conversationManager'
+import { createExtractiveSummary } from './core/conversationSummary'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type KnowledgeSource = { title?: string; source_name?: string; license?: string; content?: string }
@@ -12,7 +13,7 @@ const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
 const MAX_CONVERSATIONS = 30
 const LONG_MEMORY_KEY = 'kenneth-ai-long-memory-v1'
-type Conversation = { id: string; title: string; updatedAt: number; messages: Message[] }
+type Conversation = { id: string; title: string; updatedAt: number; messages: Message[]; summary?: string }
 type ConversationState = { conversations: Conversation[]; activeId: string }
 type LongMemory = { id: string; title: string; content: string; tags: string; createdAt: number }
 type MemoryCandidate = { id: string; content: string; category: string; conflict?: string }
@@ -177,7 +178,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setConversationState(current => ({
       ...current,
       conversations: current.conversations.map(item => item.id === activeConversationId
-        ? { ...item, messages: messages.slice(-MAX_MESSAGES), updatedAt: Date.now(), title: item.title === 'Nouvelle conversation' ? (messages.find(message => message.role === 'user')?.text.slice(0, 42) || item.title) : item.title }
+        ? { ...item, messages: messages.slice(-MAX_MESSAGES), summary: createExtractiveSummary(messages.slice(0, -12)), updatedAt: Date.now(), title: item.title === 'Nouvelle conversation' ? (messages.find(message => message.role === 'user')?.text.slice(0, 42) || item.title) : item.title }
         : item),
     }))
   }, [messages, activeConversationId])
@@ -317,7 +318,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               prompt: text,
-              history: buildApiHistory(previousMessages),
+              history: [
+                ...(activeConversation?.summary ? ['Résumé extractif antérieur (à utiliser avec prudence) :\\n' + activeConversation.summary] : []),
+                ...buildApiHistory(previousMessages),
+              ],
               max_new_tokens: 220,
               temperature: 0.7,
               top_k: 40,
@@ -335,6 +339,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       if (!reply && modelReady) {
         try {
           const chat = buildChatContext(previousMessages, text)
+          if (activeConversation?.summary) chat.splice(1, 0, { role: 'system', content: 'RÉSUMÉ EXTRACTIF DES ANCIENS ÉCHANGES — Ce résumé est une sélection automatique de messages antérieurs, pas une interprétation garantie. Vérifie sa pertinence et donne priorité aux messages récents.\\n' + activeConversation.summary })
           const relevantMemories = findLocalMemories(longMemories, text).slice(0, 4)
           if (relevantMemories.length) {
             const memoryContext = relevantMemories.map((item, index) => '[Souvenir ' + (index + 1) + ' · ' + item.title + '] ' + item.content.slice(0, 900)).join('\\n')
@@ -397,6 +402,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         </div>)}
       </div>
     </div>
+    {activeConversation?.summary && <section className="assistant-memory-panel"><div><strong>RÉSUMÉ DE LA CONVERSATION</strong><small>Résumé extractif automatique des anciens messages. L’historique complet reste conservé séparément.</small></div><pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{activeConversation.summary}</pre></section>}
     <section className="assistant-memory-panel">
       <div><strong>MÉMOIRE À LONG TERME</strong><small>Enregistre une conversation importante pour la retrouver plus tard. La mémoire locale reste sur cet appareil.</small></div>
       <input value={memoryTitle} onChange={event => setMemoryTitle(event.target.value)} placeholder="Titre de cette mémoire (facultatif)" aria-label="Titre de la mémoire" />
