@@ -221,7 +221,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
           speechStartRef.current = null
         }
         setElapsed(now)
-        if (now >= MAX_RECORDING_SECONDS) { setStatus('Durée maximale de 2 minutes atteinte.'); stop(); return }
+        if (now >= MAX_RECORDING_SECONDS) { setStatus('Durée maximale de 30 minutes atteinte.'); stop(); return }
         if (recorder.state !== 'inactive') frameRef.current = requestAnimationFrame(detect)
       }
       detect()
