@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import re
 import sqlite3
+import unicodedata
 from pathlib import Path
 
 _WORD = re.compile(r"[\wÀ-ÿ]+", re.UNICODE)
@@ -50,7 +51,11 @@ def split_chunks(text: str, size: int = 900, overlap: int = 120) -> list[str]:
 
 
 def _fts_query(query: str) -> str:
-    original = [word.casefold() for word in _WORD.findall(query) if len(word) > 1][:12]
+    original = [
+        "".join(char for char in unicodedata.normalize("NFKD", word.casefold())
+                if not unicodedata.combining(char))
+        for word in _WORD.findall(query) if len(word) > 1
+    ][:12]
     expanded: list[str] = []
     seen: set[str] = set()
     for word in original:
