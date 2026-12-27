@@ -68,3 +68,20 @@ See docs/OBJECT_DETECTION_DATA.md for the format and examples.
 
 This is annotation ingestion, not a trained object detector. Use only images
 you have permission to use, and record accurate licence and provenance.
+
+
+## Trainable object-detection prototype
+
+A first grid-based neural detector is now included. It predicts objectness,
+bounding boxes and classes on a 4x4 grid, trains from local JSONL annotations,
+decodes predictions and applies NMS.
+
+    cd training
+    pip install -e ".[vision]"
+    python -m kenneth_ai.detection_dataset --data path/to/data --annotations annotations.jsonl
+    python -m kenneth_ai.detection_model --data path/to/data --annotations annotations.jsonl --epochs 20 --output artifacts/grid-detector
+
+See docs/GRID_OBJECT_DETECTOR.md. This is an educational prototype with one
+object per grid cell and fixed 32x32 input, not a production detector. It is
+not trained on general real-world objects until you provide suitable labelled
+images and evaluate it on a separate test set.
