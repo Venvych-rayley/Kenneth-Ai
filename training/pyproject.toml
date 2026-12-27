@@ -12,6 +12,7 @@ dependencies = []
 [project.optional-dependencies]
 vision = ["numpy>=1.26", "Pillow>=10"]
 diffusion = ["numpy>=1.26", "Pillow>=10", "torch>=2.2"]
+language = ["torch>=2.2"]
 
 [project.scripts]
 kenneth-ai-train-demo = "kenneth_ai.cli:main"
