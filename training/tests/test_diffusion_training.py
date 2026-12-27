@@ -3,7 +3,10 @@ from pathlib import Path
 try:
  import torch
 except ImportError: torch=None
-from kenneth_ai.diffusion_training import ImageFolderDataset, train, sample
+if torch is not None:
+ from kenneth_ai.diffusion_training import ImageFolderDataset, train, sample
+else:
+ ImageFolderDataset = train = sample = None
 
 @unittest.skipIf(torch is None,"PyTorch optional dependency missing")
 class DiffusionTrainingTests(unittest.TestCase):
