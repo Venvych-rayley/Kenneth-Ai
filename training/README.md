@@ -102,3 +102,8 @@ See docs/DETECTOR_EVALUATION.md for metric definitions and limitations.
 ## Diffusion engine foundations
 
 The optional NumPy-based DDPM scheduler implements linear/cosine noise schedules, forward noising, epsilon-to-clean reconstruction, reverse posterior steps, sinusoidal time embeddings and classifier-free guidance mathematics. It is a scheduler, not a trained image generator. See `docs/DIFFUSION_ENGINE_FOUNDATIONS.md`.
+
+
+## Trainable diffusion U-Net
+
+A compact, authored U-Net denoiser is available in `kenneth_ai.unet`. It includes sinusoidal timestep embeddings, residual encoder/decoder blocks, skip connections, bottleneck spatial attention, and optional class conditioning. Install with `pip install -e ".[diffusion]"`. It predicts noise but is not yet a complete text-to-image trainer; see `docs/UNET_DENOISER.md`.
