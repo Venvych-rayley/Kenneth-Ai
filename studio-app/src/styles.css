@@ -280,3 +280,13 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .voice-spinner{width:9px;height:9px;border:2px solid #5267a8;border-top-color:#fff;border-radius:50%;animation:voice-spin .8s linear infinite}
 @keyframes voice-spin{to{transform:rotate(360deg)}}
 @media(max-width:600px){.voice-dictation{align-items:stretch;flex-direction:column}.voice-mic-button{width:100%}.voice-dictation-metrics{justify-content:space-between}}
+
+.voice-speaker-review{display:grid;gap:9px;width:100%;margin-top:10px;padding:12px;border:1px solid #293957;border-radius:12px;background:#101d31}
+.voice-speaker-review>strong{color:#dce7ff;font-size:11px}
+.voice-speaker-part{display:grid;grid-template-columns:90px 1fr auto;align-items:center;gap:9px;padding:8px;border-radius:8px;background:#14243b}
+.voice-speaker-part label{display:grid;gap:4px;color:#8fa4c7;font-size:9px}
+.voice-speaker-part select{width:100%;padding:5px;border:1px solid #3a4e70;border-radius:6px;background:#0b1423;color:#e5edff;font-size:10px}
+.voice-speaker-part>span{color:#d4def0;font-size:11px;overflow-wrap:anywhere}
+.voice-speaker-part small{color:#8094b5;font-size:9px;white-space:nowrap}
+.voice-speaker-review p{margin:0;color:#8194b3;font-size:9px;line-height:1.5}
+@media(max-width:600px){.voice-speaker-part{grid-template-columns:76px 1fr}.voice-speaker-part small{grid-column:2}}
