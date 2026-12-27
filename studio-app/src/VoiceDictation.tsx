@@ -2,10 +2,73 @@ import { useEffect, useRef, useState } from 'react'
 
 type Transcriber = (audio: Float32Array, options?: Record<string, unknown>) => Promise<{ text?: string }>
 type Segment = { start: number; end: number }
+type VoicePart = { text: string; speaker: number; start: number; end: number; confidence: number }
 const MODEL_ID = 'onnx-community/whisper-tiny'
 const MIN_SEGMENT_SECONDS = 0.25
 const SILENCE_SECONDS = 0.7
 const VAD_THRESHOLD = 0.035
+
+// Lightweight acoustic fingerprint. It is an experimental grouping hint, not biometric speaker recognition.
+function voiceFeatures(samples: Float32Array, rate: number) {
+  const stride = Math.max(1, Math.floor(samples.length / 5000))
+  let energy = 0
+  let crossings = 0
+  let previous = samples[0] || 0
+  for (let i = 0; i < samples.length; i += stride) {
+    const value = samples[i]
+    energy += value * value
+    if ((value >= 0 && previous < 0) || (value < 0 && previous >= 0)) crossings += 1
+    previous = value
+  }
+  const rms = Math.sqrt(energy / Math.max(1, Math.ceil(samples.length / stride)))
+  const zcr = crossings / Math.max(1, Math.ceil(samples.length / stride))
+  // Autocorrelation estimates the dominant periodicity in a speech-friendly range.
+  const minLag = Math.max(1, Math.floor(rate / 280))
+  const maxLag = Math.min(Math.floor(rate / 70), Math.floor(samples.length / 3))
+  let bestLag = 0
+  let best = -Infinity
+  const window = Math.min(samples.length, rate * 0.35)
+  for (let lag = minLag; lag <= Math.min(maxLag, rate / 70); lag += 2) {
+    let corr = 0
+    let normA = 0
+    let normB = 0
+    for (let i = 0; i < window - lag; i += 4) {
+      const a = samples[i]
+      const b = samples[i + lag]
+      corr += a * b
+      normA += a * a
+      normB += b * b
+    }
+    const score = corr / Math.sqrt((normA * normB) || 1)
+    if (score > best) { best = score; bestLag = lag }
+  }
+  const pitch = bestLag ? rate / bestLag : 0
+  return [Math.log(Math.max(rms, 0.00001)), zcr, pitch ? Math.log(pitch) : 0]
+}
+
+function distance(a: number[], b: number[]) {
+  const scales = [0.8, 0.035, 0.35]
+  return Math.sqrt(a.reduce((sum, value, index) => sum + ((value - b[index]) / scales[index]) ** 2, 0))
+}
+
+function clusterVoices(features: number[][]) {
+  const prototypes: number[][] = []
+  return features.map(feature => {
+    if (!feature[2]) return 1
+    let closest = -1
+    let best = Infinity
+    prototypes.forEach((prototype, index) => {
+      const score = distance(feature, prototype)
+      if (score < best) { best = score; closest = index }
+    })
+    if (closest < 0 || best > 2.1) {
+      prototypes.push(feature)
+      return prototypes.length
+    }
+    prototypes[closest] = prototypes[closest].map((v, i) => v * 0.7 + feature[i] * 0.3)
+    return closest + 1
+  })
+}
 
 export default function VoiceDictation({ onTranscript }: { onTranscript: (text: string) => void }) {
   const [recording, setRecording] = useState(false)
@@ -14,6 +77,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
   const [level, setLevel] = useState(0)
   const [segments, setSegments] = useState(0)
   const [elapsed, setElapsed] = useState(0)
+  const [parts, setParts] = useState<VoicePart[]>([])
   const streamRef = useRef<MediaStream | null>(null)
   const recorderRef = useRef<MediaRecorder | null>(null)
   const contextRef = useRef<AudioContext | null>(null)
@@ -48,10 +112,11 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
 
   async function transcribe(blob: Blob, detected: Segment[]) {
     setWorking(true)
+    setParts([])
     try {
       const decoder = new AudioContext()
       try {
-        setStatus('Décodage et conversion audio en mono 16 kHz…')
+        setStatus('Décodage audio et analyse des voix…')
         const decoded = await decoder.decodeAudioData(await blob.arrayBuffer())
         const rate = 16000
         const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate)
@@ -59,26 +124,34 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
         source.buffer = decoded
         source.connect(offline.destination)
         const audio = (await offline.startRendering()).getChannelData(0)
-        const model = await loadModel()
         const ranges = detected.filter(s => s.end - s.start >= MIN_SEGMENT_SECONDS)
-        const parts = ranges.length ? ranges : [{ start: 0, end: decoded.duration }]
-        const textParts: string[] = []
-        for (let i = 0; i < parts.length; i += 1) {
-          const from = Math.max(0, Math.floor(parts[i].start * rate))
-          const to = Math.min(audio.length, Math.ceil(parts[i].end * rate))
-          if (to <= from) continue
-          setStatus('Transcription du segment ' + (i + 1) + ' / ' + parts.length + '…')
-          const result = await model(audio.slice(from, to), { chunk_length_s: 20, stride_length_s: 3 })
-          if (result.text?.trim()) textParts.push(result.text.trim())
+        const spans = ranges.length ? ranges : [{ start: 0, end: decoded.duration }]
+        const slices = spans.map(span => audio.slice(Math.max(0, Math.floor(span.start * rate)), Math.min(audio.length, Math.ceil(span.end * rate))))
+        const labels = clusterVoices(slices.map(slice => voiceFeatures(slice, rate)))
+        const model = await loadModel()
+        const output: VoicePart[] = []
+        for (let i = 0; i < slices.length; i += 1) {
+          if (!slices[i].length) continue
+          setStatus('Transcription du segment ' + (i + 1) + ' / ' + slices.length + '…')
+          const result = await model(slices[i], { chunk_length_s: 20, stride_length_s: 3 })
+          if (result.text?.trim()) output.push({ text: result.text.trim(), speaker: labels[i], start: spans[i].start, end: spans[i].end, confidence: 0 })
         }
-        const result = textParts.join(' ').replace(/\s+/g, ' ').trim()
-        if (!result) { setStatus('Aucune parole claire détectée. Réessaie dans un endroit plus calme.'); return }
-        onTranscript(result)
-        setStatus('Texte ajouté au champ du chat. Relis-le avant de l’envoyer.')
+        setParts(output)
+        if (!output.length) { setStatus('Aucune parole claire détectée. Réessaie dans un endroit plus calme.'); return }
+        onTranscript(output.map(part => '[Voix ' + part.speaker + '] ' + part.text).join(' '))
+        setStatus('Transcription ajoutée au chat. Vérifie les étiquettes de voix avant envoi.')
       } finally { await decoder.close() }
     } catch (error) {
       setStatus('Échec de transcription : ' + (error instanceof Error ? error.message : 'erreur inconnue'))
     } finally { setWorking(false) }
+  }
+
+  function changeSpeaker(index: number, speaker: number) {
+    setParts(current => {
+      const next = current.map((part, i) => i === index ? { ...part, speaker } : part)
+      onTranscript(next.map(part => '[Voix ' + part.speaker + '] ' + part.text).join(' '))
+      return next
+    })
   }
 
   async function start() {
@@ -104,6 +177,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       startRef.current = Date.now()
       setSegments(0)
       setElapsed(0)
+      setParts([])
       recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data) }
       recorder.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
@@ -117,7 +191,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       }
       recorder.start(250)
       setRecording(true)
-      setStatus('Écoute en cours : les pauses séparent automatiquement les segments.')
+      setStatus('Écoute en cours : les pauses séparent les segments.')
       const samples = new Uint8Array(analyser.fftSize)
       const detect = () => {
         analyser.getByteTimeDomainData(samples)
@@ -173,5 +247,18 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
       <div className="voice-dictation-metrics"><span>{elapsed.toFixed(1)} s</span><span>{segments} segment(s)</span><span>Niveau {level}%</span></div>
       <div className="voice-level"><span style={{ width: level + '%' }} /></div>
     </div>
+    {parts.length > 0 && <div className="voice-speaker-review">
+      <strong>Segments reconnus — vérifie les voix</strong>
+      {parts.map((part, index) => <div className="voice-speaker-part" key={index}>
+        <label>Voix
+          <select value={part.speaker} onChange={event => changeSpeaker(index, Number(event.target.value))}>
+            {Array.from({ length: Math.max(3, ...parts.map(item => item.speaker)) }, (_, i) => i + 1).map(number => <option key={number} value={number}>Voix {number}</option>)}
+          </select>
+        </label>
+        <span>{part.text}</span>
+        <small>{part.start.toFixed(1)}s – {part.end.toFixed(1)}s</small>
+      </div>)}
+      <p>Les voix sont proposées automatiquement à partir d’indices acoustiques simples. Corrige les étiquettes si nécessaire.</p>
+    </div>}
   </div>
 }
