@@ -191,7 +191,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
         const finalSegments = [...segmentsRef.current]
         if (cancelRef.current) { chunksRef.current = []; setStatus('Dictée annulée.'); return }
         if (speechStartRef.current !== null) {
-          finalSegments.push({ start: speechStartRef.current, end: Math.max(speechStartRef.current + MIN_SEGMENT_SECONDS, (Date.now() - startRef.current) / 1000) })
+          finalSegments.push({ start: Math.max(0, speechStartRef.current - SEGMENT_PADDING_SECONDS), end: Math.max(speechStartRef.current + MIN_SEGMENT_SECONDS, (Date.now() - startRef.current) / 1000) + SEGMENT_PADDING_SECONDS })
           speechStartRef.current = null
         }
         release()
@@ -208,6 +208,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
         const rms = Math.sqrt(sum / samples.length)
         setLevel(Math.min(100, Math.round(rms * 300)))
         const now = (Date.now() - startRef.current) / 1000
+        if (recorder.state === 'paused') { frameRef.current = requestAnimationFrame(detect); return }
         if (rms > VAD_THRESHOLD) {
           if (speechStartRef.current === null) speechStartRef.current = now
           lastVoiceRef.current = now
@@ -221,7 +222,7 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
         }
         setElapsed(now)
         if (now >= MAX_RECORDING_SECONDS) { setStatus('Durée maximale de 2 minutes atteinte.'); stop(); return }
-        if (recorder.state === 'recording') frameRef.current = requestAnimationFrame(detect)
+        if (recorder.state !== 'inactive') frameRef.current = requestAnimationFrame(detect)
       }
       detect()
     } catch (error) {
@@ -236,16 +237,13 @@ export default function VoiceDictation({ onTranscript }: { onTranscript: (text: 
     if (!recorder || recorder.state === 'inactive') return
     if (recorder.state === 'recording') {
       recorder.pause()
-      cancelAnimationFrame(frameRef.current)
       setPaused(true)
       setStatus('Dictée en pause. Tu peux reprendre ou terminer.')
     } else if (recorder.state === 'paused') {
       recorder.resume()
       setPaused(false)
       setStatus('Écoute reprise.')
-      const analyser = contextRef.current?.createAnalyser()
-      // The recorder resumes immediately; the VAD loop is restarted by the existing audio graph on next capture.
-      if (analyser) analyser.disconnect()
+      
     }
   }
 
