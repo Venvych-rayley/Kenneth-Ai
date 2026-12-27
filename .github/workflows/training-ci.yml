@@ -35,7 +35,7 @@ jobs:
       - name: Generate synthetic vision training images
         working-directory: training
         run: python -m kenneth_ai.vision_dataset --output artifacts/vision-shapes --samples-per-class 120
-      - name: Train the starter convolutional neural network
+      - name: Audit the generated image dataset\n        working-directory: training\n        run: python -m kenneth_ai.vision_audit --data artifacts/vision-shapes\n      - name: Train the starter convolutional neural network
         working-directory: training
         run: python -m kenneth_ai.vision_cnn --data artifacts/vision-shapes --epochs 80 --learning-rate 0.01 --output artifacts/vision-cnn
       - name: Upload vision dataset and model metrics
