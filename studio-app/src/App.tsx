@@ -5,6 +5,7 @@ import KennethCore from './KennethCore'
 import VisualStudio from './VisualStudio'
 import DatasetStudio from './DatasetStudio'
 import Assistant from './Assistant'
+import KnowledgeStudio from './KnowledgeStudio'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -13,7 +14,7 @@ type Character = {
   motivation: string; backstory: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story' | 'core' | 'visual' | 'dataset' | 'assistant'
+type View = 'overview' | 'characters' | 'story' | 'core' | 'visual' | 'dataset' | 'assistant' | 'knowledge'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -108,6 +109,7 @@ export default function App() {
             <div className="quick-menu-heading"><b>KENNETH AI STUDIO</b><small>ACCÈS RAPIDE À TOUS LES ESPACES</small></div>
             <button onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Accueil / Tableau de bord</span></button>
             <button onClick={() => { setView('assistant'); setMenuOpen(false) }}>✦ <span>Assistant IA</span><small>Conversation · Aide · Orientation</small></button>
+            <button onClick={() => { setView('knowledge'); setMenuOpen(false) }}>▤ <span>Knowledge Studio</span><small>Documents · Recherche · Sources</small></button>
             <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
             <button onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span></button>
@@ -123,6 +125,7 @@ export default function App() {
         <nav>
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'assistant' ? 'nav-active' : ''} onClick={() => setView('assistant')}>✦ <span>Assistant IA</span></button>
+          <button className={view === 'knowledge' ? 'nav-active' : ''} onClick={() => setView('knowledge')}>▤ <span>Knowledge Studio</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
         <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Image Studio</span></button>
@@ -135,7 +138,7 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'dataset' ? 'Dataset & apprentissage' : 'Character Studio'}</div>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : 'Character Studio'}</div>
           </div>
           <div className="user-mark">K</div>
 
@@ -179,6 +182,7 @@ export default function App() {
         {view === 'core' && <KennethCore />}
         {view === 'visual' && <VisualStudio />}
         {view === 'dataset' && <DatasetStudio />}
+        {view === 'knowledge' && <KnowledgeStudio />}
         {view === 'characters' && <section>
           <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
           <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
