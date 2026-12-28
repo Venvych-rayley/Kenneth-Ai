@@ -118,7 +118,7 @@ function loadConversationState(): ConversationState {
   }
 }
 const LANGUAGE_API = (import.meta.env.VITE_KENNETH_AI_API_URL || 'https://kenneth-ai-inference.onrender.com').replace(/\/$/, '')
-const NEURAL_ROUTER_URL = import.meta.env.VITE_KENNETH_AI_ROUTER_URL?.replace(/\/$/, '') ?? ''
+const NEURAL_ROUTER_URL = (import.meta.env.VITE_KENNETH_AI_ROUTER_URL || 'https://kenneth-ai-neural-router.amedegbekenneth33.workers.dev').replace(/\/$/, '')
 const NEURAL_ROUTER_TOKEN = import.meta.env.VITE_KENNETH_AI_ROUTER_TOKEN ?? ''
 const ANDROID_DEVICE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 const welcome: Message = {
@@ -416,7 +416,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Je n’ai pas pu effectuer ce calcul scientifique : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Tu peux aussi ouvrir KENNETH AI Core → Science Engine pour choisir précisément le domaine et les paramètres.' }
         }
       }
-      if (!reply && NEURAL_ROUTER_URL && !LANGUAGE_API) {
+      if (!reply && NEURAL_ROUTER_URL) {
         try {
           const routerContext = buildChatContext(previousMessages, text)
           if (activeConversation?.summary) routerContext.splice(1, 0, { role: 'system', content: 'Résumé extractif des anciens échanges, à vérifier avec les messages récents :\\n' + activeConversation.summary })
