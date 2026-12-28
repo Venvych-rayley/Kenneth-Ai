@@ -26,7 +26,7 @@ type TextGenerator = (
   options: Record<string, unknown>,
 ) => Promise<unknown>
 
-const MODEL_ID = 'onnx-community/Qwen2.5-0.5B-Instruct'
+const MODEL_ID = 'onnx-community/SmolLM2-135M-Instruct-ONNX-MHA'
 let generator: TextGenerator | null = null
 let loading: Promise<TextGenerator> | null = null
 
@@ -64,33 +64,8 @@ export async function loadLocalLanguageModel(
         model: string,
         options: Record<string, unknown>,
       ) => Promise<TextGenerator>
-      const memory = typeof navigator !== 'undefined'
-        ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-        : undefined
-      const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
-      const hasWebGPU = typeof navigator !== 'undefined'
-        && Boolean((navigator as Navigator & { gpu?: unknown }).gpu)
-      // On lower-memory Android phones, avoid unstable GPU initialization.
-      const preferCpu = isAndroid && typeof memory === 'number' && memory <= 4
+      onProgress?.({ status: 'Modèle léger SmolLM2 · téléchargement initial estimé à 180–220 Mo…' })
       const progress_callback = (progress: ModelProgress) => onProgress?.(progress)
-
-      if (hasWebGPU && !preferCpu) {
-        try {
-          onProgress?.({ status: 'Initialisation WebGPU · les fichiers déjà en cache seront réutilisés…' })
-          return await createPipeline('text-generation', MODEL_ID, {
-            device: 'webgpu',
-            dtype: 'q4f16',
-            progress_callback,
-          })
-        } catch {
-          onProgress?.({ status: 'WebGPU a échoué · bascule vers le moteur CPU…' })
-        }
-      } else if (preferCpu) {
-        onProgress?.({ status: 'Mode CPU sélectionné pour limiter les plantages GPU sur ce téléphone…' })
-      } else {
-        onProgress?.({ status: 'WebGPU indisponible · initialisation du moteur CPU…' })
-      }
-
       return await createPipeline('text-generation', MODEL_ID, {
         dtype: 'q4',
         progress_callback,
@@ -113,7 +88,7 @@ export async function generateLocalReply(
     throw new Error('Le modèle local doit être chargé avant la génération.')
   }
   const output = await generator(history, {
-    max_new_tokens: 256,
+    max_new_tokens: 120,
     temperature: 0.7,
     top_k: 40,
     do_sample: true,
@@ -128,4 +103,19 @@ export async function generateLocalReply(
     if (answer?.content) return answer.content.trim()
   }
   throw new Error('Le modèle a renvoyé une réponse vide ou dans un format inattendu.')
+}
+
+
+/** Removes only Transformers.js model caches; chat history and saved neural models are preserved. */
+export async function clearLocalLanguageModelCache(): Promise<number> {
+  generator = null
+  loading = null
+  if (typeof caches === 'undefined') return 0
+  const names = await caches.keys()
+  const modelCaches = names.filter(name => /transformers|huggingface/i.test(name))
+  let removed = 0
+  for (const name of modelCaches) {
+    if (await caches.delete(name)) removed += 1
+  }
+  return removed
 }
