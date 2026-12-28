@@ -506,7 +506,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         }
       }
       if (requestSequence.current === requestId) {
-        setMessages(current => [...current, reply ?? answerFor(text, previousMessages)].slice(-MAX_MESSAGES))
+        setMessages(current => [...current, reply ?? { id: crypto.randomUUID(), role: 'assistant' as const, text: 'Je ne peux pas encore générer une réponse fiable : les moteurs IA distants sont momentanément indisponibles. Aucune réponse prédéfinie ne sera affichée à la place. Réessaie dans un instant ou vérifie le statut du routeur dans la phase de test.' }].slice(-MAX_MESSAGES))
         setBusy(false)
       }
     })()
