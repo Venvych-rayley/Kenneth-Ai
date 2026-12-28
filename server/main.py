@@ -5,6 +5,10 @@ into the server cache and is never downloaded by the browser.
 """
 from __future__ import annotations
 
+import ast
+import math
+import operator
+import re
 import os
 import threading
 from pathlib import Path
@@ -54,6 +58,49 @@ class GenerateRequest(BaseModel):
     max_new_tokens: int = Field(default=96, ge=1, le=160)
     temperature: float = Field(default=0.7, ge=0.0, le=1.5)
     top_k: int = Field(default=40, ge=1, le=100)
+
+
+def calculate_arithmetic(prompt: str) -> str | None:
+    """Answer a standalone arithmetic expression without relying on the tiny LLM."""
+    expression = prompt.strip().replace("^", "**")
+    if len(expression) > 100 or not re.fullmatch(r"[0-9.()\s+*/%*-]+", expression):
+        return None
+    try:
+        tree = ast.parse(expression, mode="eval")
+        operators = {
+            ast.Add: operator.add,
+            ast.Sub: operator.sub,
+            ast.Mult: operator.mul,
+            ast.Div: operator.truediv,
+            ast.FloorDiv: operator.floordiv,
+            ast.Mod: operator.mod,
+            ast.Pow: operator.pow,
+        }
+
+        def visit(node: ast.AST) -> float:
+            if isinstance(node, ast.Expression):
+                return visit(node.body)
+            if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+                return float(node.value)
+            if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.UAdd, ast.USub)):
+                value = visit(node.operand)
+                return value if isinstance(node.op, ast.UAdd) else -value
+            if isinstance(node, ast.BinOp) and type(node.op) in operators:
+                left, right = visit(node.left), visit(node.right)
+                if isinstance(node.op, ast.Pow) and abs(right) > 8:
+                    raise ValueError("Exponent too large")
+                value = operators[type(node.op)](left, right)
+                if not math.isfinite(value) or abs(value) > 1e100:
+                    raise ValueError("Result out of range")
+                return value
+            raise ValueError("Unsupported expression")
+
+        result = visit(tree)
+        if result.is_integer() and abs(result) < 1e16:
+            return str(int(result))
+        return format(result, ".12g")
+    except (SyntaxError, ValueError, TypeError, ZeroDivisionError, OverflowError):
+        return None
 
 
 def load_model() -> Llama:
@@ -135,6 +182,10 @@ def generate(request: GenerateRequest) -> dict[str, str]:
         messages = normalize_history(request.history, request.prompt)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    arithmetic_answer = calculate_arithmetic(request.prompt)
+    if arithmetic_answer is not None:
+        return {"response": arithmetic_answer, "model": "KENNETH AI deterministic math engine"}
 
     try:
         llm = load_model()
