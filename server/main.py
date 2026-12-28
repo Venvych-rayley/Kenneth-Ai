@@ -19,6 +19,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from huggingface_hub import hf_hub_download
 from llama_cpp import Llama
 from pydantic import BaseModel, Field
+from science_engine import calculate_science
 
 APP_NAME = "KENNETH AI Inference Server"
 MODEL_REPO = os.getenv("KENNETH_MODEL_REPO", "bartowski/SmolLM2-135M-Instruct-GGUF")
@@ -154,6 +155,32 @@ def normalize_history(history: list[Any], prompt: str) -> list[dict[str, str]]:
     if not messages:
         raise ValueError("Le message est vide.")
     return messages
+
+
+class ScienceRequest(BaseModel):
+    domain: str = Field(default="math", max_length=20)
+    operation: str = Field(default="evaluate", max_length=32)
+    expression: str = Field(default="", max_length=240)
+    variable: str = Field(default="x", max_length=2)
+    values: dict[str, Any] = Field(default_factory=dict)
+    lower: str = Field(default="0", max_length=40)
+    upper: str = Field(default="1", max_length=40)
+    point: str = Field(default="0", max_length=40)
+    direction: str = Field(default="+", max_length=2)
+    matrix: list[list[float]] = Field(default_factory=list, max_length=12)
+    matrix_action: str = Field(default="determinant", max_length=20)
+    formula: str = Field(default="", max_length=32)
+    equation: str = Field(default="", max_length=240)
+
+
+@app.post("/calculate")
+def calculate(request: ScienceRequest) -> dict[str, Any]:
+    try:
+        return calculate_science(request.model_dump())
+    except (ValueError, TypeError, ZeroDivisionError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail="Calcul impossible : " + str(exc)) from exc
 
 
 @app.get("/")
