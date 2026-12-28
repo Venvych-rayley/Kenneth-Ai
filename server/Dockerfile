@@ -4,16 +4,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/data/huggingface \
     KENNETH_MODEL_CACHE=/data/models \
-    CMAKE_ARGS="-DGGML_NATIVE=OFF"
+    PIP_PREFER_BINARY=1
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential cmake git libgomp1 && \
+    libgomp1 ca-certificates && \
     rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir --prefer-binary \
+      --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
+      -r requirements.txt
 
 COPY main.py .
 EXPOSE 8000
