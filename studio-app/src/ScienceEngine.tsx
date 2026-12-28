@@ -44,7 +44,7 @@ export default function ScienceEngine() {
           try { matrix = JSON.parse(matrixText); } catch { throw new Error('La matrice doit être un tableau JSON, par exemple [[1,2],[3,4]].'); }
           payload = {domain,operation,expression:'0',matrix,matrix_action:matrixAction};
         } else if (operation === 'statistics') {
-          const numbers = statisticsText.split(/[,;\\s]+/).filter(Boolean).map(Number);
+          const numbers = statisticsText.split(/[,;\s]+/).filter(Boolean).map(Number);
           if (!numbers.length || numbers.some(n=>!Number.isFinite(n))) throw new Error('Entre une liste de nombres valides.');
           payload = {domain,operation,expression:'0',numbers};
         } else payload = {domain,operation,expression,variable,lower,upper,point};
@@ -108,7 +108,7 @@ export default function ScienceEngine() {
         ? <label className="core-label">Équation chimique<input value={equation} onChange={e=>setEquation(e.target.value)} placeholder="H2 + O2 -> H2O"/></label>
         : chemOperation==='molar_mass' ? <label className="core-label">Formule chimique<input value={chemicalFormula} onChange={e=>setChemicalFormula(e.target.value)} placeholder="H2SO4"/></label>
         : <label className="core-label">Valeurs connues (JSON)<textarea rows={4} value={chemValues} onChange={e=>setChemValues(e.target.value)}/></label>}
-      <p className="core-footnote">Éléments pris en charge pour les masses molaires : H, C, N, O, Na, Mg, Al, S, Cl, K, Ca, Fe, Cu, Zn, Ag, Au et plusieurs autres. Les parenthèses sont acceptées. pH : {\"concentration\":0.001} · concentration : {\"amount\":0.2,\"volume\":1} · dilution : trois valeurs parmi c1, v1, c2, v2.</p>
+      <p className="core-footnote">Masses atomiques disponibles pour plusieurs éléments courants. Exemple pH : concentration en H+ = 0,001 mol/L. Pour les autres opérations, entre les valeurs nécessaires en JSON.</p>
     </>}
     <button className="button-primary" onClick={calculate} disabled={busy}>{busy?'Calcul scientifique en cours…':'Exécuter le calcul'}</button>
     {error&&<div className="core-warning" role="alert"><b>Calcul non effectué</b><span>{error}</span></div>}
