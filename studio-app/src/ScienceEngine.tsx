@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 
 type Domain = 'math' | 'physics' | 'chemistry';
 type GraphPoint = { x: number; y: number | null };
-type Result = { result?: string; exact?: string; approximation?: string | null; unit?: string; steps?: string[]; engine?: string; detail?: string; explanation?: string; graph?: { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; points: GraphPoint[] } | null };
+type Result = { result?: string; exact?: string; approximation?: string | null; unit?: string; steps?: string[]; engine?: string; detail?: string; explanation?: string; graph?: { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; area_lower?: number; area_upper?: number; points: GraphPoint[] } | null };
 
 const API = 'https://kenneth-ai-inference.onrender.com';
 const physicsOptions = [
@@ -141,11 +141,16 @@ export default function ScienceEngine() {
               const segment=(drawing?'L':'M')+px(point.x).toFixed(2)+','+py(point.y).toFixed(2);
               drawing=true;return segment;
             }).filter(Boolean).join(' ');
+            const areaPoints=g.points.filter(point=>point.y!==null&&g.area_lower!==undefined&&g.area_upper!==undefined&&point.x>=g.area_lower&&point.x<=g.area_upper);
+            const areaPath=areaPoints.length>1
+              ? 'M'+px(areaPoints[0].x)+','+py(0)+' '+areaPoints.map(point=>'L'+px(point.x)+','+py(point.y as number)).join(' ')+' L'+px(areaPoints[areaPoints.length-1].x)+','+py(0)+' Z'
+              : '';
             return <g>
               {Array.from({length:6},(_,i)=><line key={'h'+i} x1={left} x2={right} y1={top+i*(bottom-top)/5} y2={top+i*(bottom-top)/5} className="science-grid-line"/>)}
               {Array.from({length:7},(_,i)=><line key={'v'+i} y1={top} y2={bottom} x1={left+i*(right-left)/6} x2={left+i*(right-left)/6} className="science-grid-line"/>)}
               {zeroX!==null&&<line x1={zeroX} x2={zeroX} y1={top} y2={bottom} className="science-axis"/>}
               {zeroY!==null&&<line x1={left} x2={right} y1={zeroY} y2={zeroY} className="science-axis"/>}
+              {areaPath&&<path d={areaPath} className="science-area" />}
               <path d={path} className="science-curve" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
               <text x={left} y="320" className="science-axis-label">{g.x_min}</text>
               <text x={right} y="320" textAnchor="end" className="science-axis-label">{g.x_max}</text>
@@ -154,7 +159,7 @@ export default function ScienceEngine() {
             </g>;
           })()}
         </svg>
-        <small>Courbe échantillonnée numériquement. Les discontinuités et valeurs non réelles sont laissées sans tracé.</small>
+        <small>{result.graph.area_lower!==undefined?'La zone colorée représente l’aire algébrique entre les bornes de l’intégrale. ':''}Courbe échantillonnée numériquement. Les discontinuités et valeurs non réelles sont laissées sans tracé.</small>
       </div>}
       {result.explanation&&<p className="science-explanation">{result.explanation}</p>}
       <div className="science-help-prompt"><b>Besoin d'un accompagnement supplémentaire ?</b><p>Tu peux demander une explication plus simple, un autre exemple, une vérification de tes étapes ou un exercice similaire corrigé.</p></div>
