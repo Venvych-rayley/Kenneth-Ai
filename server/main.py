@@ -225,9 +225,24 @@ def generate(request: GenerateRequest) -> dict[str, str]:
 
     arithmetic_answer = calculate_arithmetic(request.prompt)
     if arithmetic_answer is not None:
-        return {"response": arithmetic_answer, "model": "KENNETH AI deterministic math engine"}
+        normalized = request.prompt.strip().replace("×", "*").replace("÷", "/").replace("−", "-")
+        return {"response": "### Résolution\n\n**Expression :** " + normalized +
+                "\n\n**Méthode :** respecter les parenthèses, puis les puissances, les multiplications/divisions et enfin les additions/soustractions.\n\n**Calcul :** " + normalized + " = " + arithmetic_answer +
+                "\n\n**Résultat :** " + arithmetic_answer +
+                "\n\nSouhaites-tu que je détaille davantage une étape ou que je te propose un exercice similaire ?",
+                "model": "KENNETH AI deterministic math engine"}
 
     try:
+        messages.insert(0, {"role": "system", "content": (
+            "Tu es KENNETH AI, un assistant pédagogique patient et rigoureux. "
+            "Réponds dans la langue de l'utilisateur, en français si la demande est en français. "
+            "Ne donne pas seulement la réponse finale : explique brièvement le raisonnement en étapes numérotées, "
+            "présente la formule ou la méthode avant le calcul, détaille les substitutions et les unités si nécessaire, "
+            "puis donne une conclusion clairement identifiable. Ajoute une courte précision utile ou un exemple lorsque cela aide. "
+            "Termine naturellement en proposant une aide complémentaire précise, sans poser plusieurs questions. "
+            "N'invente jamais de calculs, de sources ou de résultats. Si une demande nécessite un moteur scientifique exact, "
+            "indique les limites et oriente vers le laboratoire de calcul."
+        )})
         llm = load_model()
         with _generation_lock:
             result = llm.create_chat_completion(
