@@ -133,29 +133,6 @@ const suggestions = [
   'Ouvre le laboratoire mathématique.',
 ]
 
-function answerFor(question: string, history: Message[]): Message {
-  const q = question.toLocaleLowerCase()
-  const make = (text: string, label?: string, module?: Module): Message => ({
-    id: crypto.randomUUID(), role: 'assistant', text,
-    ...(label && module ? { action: { label, module } } : {}),
-  })
-  if (/^(et|puis|ensuite|pourquoi|comment ça|explique|continue)\b/.test(q) && history.some(item => item.role === 'user')) {
-    const previous = [...history].reverse().find(item => item.role === 'user')?.text ?? ''
-    const lower = previous.toLocaleLowerCase()
-    const topic = /image|photo|dessin/.test(lower) ? 'image' : /personnage|portrait/.test(lower) ? 'personnage' : /audio|voix|son/.test(lower) ? 'audio' : /vidéo|video|film/.test(lower) ? 'vidéo' : 'ce sujet'
-    return make('Tu fais probablement référence à notre échange sur « ' + topic + ' ». Précise la partie que tu veux approfondir et je t’orienterai vers le module correspondant. Je conserve les derniers messages dans cette conversation sur cet appareil.')
-  }
-  if (/bonjour|salut|bonsoir|hello|hi\b/.test(q)) return make('Bonjour ! Je suis l’assistant intégré de KENNETH AI STUDIO. Je peux te guider dans les espaces du studio et t’aider à utiliser les outils déjà présents. Que souhaites-tu faire ?')
-  if (/personnage|character|portrait/.test(q)) return make('Pour préparer un personnage, ouvre Character Studio. Tu peux y enregistrer son nom, son apparence, ses vêtements, sa personnalité, sa voix et son histoire. La génération de portraits cohérents reste une fonction à connecter au moteur visuel.', 'Ouvrir Character Studio', 'characters')
-  if (/image|photo|dessin|diffusion|génér/.test(q)) return make('Image Studio permet actuellement de créer des visuels procéduraux et de les exporter. Le moteur de diffusion entraînable est développé dans le dossier training, mais il doit encore être relié à l’interface web et entraîné sur un jeu d’images adapté. Je ne présenterai pas cette génération comme déjà opérationnelle.', 'Ouvrir Image Studio', 'visual')
-  if (/dataset|donnée|entra[iî]n|appren/.test(q)) return make('Dans Dataset & apprentissage, tu peux importer et organiser des images, ajouter des descriptions et préparer les données. Pour entraîner le modèle de diffusion, le pipeline Python se trouve dans le dossier training. Il faut un ordinateur ou un environnement de calcul compatible pour exécuter cet entraînement.', 'Ouvrir Dataset Studio', 'dataset')
-  if (/math|calcul|équation|matrice|dériv/.test(q)) return make('Le laboratoire mathématique contient des outils de calcul, dérivation, intégration et matrices. Ouvre KENNETH AI Core puis sélectionne Mathématiques.', 'Ouvrir KENNETH AI Core', 'core')
-  if (/audio|voix|parle|parler|transcri|micro|son/.test(q)) return make('KENNETH AI Core regroupe les fonctions audio, voix et transcription. Certaines fonctions utilisent les capacités du navigateur ou téléchargent un petit modèle de reconnaissance vocale.', 'Ouvrir KENNETH AI Core', 'core')
-  if (/vidéo|video|film|scène|scenario|scénario|histoire/.test(q)) return make('Pour structurer un film, commence dans Projets & scénario. Le moteur vidéo actuel sait produire des séquences procédurales exportables ; la génération vidéo réaliste et la cohérence avancée des personnages restent à développer.', 'Ouvrir Projets & scénario', 'story')
-  if (/aide|fonction|capabilit|faire|module|studio/.test(q)) return make('Le studio contient plusieurs espaces : Projets & scénario, Character Studio, Image Studio, Dataset & apprentissage et KENNETH AI Core. Je peux t’orienter vers chacun. Mon moteur conversationnel actuel est une première version locale à règles : il ne possède pas encore un grand modèle de langage entraîné.', 'Voir le tableau de bord', 'overview')
-  return make('Pour répondre librement aux questions générales, charge d’abord le modèle conversationnel avec le bouton au-dessus du chat. Sans ce modèle, je peux seulement fournir des réponses de démonstration et orienter vers les modules du studio.')
-}
-
 export default function Assistant({ onOpenModule }: { onOpenModule: (module: Module) => void }) {
   const [conversationState, setConversationState] = useState<ConversationState>(loadConversationState)
   const activeConversationId = conversationState.activeId
