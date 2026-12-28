@@ -111,6 +111,10 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
                   "standard_deviation": sp.sstr(sp.N(sp.sqrt(variance), 12)),
                   "minimum": str(min(numbers)), "maximum": str(max(numbers))}
         steps.append("Statistiques descriptives calculées sur " + str(len(numbers)) + " valeurs.")
+        rendered = "\\n".join(f"{key} : {value}" for key, value in result.items())
+        return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
+                "approximation": None, "steps": steps,
+                "engine": "KENNETH AI Statistical Mathematics Engine"}
     elif op == "matrix":
         rows = data.get("matrix")
         if not isinstance(rows, list) or not rows or len(rows) > 12:
@@ -293,6 +297,7 @@ def chemistry_calculate(data: dict[str, Any]) -> dict[str, Any]:
         coeff=[int(v*lcm) for v in vector]
         common=reduce(gcd,[abs(v) for v in coeff if v])
         coeff=[v//common for v in coeff]
+        if all(v<0 for v in coeff): coeff=[-v for v in coeff]
         if any(v<=0 for v in coeff): raise ValueError("Cette réaction nécessite une vérification manuelle.")
         formatted=" + ".join((str(coeff[i])+" " if coeff[i]!=1 else "")+reactants[i] for i in range(len(reactants)))+" -> "+" + ".join((str(coeff[len(reactants)+i])+" " if coeff[len(reactants)+i]!=1 else "")+products[i] for i in range(len(products)))
         return {"domain":"chemistry","result":formatted,"steps":["Réaction initiale : "+equation,"Atomes recensés : "+", ".join(elements),"Coefficients entiers minimaux : "+", ".join(map(str,coeff)),"Équation équilibrée : "+formatted],"engine":"KENNETH AI Stoichiometry Engine"}
