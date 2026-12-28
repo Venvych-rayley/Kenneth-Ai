@@ -1,7 +1,8 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { searchLocalDocuments, tokenizeSearchText } from './core/localSearch'
 
 type LocalDocument = { id:string; title:string; fileName:string; license:string; content:string; addedAt:number; words:number }
-type Hit = { document:LocalDocument; score:number; excerpt:string }
+type Hit = { document:LocalDocument; score:number; excerpt:string; matchedTerms:string[] }
 const DB_NAME='kenneth-ai-local-knowledge'
 const STORE='documents'
 const MAX_FILE_BYTES=1024*1024
@@ -35,26 +36,9 @@ function cleanText(raw:string,fileName:string):string{
  }
  return raw.replace(/\\r/g,'').replace(/[ \\t]+/g,' ').replace(/\\n{3,}/g,'\\n\\n').trim()
 }
-function terms(value:string):string[]{return value.toLocaleLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').match(/[\\p{L}\\p{N}]{2,}/gu)??[]}
+function terms(value:string):string[]{return tokenizeSearchText(value)}
 function searchDocuments(documents:LocalDocument[],query:string):Hit[]{
- const queryTerms=terms(query);if(!queryTerms.length)return []
- const unique=[...new Set(queryTerms)]
- return documents.map(document=>{
-  const title=terms(document.title).join(' ')
-  const body=terms(document.content)
-  const counts=new Map<string,number>()
-  body.forEach(term=>counts.set(term,(counts.get(term)??0)+1))
-  let score=0
-  unique.forEach(term=>{const frequency=counts.get(term)??0;if(frequency)score+=(1+Math.log(frequency))*((title.includes(term)?3:1));if(title.includes(term))score+=2})
-  const normalized=document.content.toLocaleLowerCase()
-  const phrase=query.trim().toLocaleLowerCase()
-  if(phrase.length>3&&normalized.includes(phrase))score+=8
-  if(score<=0)return null
-  const first=unique.map(term=>normalized.indexOf(term)).filter(index=>index>=0).sort((a,b)=>a-b)[0]??0
-  const start=Math.max(0,first-180)
-  const excerpt=(start>0?'…':'')+document.content.slice(start,start+520)+(start+520<document.content.length?'…':'')
-  return {document,score,excerpt}
- }).filter((hit):hit is Hit=>hit!==null).sort((a,b)=>b.score-a.score).slice(0,12)
+ return searchLocalDocuments(documents,query,12)
 }
 
 export default function KnowledgeStudio(){
@@ -101,7 +85,7 @@ export default function KnowledgeStudio(){
     <button className="button-primary" type="submit" disabled={!files.length||busy}>{busy?'Indexation…':'Indexer sur cet appareil'}</button><small className="muted">Les documents ne sont pas envoyés sur Internet. Importe uniquement les fichiers que tu peux utiliser.</small>
    </form>
    <div className="panel"><div className="eyebrow">RECHERCHE LOCALE</div><h2>Interroger les documents</h2><form className="knowledge-search" onSubmit={runSearch}><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Ex. intelligence artificielle, histoire…"/><button className="button-primary" disabled={!query.trim()||busy}>Rechercher</button></form>
-    <div className="knowledge-results">{hits.map(hit=><article className="knowledge-hit" key={hit.document.id}><button type="button" className="knowledge-hit-title" onClick={()=>setExpanded(expanded===hit.document.id?null:hit.document.id)}><b>{hit.document.title}</b><span>{hit.document.fileName} · {hit.document.words} mots</span></button><p>{expanded===hit.document.id?hit.document.content:hit.excerpt}</p><small>Licence : {hit.document.license} · Pertinence : {hit.score.toFixed(1)}</small></article>)}{hits.length===0&&<p className="muted">Aucun résultat affiché. Saisis un mot ou une expression puis lance une recherche.</p>}</div>
+    <div className="knowledge-results">{hits.map(hit=><article className="knowledge-hit" key={hit.document.id}><button type="button" className="knowledge-hit-title" onClick={()=>setExpanded(expanded===hit.document.id?null:hit.document.id)}><b>{hit.document.title}</b><span>{hit.document.fileName} · {hit.document.words} mots</span></button><p>{expanded===hit.document.id?hit.document.content:hit.excerpt}</p><small>Licence : {hit.document.license} · Pertinence : {hit.score.toFixed(2)} · Termes : {hit.matchedTerms.join(', ')}</small></article>)}{hits.length===0&&<p className="muted">Aucun résultat affiché. Saisis un mot ou une expression puis lance une recherche.</p>}</div>
    </div>
   </div>
   <div className="panel knowledge-sources"><div className="section-heading"><div><div className="eyebrow">INDEX LOCAL · INDEXEDDB</div><h2>Documents enregistrés ({documents.length}/{MAX_DOCUMENTS})</h2></div><button className="button-quiet" type="button" onClick={()=>void getDocuments().then(setDocuments)} disabled={busy}>Actualiser</button></div>
