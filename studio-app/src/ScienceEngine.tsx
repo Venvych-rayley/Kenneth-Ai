@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 
 type Domain = 'math' | 'physics' | 'chemistry';
-type Result = { result?: string; exact?: string; approximation?: string | null; unit?: string; steps?: string[]; engine?: string; detail?: string };
+type GraphPoint = { x: number; y: number | null };
+type Result = { result?: string; exact?: string; approximation?: string | null; unit?: string; steps?: string[]; engine?: string; detail?: string; explanation?: string; graph?: { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; points: GraphPoint[] } | null };
 
 const API = 'https://kenneth-ai-inference.onrender.com';
 const physicsOptions = [
@@ -113,10 +114,50 @@ export default function ScienceEngine() {
     <button className="button-primary" onClick={calculate} disabled={busy}>{busy?'Calcul scientifique en cours…':'Exécuter le calcul'}</button>
     {error&&<div className="core-warning" role="alert"><b>Calcul non effectué</b><span>{error}</span></div>}
     {result&&<div className="core-output" aria-live="polite">
-      <b>Résultat scientifique</b>
+      <b>RÉSOLUTION DÉTAILLÉE</b>
       <h3 style={{overflowWrap:'anywhere'}}>{result.result}{result.unit?' '+result.unit:''}</h3>
-      {result.approximation&&result.approximation!==result.result&&<p>Valeur approchée : {result.approximation}</p>}
-      {result.steps?.map((step,i)=><p key={i}>{i+1}. {step}</p>)}
+      {result.approximation&&result.approximation!==result.result&&<p><b>Valeur approchée :</b> {result.approximation}</p>}
+      {result.steps?.length ? <div className="science-solution-steps">
+        <h4>Étapes de la solution</h4>
+        {result.steps.map((step,i)=><div className="science-solution-step" key={i}><span>{i+1}</span><p>{step}</p></div>)}
+      </div> : null}
+      {result.graph&&<div className="science-graph">
+        <h4>Représentation graphique</h4>
+        <p>Courbe de f({result.graph.variable}) = {result.graph.expression}</p>
+        <svg viewBox="0 0 640 340" role="img" aria-label="Graphique de la fonction" className="science-graph-svg">
+          {(() => {
+            const g=result.graph!;
+            const left=48,right=612,top=22,bottom=292;
+            const ySpan=Math.max(1e-9,g.y_max-g.y_min);
+            const pad=ySpan*0.08;
+            const ymin=g.y_min-pad,ymax=g.y_max+pad;
+            const px=(x:number)=>left+(x-g.x_min)/(g.x_max-g.x_min)*(right-left);
+            const py=(y:number)=>bottom-(y-ymin)/(ymax-ymin)*(bottom-top);
+            const zeroX=g.x_min<=0&&g.x_max>=0?px(0):null;
+            const zeroY=ymin<=0&&ymax>=0?py(0):null;
+            let drawing=false;
+            const path=g.points.map(point=>{
+              if(point.y===null){drawing=false;return '';}
+              const segment=(drawing?'L':'M')+px(point.x).toFixed(2)+','+py(point.y).toFixed(2);
+              drawing=true;return segment;
+            }).filter(Boolean).join(' ');
+            return <g>
+              {Array.from({length:6},(_,i)=><line key={'h'+i} x1={left} x2={right} y1={top+i*(bottom-top)/5} y2={top+i*(bottom-top)/5} className="science-grid-line"/>)}
+              {Array.from({length:7},(_,i)=><line key={'v'+i} y1={top} y2={bottom} x1={left+i*(right-left)/6} x2={left+i*(right-left)/6} className="science-grid-line"/>)}
+              {zeroX!==null&&<line x1={zeroX} x2={zeroX} y1={top} y2={bottom} className="science-axis"/>}
+              {zeroY!==null&&<line x1={left} x2={right} y1={zeroY} y2={zeroY} className="science-axis"/>}
+              <path d={path} className="science-curve" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
+              <text x={left} y="320" className="science-axis-label">{g.x_min}</text>
+              <text x={right} y="320" textAnchor="end" className="science-axis-label">{g.x_max}</text>
+              <text x={left+4} y="15" className="science-axis-label">y max : {g.y_max.toPrecision(4)}</text>
+              <text x={left+4} y="306" className="science-axis-label">y min : {g.y_min.toPrecision(4)}</text>
+            </g>;
+          })()}
+        </svg>
+        <small>Courbe échantillonnée numériquement. Les discontinuités et valeurs non réelles sont laissées sans tracé.</small>
+      </div>}
+      {result.explanation&&<p className="science-explanation">{result.explanation}</p>}
+      <div className="science-help-prompt"><b>Besoin d'un accompagnement supplémentaire ?</b><p>Tu peux demander une explication plus simple, un autre exemple, une vérification de tes étapes ou un exercice similaire corrigé.</p></div>
       <small>{result.engine}</small>
     </div>}
     <div className="core-warning"><b>Précision et limites</b><span>Le moteur utilise des méthodes symboliques et des constantes physiques. Pour une expérience réelle, vérifie les unités, les hypothèses et les données expérimentales. Les résultats ne remplacent pas une validation scientifique.</span></div>
