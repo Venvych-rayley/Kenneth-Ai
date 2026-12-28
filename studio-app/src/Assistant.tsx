@@ -416,7 +416,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Je n’ai pas pu effectuer ce calcul scientifique : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Tu peux aussi ouvrir KENNETH AI Core → Science Engine pour choisir précisément le domaine et les paramètres.' }
         }
       }
-      if (!reply && NEURAL_ROUTER_URL) {
+      if (!reply && NEURAL_ROUTER_URL && !LANGUAGE_API) {
         try {
           const routerContext = buildChatContext(previousMessages, text)
           if (activeConversation?.summary) routerContext.splice(1, 0, { role: 'system', content: 'Résumé extractif des anciens échanges, à vérifier avec les messages récents :\\n' + activeConversation.summary })
@@ -450,7 +450,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             body: JSON.stringify({
               prompt: text,
               history: [
-                ...(activeConversation?.summary ? ['Résumé extractif antérieur (à utiliser avec prudence) :\\n' + activeConversation.summary] : []),
+                ...(activeConversation?.summary ? [{ role: 'system', content: 'Résumé des anciens échanges, à utiliser uniquement s’il est pertinent :\\n' + activeConversation.summary }] : []),
+                ...findLocalMemories(longMemories, text).slice(0, 3).map((item, index) => ({
+                  role: 'system',
+                  content: 'Mémoire utilisateur ' + (index + 1) + ' (' + item.title + ') : ' + item.content.slice(0, 500),
+                })),
                 ...buildApiHistory(previousMessages),
               ],
               max_new_tokens: 140,
