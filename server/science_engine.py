@@ -65,7 +65,7 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
         for key, value in substitutions.items():
             if str(key) not in {"x", "y", "z", "t", "a", "b", "c", "n"}:
                 raise ValueError("Variable de substitution non autorisée.")
-            mapping[sp.Symbol(str(key))] = sp.sympify(str(value))
+            mapping[sp.Symbol(str(key))] = parse_math(str(value))
         result = expression.subs(mapping)
         steps.append("Substitutions : " + (str(mapping) if mapping else "aucune"))
     elif op == "simplify":
@@ -84,11 +84,11 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
         result = sp.integrate(expression, variable)
         steps.append("Primitive recherchée par rapport à " + variable_name + ".")
     elif op == "definite_integral":
-        a, b = sp.sympify(str(data.get("lower", "0"))), sp.sympify(str(data.get("upper", "1")))
+        a, b = parse_math(str(data.get("lower", "0"))), parse_math(str(data.get("upper", "1")))
         result = sp.integrate(expression, (variable, a, b))
         steps.extend(["Bornes : " + str(a) + " à " + str(b), "Intégration exacte si elle est disponible."])
     elif op == "limit":
-        point = sp.sympify(str(data.get("point", "0")))
+        point = parse_math(str(data.get("point", "0"))
         direction = str(data.get("direction", "+"))
         if direction not in {"+", "-", "+-"}: raise ValueError("Direction de limite invalide.")
         result = sp.limit(expression, variable, point, dir=direction)
@@ -143,7 +143,7 @@ PHYSICS = {
     "wave_speed": ("v = f * wavelength", "v", "m/s"),
     "gravitational_force": ("F = G * m1 * m2 / r^2", "F", "newton"),
 }
-PHYSICS_CONSTANTS = {"g": 9.80665, "G": 6.67430e-11, "c": 299792458,
+PHYSICS_CONSTANTS = {"g": 9.80665, "G": 6.67430e-11,
                      "h": 6.62607015e-34, "kB": 1.380649e-23,
                      "e_charge": 1.602176634e-19, "R_gas": 8.314462618}
 
