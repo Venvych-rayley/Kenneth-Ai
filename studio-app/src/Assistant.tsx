@@ -7,7 +7,8 @@ import { createExtractiveSummary } from './core/conversationSummary'
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type KnowledgeSource = { title?: string; source_name?: string; license?: string; content?: string }
 type AssistantGraphData = { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; area_lower?: number; area_upper?: number; points: Array<{x:number;y:number|null}> };
-type AssistantTableData = { headers: string[]; rows: Array<Array<string | number>> };\ntype AssistantDiagramData = { kind: 'right_triangle' | 'circle'; title: string };
+type AssistantTableData = { headers: string[]; rows: Array<Array<string | number>> };
+type AssistantDiagramData = { kind: 'right_triangle' | 'circle'; title: string };
 type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[]; graph?: AssistantGraphData | null; table?: AssistantTableData | null; diagram?: AssistantDiagramData | null }
 
 const MEMORY_KEY = 'kenneth-ai-conversations-v1'
