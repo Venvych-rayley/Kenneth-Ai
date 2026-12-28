@@ -14,7 +14,7 @@ export function createTaskPlan(input:string):TaskPlan {
   const original=input.trim();
   if (!original) throw new Error('Écris une demande avant de lancer le planificateur.');
   const parts=original
-    .split(/\\s*(?:;|\\bpuis\\b|\\bensuite\\b|\\bet après\\b|\\bafter that\\b|\\bthen\\b)\\s*/i)
+    .split(/\s*(?:;|\bpuis\b|\bensuite\b|\bet après\b|\bafter that\b|\bthen\b)\s*/i)
     .map(part=>part.trim())
     .filter(Boolean);
   if (parts.length>5) throw new Error('La première version accepte jusqu’à 5 étapes par demande.');
