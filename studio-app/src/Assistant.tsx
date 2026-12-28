@@ -371,6 +371,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setBusy(true)
     void (async () => {
       let reply: Message | null = null
+      let remoteFailure = ''
       const lowerText = text.toLocaleLowerCase()
       const asksForDiagram = /(?:dessine|dessiner|schéma|schema|représente|representer|illustre)/i.test(lowerText)
       const diagram: AssistantDiagramData | null = asksForDiagram && /triangle rectangle|triangle rectangulaire/i.test(lowerText) ? { kind: 'right_triangle', title: 'Triangle rectangle' } : asksForDiagram && /cercle|disque/i.test(lowerText) ? { kind: 'circle', title: 'Cercle et rayon' } : null
@@ -416,7 +417,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             const sources = Array.isArray(data.sources) ? data.sources.filter(item => item && typeof item.url === 'string') : []
             reply = { id: crypto.randomUUID(), role: 'assistant', text: content.trim(), ...(sources.length ? { sources } : {}) }
           }
-        } catch {
+        } catch (error) {
+          remoteFailure = 'Routeur IA : ' + (error instanceof Error ? error.message : 'erreur réseau inconnue')
           reply = null
         }
       }
@@ -434,8 +436,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
                   content: 'Mémoire utilisateur ' + (index + 1) + ' (' + item.title + ') : ' + item.content.slice(0, 500),
                 })),
                 ...buildApiHistory(previousMessages).slice(-8),
-              ],
-              max_new_tokens: 140,
+              ].slice(-4),
+              max_new_tokens: 96,
               temperature: 0.7,
               top_k: 40,
             }),
@@ -446,7 +448,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           if (typeof data.response === 'string' && data.response.trim()) {
             reply = { id: crypto.randomUUID(), role: 'assistant', text: data.response.trim(), ...(Array.isArray(data.sources) && data.sources.length ? { sources: data.sources } : {}) }
           }
-        } catch {
+        } catch (error) {
+          remoteFailure = [remoteFailure, 'Serveur Render : ' + (error instanceof Error ? error.message : 'erreur réseau inconnue')].filter(Boolean).join(' · ')
           reply = null
         }
       }
@@ -483,7 +486,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         }
       }
       if (requestSequence.current === requestId) {
-        setMessages(current => [...current, reply ?? { id: crypto.randomUUID(), role: 'assistant' as const, text: 'Je ne peux pas encore générer une réponse fiable : les moteurs IA distants sont momentanément indisponibles. Aucune réponse prédéfinie ne sera affichée à la place. Réessaie dans un instant ou vérifie le statut du routeur dans la phase de test.' }].slice(-MAX_MESSAGES))
+        setMessages(current => [...current, reply ?? { id: crypto.randomUUID(), role: 'assistant' as const, text: 'Je ne peux pas encore générer une réponse fiable : les moteurs IA distants sont momentanément indisponibles. Aucune réponse prédéfinie ne sera affichée à la place.' + (remoteFailure ? '\\n\\nDétail technique : ' + remoteFailure : '') + '\\n\\nRéessaie dans un instant ou vérifie le statut du routeur dans la phase de test.' }].slice(-MAX_MESSAGES))
         setBusy(false)
       }
     })()
