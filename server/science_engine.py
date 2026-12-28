@@ -49,6 +49,64 @@ def _format(value: Any) -> str:
     return str(value)
 
 
+
+def _graph_data(expression: sp.Expr, variable: sp.Symbol, lower: float = -10.0, upper: float = 10.0) -> dict[str, Any] | None:
+    """Return bounded real samples for a lightweight frontend graph."""
+    try:
+        if not lower < upper or max(abs(lower), abs(upper)) > 1e6:
+            return None
+        points = []
+        for index in range(121):
+            x_value = lower + (upper - lower) * index / 120
+            y_value = complex(sp.N(expression.subs(variable, x_value), 14))
+            y = round(y_value.real, 8) if abs(y_value.imag) < 1e-9 and abs(y_value.real) < 1e8 else None
+            points.append({"x": round(x_value, 6), "y": y})
+        finite = [p["y"] for p in points if p["y"] is not None]
+        if len(finite) < 3 or max(finite) - min(finite) > 1e8:
+            return None
+        return {"variable": str(variable), "expression": str(expression), "x_min": lower, "x_max": upper,
+                "y_min": min(finite), "y_max": max(finite), "points": points}
+    except Exception:
+        return None
+
+
+def _math_solution_steps(op: str, expression: sp.Expr, variable: sp.Symbol, result: Any,
+                         data: dict[str, Any]) -> list[str]:
+    steps = ["Fonction de départ : f(" + str(variable) + ") = " + str(expression)]
+    if op == "differentiate":
+        steps += ["On dérive chaque terme par rapport à " + str(variable) + ".",
+                  "Règles : (u + v)' = u' + v' ; (xⁿ)' = n·xⁿ⁻¹.",
+                  "Dérivée obtenue : f'(" + str(variable) + ") = " + str(result)]
+    elif op == "integrate":
+        steps += ["On cherche une primitive F telle que F' = f.",
+                  "On applique les règles de primitives à chaque terme.",
+                  "Primitive : F(" + str(variable) + ") = " + str(result) + " + C"]
+    elif op == "definite_integral":
+        a, b = parse_math(str(data.get("lower", "0"))), parse_math(str(data.get("upper", "1")))
+        primitive = sp.integrate(expression, variable)
+        steps += ["Bornes : a = " + str(a) + " et b = " + str(b) + ".",
+                  "Primitive : F(x) = " + str(primitive) + ".",
+                  "Théorème fondamental : ∫ₐᵇ f(x) dx = F(b) − F(a).",
+                  "Application : F(" + str(b) + ") − F(" + str(a) + ") = " + str(result) + ".",
+                  "Il s'agit d'une aire algébrique : les parties sous l'axe des abscisses sont négatives."]
+    elif op == "solve":
+        steps += ["On pose f(" + str(variable) + ") = 0.",
+                  "On recherche les valeurs qui annulent l'expression.",
+                  "Ensemble des solutions : " + str(result)]
+    elif op == "limit":
+        steps += ["On étudie le comportement de la fonction au voisinage du point demandé.",
+                  "On applique les règles de limites et les simplifications symboliques.",
+                  "Limite obtenue : " + str(result)]
+    elif op == "evaluate":
+        steps += ["On remplace les variables par les valeurs fournies.",
+                  "On respecte les priorités opératoires.",
+                  "Valeur obtenue : " + str(result)]
+    else:
+        steps += ["Transformation symbolique : " + op + ".",
+                  "Résultat après traitement exact : " + str(result)]
+    return steps
+
+
 def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
     op = str(data.get("operation", "evaluate")).lower()
     expression = parse_math(str(data.get("expression", "")))
@@ -132,14 +190,32 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
     else:
         raise ValueError("Opération mathématique non prise en charge.")
     if isinstance(result, sp.MatrixBase):
-        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
-    elif isinstance(result, list):
-        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
+        rendered = str(result)
+        approximation = None
+    elif isinstance(result, (list, tuple)):
+        rendered = ", ".join(map(str, result))
+        approximation = None
     else:
-        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
+        rendered = str(result)
+        approximation = str(sp.N(result, 14)) if getattr(result, "is_number", False) else None
+    if op not in {"matrix", "statistics"}:
+        steps = _math_solution_steps(op, expression, variable, result, data)
+    graph = None
+    if op not in {"matrix", "statistics"}:
+        graph_lower, graph_upper = -10.0, 10.0
+        if op == "definite_integral":
+            try:
+                graph_lower = float(sp.N(parse_math(str(data.get("lower", "0")))))
+                graph_upper = float(sp.N(parse_math(str(data.get("upper", "1")))))
+                if graph_lower == graph_upper:
+                    graph_lower, graph_upper = -10.0, 10.0
+            except Exception:
+                pass
+        graph = _graph_data(expression, variable, graph_lower, graph_upper)
     return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
-            "approximation": str(sp.N(result, 14)) if not isinstance(result, (list, sp.MatrixBase)) else None,
-            "steps": steps, "engine": "KENNETH AI Symbolic Mathematics Engine (SymPy)"}
+            "approximation": approximation, "steps": steps, "graph": graph,
+            "explanation": "Les étapes détaillent la méthode symbolique. Le graphique représente la fonction de départ.",
+            "engine": "KENNETH AI Symbolic Mathematics Engine (SymPy)"}
 
 
 PHYSICS = {
