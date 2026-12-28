@@ -7,7 +7,6 @@ export type SearchDocument = {
   id: string
   title: string
   content: string
-  [key: string]: unknown
 }
 export type SearchHit<T extends SearchDocument = SearchDocument> = {
   document: T
@@ -55,7 +54,7 @@ function buildIndex<T extends SearchDocument>(documents: T[]): IndexedDocument<T
     }
   })
 }
-function makeExcerpt(content: string, positions: number[], queryTerms: string[]): string {
+function makeExcerpt(content: string, positions: number[]): string {
   const words = content.split(/\s+/)
   const target = positions.length
     ? Math.min(words.length - 1, Math.max(0, Math.floor(positions[0] * words.length / Math.max(1, tokenizeSearchText(content).length))))
@@ -93,7 +92,10 @@ export function searchLocalDocuments<T extends SearchDocument>(
         const prefix = [...item.postings.entries()].find(([candidate]) => candidate.startsWith(term) && term.length >= 4)
         if (prefix) { matched = prefix[0]; posting = prefix[1] }
       }
-      if (!posting) continue
+      if (!posting) {
+        if (item.titleTerms.has(term)) { score += 2.8; matchedTerms.push(term) }
+        continue
+      }
       matchedTerms.push(term)
       positions.push(...posting.positions)
       const df = index.filter(candidate => candidate.postings.has(matched)).length
@@ -109,7 +111,7 @@ export function searchLocalDocuments<T extends SearchDocument>(
     hits.push({
       document: item.document,
       score,
-      excerpt: makeExcerpt(item.document.content, positions.sort((a,b)=>a-b), matchedTerms),
+      excerpt: makeExcerpt(item.document.content, positions.sort((a,b)=>a-b)),
       matchedTerms,
     })
   }
