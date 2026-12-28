@@ -1,0 +1,269 @@
+"""Deterministic scientific calculation engines for KENNETH AI."""
+from __future__ import annotations
+
+import re
+from fractions import Fraction
+from math import gcd
+from functools import reduce
+from typing import Any
+
+import sympy as sp
+from sympy.parsing.sympy_parser import (
+    parse_expr, standard_transformations, implicit_multiplication_application,
+    convert_xor,
+)
+
+TRANSFORMS = standard_transformations + (implicit_multiplication_application, convert_xor)
+SAFE_GLOBALS = {
+    "__builtins__": {},
+    "Symbol": sp.Symbol, "Integer": sp.Integer, "Float": sp.Float,
+    "Rational": sp.Rational, "Add": sp.Add, "Mul": sp.Mul, "Pow": sp.Pow,
+}
+SAFE_LOCALS = {
+    name: getattr(sp, name) for name in (
+        "sin cos tan asin acos atan sinh cosh tanh sqrt exp log Abs "
+        "pi E oo factorial gamma erf floor ceiling Min Max"
+    ).split()
+}
+SAFE_LOCALS.update({"ln": sp.log, "abs": sp.Abs})
+
+
+def parse_math(text: str) -> sp.Expr:
+    source = text.strip()
+    if not source or len(source) > 240:
+        raise ValueError("Expression vide ou trop longue (240 caractères maximum).")
+    if not re.fullmatch(r"[A-Za-z0-9_+\-*/^().,\s]+", source):
+        raise ValueError("Caractères non autorisés dans l'expression.")
+    names = set(re.findall(r"[A-Za-z_][A-Za-z_0-9]*", source))
+    allowed = set(SAFE_LOCALS) | {"x", "y", "z", "t", "a", "b", "c", "n"}
+    unknown = names - allowed
+    if unknown:
+        raise ValueError("Symbole ou fonction non reconnu : " + ", ".join(sorted(unknown)))
+    return parse_expr(source, local_dict={**SAFE_LOCALS, **{n: sp.Symbol(n) for n in allowed}},
+                      global_dict=SAFE_GLOBALS, transformations=TRANSFORMS, evaluate=True)
+
+
+def _format(value: Any) -> str:
+    if isinstance(value, (list, tuple)):
+        return "\n".join(_format(v) for v in value)
+    return str(value)
+
+
+def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
+    op = str(data.get("operation", "evaluate")).lower()
+    expression = parse_math(str(data.get("expression", "")))
+    variable_name = str(data.get("variable", "x"))
+    if variable_name not in {"x", "y", "z", "t", "a", "b", "c", "n"}:
+        raise ValueError("Variable non autorisée.")
+    variable = sp.Symbol(variable_name)
+    steps: list[str] = ["Expression interprétée : " + str(expression)]
+    if op == "evaluate":
+        substitutions = data.get("values", {})
+        if not isinstance(substitutions, dict) or len(substitutions) > 12:
+            raise ValueError("Fournis un dictionnaire de valeurs valide (12 variables maximum).")
+        mapping = {}
+        for key, value in substitutions.items():
+            if str(key) not in {"x", "y", "z", "t", "a", "b", "c", "n"}:
+                raise ValueError("Variable de substitution non autorisée.")
+            mapping[sp.Symbol(str(key))] = sp.sympify(str(value))
+        result = expression.subs(mapping)
+        steps.append("Substitutions : " + (str(mapping) if mapping else "aucune"))
+    elif op == "simplify":
+        result = sp.simplify(expression)
+        steps.append("Réduction algébrique effectuée.")
+    elif op == "factor":
+        result = sp.factor(expression)
+        steps.append("Factorisation effectuée.")
+    elif op == "expand":
+        result = sp.expand(expression)
+        steps.append("Développement effectué.")
+    elif op == "differentiate":
+        result = sp.diff(expression, variable)
+        steps.append("Règles de dérivation appliquées par rapport à " + variable_name + ".")
+    elif op == "integrate":
+        result = sp.integrate(expression, variable)
+        steps.append("Primitive recherchée par rapport à " + variable_name + ".")
+    elif op == "definite_integral":
+        a, b = sp.sympify(str(data.get("lower", "0"))), sp.sympify(str(data.get("upper", "1")))
+        result = sp.integrate(expression, (variable, a, b))
+        steps.extend(["Bornes : " + str(a) + " à " + str(b), "Intégration exacte si elle est disponible."])
+    elif op == "limit":
+        point = sp.sympify(str(data.get("point", "0")))
+        direction = str(data.get("direction", "+"))
+        if direction not in {"+", "-", "+-"}: raise ValueError("Direction de limite invalide.")
+        result = sp.limit(expression, variable, point, dir=direction)
+        steps.append("Limite lorsque " + variable_name + " tend vers " + str(point) + ".")
+    elif op == "solve":
+        result = sp.solve(sp.Eq(expression, 0), variable)
+        steps.append("Résolution de l'équation " + str(expression) + " = 0.")
+    elif op == "matrix":
+        rows = data.get("matrix")
+        if not isinstance(rows, list) or not rows or len(rows) > 12:
+            raise ValueError("Matrice invalide (maximum 12 × 12).")
+        matrix = sp.Matrix(rows)
+        if matrix.rows > 12 or matrix.cols > 12: raise ValueError("Matrice trop grande.")
+        action = str(data.get("matrix_action", "determinant"))
+        if action == "determinant": result = matrix.det()
+        elif action == "inverse": result = matrix.inv()
+        elif action == "transpose": result = matrix.T
+        elif action == "rank": result = matrix.rank()
+        elif action == "rref": result = matrix.rref()[0]
+        else: raise ValueError("Opération matricielle inconnue.")
+        steps.append("Matrice : " + str(matrix.rows) + " × " + str(matrix.cols))
+    else:
+        raise ValueError("Opération mathématique non prise en charge.")
+    if isinstance(result, sp.MatrixBase):
+        rendered = str(result)
+    elif isinstance(result, list):
+        rendered = ", ".join(map(str, result)) if result else "Aucune solution trouvée."
+    else:
+        rendered = sp.sstr(result)
+    return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
+            "approximation": str(sp.N(result, 14)) if not isinstance(result, (list, sp.MatrixBase)) else None,
+            "steps": steps, "engine": "KENNETH AI Symbolic Mathematics Engine (SymPy)"}
+
+
+PHYSICS = {
+    "speed": ("v = d / t", "v", "distance / time"),
+    "distance": ("d = v * t", "d", "speed * time"),
+    "time": ("t = d / v", "t", "distance / speed"),
+    "force": ("F = m * a", "F", "mass * acceleration"),
+    "weight": ("P = m * g", "P", "mass * gravitational acceleration"),
+    "kinetic_energy": ("Ec = m * v^2 / 2", "Ec", "joule"),
+    "potential_energy": ("Ep = m * g * h", "Ep", "joule"),
+    "work": ("W = F * d", "W", "joule"),
+    "power": ("P = W / t", "P", "watt"),
+    "density": ("rho = m / V", "rho", "kg/m³"),
+    "pressure": ("p = F / A", "p", "pascal"),
+    "ohm_voltage": ("U = R * I", "U", "volt"),
+    "ohm_current": ("I = U / R", "I", "ampere"),
+    "ohm_resistance": ("R = U / I", "R", "ohm"),
+    "electrical_power": ("P = U * I", "P", "watt"),
+    "heat": ("Q = m * c * deltaT", "Q", "joule"),
+    "wave_speed": ("v = f * wavelength", "v", "m/s"),
+    "gravitational_force": ("F = G * m1 * m2 / r^2", "F", "newton"),
+}
+PHYSICS_CONSTANTS = {"g": 9.80665, "G": 6.67430e-11, "c": 299792458,
+                     "h": 6.62607015e-34, "kB": 1.380649e-23,
+                     "e_charge": 1.602176634e-19, "R_gas": 8.314462618}
+
+def physics_calculate(data: dict[str, Any]) -> dict[str, Any]:
+    formula_key = str(data.get("formula", ""))
+    if formula_key not in PHYSICS: raise ValueError("Formule de physique inconnue.")
+    formula, target, unit = PHYSICS[formula_key]
+    values = data.get("values", {})
+    if not isinstance(values, dict) or len(values) > 12: raise ValueError("Valeurs physiques invalides.")
+    symbols = {name: sp.Symbol(name) for name in ("m", "a", "v", "d", "t", "g", "h", "F", "W", "P", "rho", "V", "p", "A", "U", "R", "I", "Q", "c", "deltaT", "f", "wavelength", "m1", "m2", "r", "G")}
+    equations = {
+        "speed": sp.Eq(symbols["v"], symbols["d"]/symbols["t"]),
+        "distance": sp.Eq(symbols["d"], symbols["v"]*symbols["t"]),
+        "time": sp.Eq(symbols["t"], symbols["d"]/symbols["v"]),
+        "force": sp.Eq(symbols["F"], symbols["m"]*symbols["a"]),
+        "weight": sp.Eq(symbols["P"], symbols["m"]*symbols["g"]),
+        "kinetic_energy": sp.Eq(sp.Symbol("Ec"), symbols["m"]*symbols["v"]**2/2),
+        "potential_energy": sp.Eq(sp.Symbol("Ep"), symbols["m"]*symbols["g"]*symbols["h"]),
+        "work": sp.Eq(symbols["W"], symbols["F"]*symbols["d"]),
+        "power": sp.Eq(symbols["P"], symbols["W"]/symbols["t"]),
+        "density": sp.Eq(symbols["rho"], symbols["m"]/symbols["V"]),
+        "pressure": sp.Eq(symbols["p"], symbols["F"]/symbols["A"]),
+        "ohm_voltage": sp.Eq(symbols["U"], symbols["R"]*symbols["I"]),
+        "ohm_current": sp.Eq(symbols["I"], symbols["U"]/symbols["R"]),
+        "ohm_resistance": sp.Eq(symbols["R"], symbols["U"]/symbols["I"]),
+        "electrical_power": sp.Eq(symbols["P"], symbols["U"]*symbols["I"]),
+        "heat": sp.Eq(symbols["Q"], symbols["m"]*symbols["c"]*symbols["deltaT"]),
+        "wave_speed": sp.Eq(symbols["v"], symbols["f"]*symbols["wavelength"]),
+        "gravitational_force": sp.Eq(symbols["F"], symbols["G"]*symbols["m1"]*symbols["m2"]/symbols["r"]**2),
+    }
+    equation = equations[formula_key]
+    substitutions = {}
+    for key, value in values.items():
+        if key not in symbols and key not in PHYSICS_CONSTANTS: raise ValueError("Variable inconnue : " + str(key))
+        number = float(value)
+        if not sp.Float(number).is_finite: raise ValueError("Valeur non finie.")
+        substitutions[symbols[key] if key in symbols else sp.Symbol(key)] = number
+    for key, value in PHYSICS_CONSTANTS.items():
+        substitutions.setdefault(sp.Symbol(key), value)
+    missing = [s for s in equation.free_symbols if s != sp.Symbol(target) and s not in substitutions]
+    if missing: raise ValueError("Valeurs manquantes : " + ", ".join(map(str, missing)))
+    solved = sp.solve(equation.subs(substitutions), sp.Symbol(target))
+    if not solved: raise ValueError("Impossible de déterminer la variable cible avec ces données.")
+    result = sp.N(solved[0], 12)
+    return {"domain": "physics", "formula": formula, "target": target,
+            "result": str(result), "unit": unit,
+            "steps": ["Formule : " + formula, "Valeurs fournies : " + str(values),
+                      "Constantes utilisées : " + str({k:v for k,v in PHYSICS_CONSTANTS.items() if k in formula}),
+                      target + " = " + str(result) + (" " + unit if unit else "")],
+            "engine": "KENNETH AI Physics Formula Engine"}
+
+
+ATOMIC_MASS = {
+"H":1.008,"He":4.0026,"Li":6.94,"Be":9.0122,"B":10.81,"C":12.011,"N":14.007,"O":15.999,"F":18.998,"Ne":20.180,
+"Na":22.990,"Mg":24.305,"Al":26.982,"Si":28.085,"P":30.974,"S":32.06,"Cl":35.45,"Ar":39.948,"K":39.098,"Ca":40.078,
+"Fe":55.845,"Cu":63.546,"Zn":65.38,"Br":79.904,"Ag":107.868,"I":126.904,"Ba":137.327,"Au":196.967,"Hg":200.592,"Pb":207.2}
+def parse_formula(formula: str) -> dict[str, int]:
+    tokens = re.findall(r"[A-Z][a-z]?|\d+|[()]", formula)
+    if "".join(tokens) != formula or not tokens: raise ValueError("Formule chimique invalide : " + formula)
+    index = 0
+    def group() -> dict[str,int]:
+        nonlocal index
+        counts: dict[str,int] = {}
+        while index < len(tokens) and tokens[index] != ")":
+            if tokens[index] == "(":
+                index += 1; nested = group()
+                if index >= len(tokens) or tokens[index] != ")": raise ValueError("Parenthèse chimique non fermée.")
+                index += 1
+                mult = int(tokens[index]) if index < len(tokens) and tokens[index].isdigit() else 1
+                if index < len(tokens) and tokens[index].isdigit(): index += 1
+                for el,n in nested.items(): counts[el] = counts.get(el,0)+n*mult
+            elif tokens[index][0].isupper():
+                el=tokens[index]; index+=1
+                if el not in ATOMIC_MASS: raise ValueError("Masse atomique absente pour : "+el)
+                mult=int(tokens[index]) if index<len(tokens) and tokens[index].isdigit() else 1
+                if index<len(tokens) and tokens[index].isdigit(): index+=1
+                counts[el]=counts.get(el,0)+mult
+            else: raise ValueError("Indice chimique inattendu.")
+        return counts
+    result=group()
+    if index != len(tokens): raise ValueError("Formule chimique mal formée.")
+    return result
+
+def chemistry_calculate(data: dict[str, Any]) -> dict[str, Any]:
+    op=str(data.get("operation","balance"))
+    if op=="molar_mass":
+        formula=str(data.get("formula",""))
+        atoms=parse_formula(formula)
+        mass=sum(ATOMIC_MASS[e]*n for e,n in atoms.items())
+        return {"domain":"chemistry","result":f"{mass:.6f} g/mol","steps":["Formule : "+formula,"Composition atomique : "+str(atoms),"Masse molaire = somme des masses atomiques × indices."],"engine":"KENNETH AI Chemistry Engine"}
+    if op=="balance":
+        equation=str(data.get("equation",""))
+        if equation.count("->")!=1: raise ValueError("Écris l'équation avec ->, par exemple H2 + O2 -> H2O.")
+        left,right=equation.split("->")
+        reactants=[x.strip() for x in left.split("+") if x.strip()]
+        products=[x.strip() for x in right.split("+") if x.strip()]
+        if not reactants or not products or len(reactants)+len(products)>12: raise ValueError("Équation chimique invalide ou trop longue.")
+        compounds=reactants+products
+        compositions=[parse_formula(x) for x in compounds]
+        elements=sorted(set().union(*(c.keys() for c in compositions)))
+        matrix=[]
+        for element in elements:
+            matrix.append([c.get(element,0)*(1 if i<len(reactants) else -1) for i,c in enumerate(compositions)])
+        null=sp.Matrix(matrix).nullspace()
+        if not null: raise ValueError("Aucun équilibrage entier simple trouvé pour cette réaction.")
+        vector=null[0]
+        denoms=[int(v.q) for v in vector]
+        lcm=sp.ilcm(*denoms)
+        coeff=[int(v*lcm) for v in vector]
+        common=reduce(gcd,[abs(v) for v in coeff if v])
+        coeff=[v//common for v in coeff]
+        if any(v<=0 for v in coeff): raise ValueError("Cette réaction nécessite une vérification manuelle.")
+        formatted=" + ".join((str(coeff[i])+" " if coeff[i]!=1 else "")+reactants[i] for i in range(len(reactants)))+" -> "+" + ".join((str(coeff[len(reactants)+i])+" " if coeff[len(reactants)+i]!=1 else "")+products[i] for i in range(len(products)))
+        return {"domain":"chemistry","result":formatted,"steps":["Réaction initiale : "+equation,"Atomes recensés : "+", ".join(elements),"Coefficients entiers minimaux : "+", ".join(map(str,coeff)),"Équation équilibrée : "+formatted],"engine":"KENNETH AI Stoichiometry Engine"}
+    raise ValueError("Opération de chimie non prise en charge.")
+
+
+def calculate_science(data: dict[str, Any]) -> dict[str, Any]:
+    domain=str(data.get("domain","math")).lower()
+    if domain=="math": return math_calculate(data)
+    if domain=="physics": return physics_calculate(data)
+    if domain=="chemistry": return chemistry_calculate(data)
+    raise ValueError("Domaine inconnu. Choisis math, physics ou chemistry.")
