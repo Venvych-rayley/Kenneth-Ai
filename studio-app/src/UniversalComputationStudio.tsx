@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { calculateExpression, describeStatistics } from './core/math';
+import { createTaskPlan, type TaskPlan } from './core/taskPlanner';
 
 type Language = 'javascript' | 'python' | 'cpp' | 'java';
-type Result = { kind: string; output: string; expression?: string };
+type StepResult = { id:number; title:string; output:string; expression?:string; ok:boolean };
 
 const labels: Record<Language,string> = { javascript:'JavaScript', python:'Python', cpp:'C++', java:'Java' };
 
@@ -11,53 +12,71 @@ function extractExpression(task: string): string {
     .replace(/^(s'il te plaît\s*)?(calcule|calculer|combien font|résous|resous|evaluate|calculate|what is|compute)\s*/i,'')
     .replace(/[?=]$/,'')
     .trim();
-  if (!cleaned || !/[0-9]/.test(cleaned)) throw new Error('Je n’ai pas trouvé d’expression numérique. Exemple : « Calcule 25 * (8 + 2) ».');
-  if (!/^[0-9a-zA-Z_\s.+*/%^(),!-]+$/.test(cleaned)) throw new Error('Pour cette première version, utilise une expression mathématique simple.');
+  if (!cleaned || !/[0-9]/.test(cleaned)) throw new Error('Expression numérique introuvable.');
+  if (!/^[0-9a-zA-Z_\s.+*/%^(),!-]+$/.test(cleaned)) throw new Error('Cette expression contient des éléments non pris en charge.');
   return cleaned;
 }
 
 function makeCode(expression: string, language: Language): string {
-  if (language === 'javascript') return `const result = ${expression.replace(/\^/g,'**')};\nconsole.log(result);`;
-  if (language === 'python') return `result = ${expression.replace(/\^/g,'**')}\nprint(result)`;
-  if (language === 'cpp') return `#include <iostream>\nusing namespace std;\nint main() {\n  double result = ${expression.replace(/\^/g,'/* use pow() for powers */')};\n  cout << result << endl;\n  return 0;\n}`;
-  return `public class Main {\n  public static void main(String[] args) {\n    double result = ${expression.replace(/\^/g,'/* use Math.pow(a,b) for powers */')};\n    System.out.println(result);\n  }\n}`;
+  const jsExpression=expression.replace(/\^/g,'**');
+  if (language === 'javascript') return `const result = ${jsExpression};\nconsole.log(result);`;
+  if (language === 'python') return `result = ${jsExpression}\nprint(result)`;
+  if (language === 'cpp') return `#include <iostream>\nusing namespace std;\nint main() {\n  double result = ${expression};\n  cout << result << endl;\n  return 0;\n}`;
+  return `public class Main {\n  public static void main(String[] args) {\n    double result = ${expression};\n    System.out.println(result);\n  }\n}`;
+}
+
+function executeStep(instruction:string,id:number):StepResult {
+  const lower=instruction.toLocaleLowerCase();
+  if (/(moyenne|médiane|median|average|statistiques|écart.type|standard deviation)/.test(lower)) {
+    const numbers=instruction.match(/-?\d+(?:[.,]\d+)?/g)?.map(v=>Number(v.replace(',','.')))??[];
+    if(!numbers.length) return {id,title:'Analyse statistique',output:'Ajoute les nombres à analyser. Exemple : moyenne de 12, 15, 18.',ok:false};
+    const s=describeStatistics(numbers);
+    return {id,title:'Statistics Engine',output:`Valeurs : ${s.count}\nSomme : ${s.sum}\nMoyenne : ${s.mean}\nMédiane : ${s.median}\nMinimum : ${s.min}\nMaximum : ${s.max}\nÉcart-type : ${s.standardDeviation}`,ok:true};
+  }
+  if (/(code|programme|program|fonction|script|javascript|python|c\+\+|java)/.test(lower) && !/(calcule|calculer|combien font|compute|calculate)/.test(lower)) {
+    return {id,title:'Code Generator',output:'Demande identifiée. La génération de programmes complets sera ajoutée dans une prochaine phase ; pour le moment, le moteur prépare uniquement du code à partir de calculs reconnus.',ok:false};
+  }
+  try {
+    const expression=extractExpression(instruction);
+    const value=calculateExpression(expression);
+    return {id,title:'Math Engine',output:`Expression : ${expression}\nRésultat : ${value}`,expression,ok:true};
+  } catch(e) {
+    return {id,title:'Étape non exécutée',output:e instanceof Error?e.message:'Instruction non prise en charge.',ok:false};
+  }
 }
 
 export default function UniversalComputationStudio() {
-  const [task,setTask] = useState('Calcule 25 * (8 + 2)');
-  const [language,setLanguage] = useState<Language>('javascript');
-  const [result,setResult] = useState<Result|null>(null);
-  const [error,setError] = useState('');
+  const [task,setTask]=useState('Calcule 25 * (8 + 2) puis calcule 144 / 12');
+  const [language,setLanguage]=useState<Language>('javascript');
+  const [plan,setPlan]=useState<TaskPlan|null>(null);
+  const [results,setResults]=useState<StepResult[]>([]);
+  const [error,setError]=useState('');
   function processTask() {
     setError('');
     try {
-      const lower = task.toLocaleLowerCase();
-      if (/(moyenne|médiane|median|average|statistiques)/.test(lower)) {
-        const numbers = task.match(/-?\d+(?:[.,]\d+)?/g)?.map(v=>Number(v.replace(',','.'))) ?? [];
-        if (!numbers.length) throw new Error('Ajoute les nombres à analyser, par exemple : moyenne de 12, 15, 18.');
-        const stats = describeStatistics(numbers);
-        setResult({kind:'Analyse statistique locale',output:`Nombre de valeurs : ${stats.count}\nSomme : ${stats.sum}\nMoyenne : ${stats.mean}\nMédiane : ${stats.median}\nMinimum : ${stats.min}\nMaximum : ${stats.max}\nÉcart-type : ${stats.standardDeviation}`});
-        return;
-      }
-      const expression = extractExpression(task);
-      const value = calculateExpression(expression);
-      setResult({kind:'Calcul effectué par le moteur mathématique local',expression,output:String(value)});
-    } catch(e) { setResult(null); setError(e instanceof Error ? e.message : 'La tâche n’a pas pu être traitée.'); }
+      const nextPlan=createTaskPlan(task);
+      setPlan(nextPlan);
+      setResults(nextPlan.steps.map(step=>executeStep(step.instruction,step.id)));
+    } catch(e) { setPlan(null);setResults([]);setError(e instanceof Error?e.message:'Impossible de planifier cette demande.'); }
   }
-  const expression = result?.expression;
+  const lastExpression=[...results].reverse().find(item=>item.expression)?.expression;
   return <div className="panel core-panel">
     <div className="eyebrow">10 / UNIVERSAL COMPUTATION ENGINE</div>
     <h2>Universal Computation Engine</h2>
-    <p className="muted">Décris une tâche. Le moteur détecte une première catégorie, traite les calculs localement et peut préparer un exemple de code dans plusieurs langages.</p>
-    <label className="core-label">Ta demande<textarea rows={3} value={task} onChange={e=>setTask(e.target.value)} placeholder="Ex. Calcule 25 * (8 + 2)"/></label>
-    <button className="button-primary" onClick={processTask}>Analyser et exécuter</button>
-    {error && <p className="muted" role="alert">{error}</p>}
-    {result && <pre className="core-output"><b>{result.kind}</b>{'\n'}{result.output}</pre>}
-    {expression && <>
-      <label className="core-label">Langage pour le code généré<select value={language} onChange={e=>setLanguage(e.target.value as Language)}>{(Object.keys(labels) as Language[]).map(key=><option key={key} value={key}>{labels[key]}</option>)}</select></label>
-      <pre className="core-output">{makeCode(expression,language)}</pre>
-      <p className="core-footnote">Le calcul ci-dessus a été exécuté dans le moteur local. Le code affiché est un exemple généré : cette version ne compile ni n’exécute encore les programmes Python, C++ ou Java.</p>
+    <p className="muted">Le planificateur découpe une demande en étapes, choisit un moteur local et exécute les opérations reconnues.</p>
+    <label className="core-label">Ta demande<textarea rows={3} value={task} onChange={e=>setTask(e.target.value)} placeholder="Ex. Calcule 25 * (8 + 2) puis calcule 144 / 12"/></label>
+    <button className="button-primary" onClick={processTask}>Construire le plan et exécuter</button>
+    {error&&<p className="muted" role="alert">{error}</p>}
+    {plan&&<>
+      <div className="core-output"><b>Plan d'exécution</b><p>{plan.summary}</p>{plan.steps.map(step=><div key={step.id} style={{padding:'9px 0',borderTop:'1px solid rgba(128,128,128,.25)'}}><b>{step.id}. {step.engine}</b><div>{step.instruction}</div><small>{step.status==='ready'?'Moteur identifié':'Aucun moteur disponible'}</small></div>)}</div>
+      <h3>Résultats des étapes</h3>
+      {results.map(item=><div className="core-output" key={item.id}><b>{item.id}. {item.title} — {item.ok?'Terminé':'À compléter'}</b><pre style={{whiteSpace:'pre-wrap'}}>{item.output}</pre></div>)}
     </>}
-    <div className="core-warning"><b>Limites et sécurité</b><span>Cette version n’exécute aucun code arbitraire. Elle reconnaît seulement quelques tâches mathématiques et statistiques. Les prochaines étapes ajouteront un planificateur, des outils spécialisés et des environnements d’exécution isolés.</span></div>
+    {lastExpression&&<>
+      <label className="core-label">Générer un exemple de code<select value={language} onChange={e=>setLanguage(e.target.value as Language)}>{(Object.keys(labels) as Language[]).map(key=><option key={key} value={key}>{labels[key]}</option>)}</select></label>
+      <pre className="core-output">{makeCode(lastExpression,language)}</pre>
+      <p className="core-footnote">Le résultat mathématique est exécuté localement. Le code affiché est un exemple : Python, C++ et Java ne sont pas encore compilés ni exécutés ici.</p>
+    </>}
+    <div className="core-warning"><b>Sécurité et limites</b><span>Aucun code arbitraire n'est exécuté. Le planificateur reconnaît actuellement les calculs et statistiques simples ; les autres tâches sont signalées comme non prises en charge.</span></div>
   </div>;
 }
