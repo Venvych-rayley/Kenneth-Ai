@@ -13,7 +13,7 @@ import os
 import secrets
 import threading
 from html.parser import HTMLParser
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, parse_qs, urlparse, unquote
 from urllib.request import Request as URLRequest, urlopen
 from pathlib import Path
 from typing import Any
@@ -123,6 +123,8 @@ class SearchResultParser(HTMLParser):
         values = dict(attrs)
         classes = values.get("class", "") or ""
         if tag == "a" and "result__a" in classes:
+            if self._current and self._current.get("title", "").strip():
+                self._save_current()
             self._current = {"title": "", "url": values.get("href") or "", "content": ""}
             self._capture = "title"
         elif self._current is not None and "result__snippet" in classes:
@@ -132,13 +134,32 @@ class SearchResultParser(HTMLParser):
         if self._current is not None and self._capture:
             self._current[self._capture] += data
 
+    def _save_current(self) -> None:
+        if not self._current:
+            return
+        url = self._current.get("url", "")
+        if url.startswith("//"):
+            url = "https:" + url
+        parsed = urlparse(url)
+        if "duckduckgo.com" in parsed.netloc:
+            target = parse_qs(parsed.query).get("uddg", [""])[0]
+            if target:
+                url = unquote(target)
+        if self._current.get("title", "").strip() and url.startswith("http"):
+            self.items.append({
+                "title": self._current["title"].strip(),
+                "url": url,
+                "content": self._current.get("content", "").strip(),
+            })
+        self._current = None
+        self._capture = None
+
     def handle_endtag(self, tag: str) -> None:
-        if tag == "a" and self._current is not None and self._capture == "title":
-            self._capture = None
-        if self._current and self._current.get("title", "").strip() and self._current.get("url", "").startswith("http"):
-            self.items.append({key: value.strip() for key, value in self._current.items()})
-            self._current = None
-            self._capture = None
+        if tag == "a" and self._current is not None:
+            if self._capture == "title":
+                self._capture = None
+            elif self._capture == "content":
+                self._save_current()
 
 
 def search_web(query: str, limit: int = 4) -> list[dict[str, str]]:
