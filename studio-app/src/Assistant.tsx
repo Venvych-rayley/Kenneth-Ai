@@ -114,13 +114,13 @@ function loadConversationState(): ConversationState {
     return { conversations: [initial], activeId: initial.id }
   }
 }
-const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
+const LANGUAGE_API = (import.meta.env.VITE_KENNETH_AI_API_URL || 'https://kenneth-ai-inference.onrender.com').replace(/\/$/, '')
 const NEURAL_ROUTER_URL = import.meta.env.VITE_KENNETH_AI_ROUTER_URL?.replace(/\/$/, '') ?? ''
 const NEURAL_ROUTER_TOKEN = import.meta.env.VITE_KENNETH_AI_ROUTER_TOKEN ?? ''
 const ANDROID_DEVICE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
-  text: 'Bienvenue. Je suis KENNETH AI. Le modèle conversationnel léger peut être chargé directement dans ce navigateur. Sur téléphone, le chargement utilise une version quantifiée pour limiter la mémoire ; si le modèle ne démarre pas, les fonctions locales de démonstration restent disponibles.',
+  text: 'Bienvenue. Je suis KENNETH AI. Mon moteur conversationnel principal fonctionne sur un serveur distant afin de ne pas télécharger de gros fichiers sur ton téléphone. Le premier message peut nécessiter quelques instants pour charger le modèle.',
 }
 
 const suggestions = [
@@ -364,7 +364,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
                 ...(activeConversation?.summary ? ['Résumé extractif antérieur (à utiliser avec prudence) :\\n' + activeConversation.summary] : []),
                 ...buildApiHistory(previousMessages),
               ],
-              max_new_tokens: 220,
+              max_new_tokens: 140,
               temperature: 0.7,
               top_k: 40,
             }),
@@ -455,13 +455,14 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       {memoryResults.length > 0 && <div className="assistant-memory-results">{memoryResults.map(item => <article key={item.id}><b>{item.title}</b>{editingMemoryId === item.id ? <><input value={editingMemoryTitle} onChange={event => setEditingMemoryTitle(event.target.value)} aria-label="Titre modifié" /><textarea value={editingMemoryContent} onChange={event => setEditingMemoryContent(event.target.value)} aria-label="Contenu modifié" /><button type="button" onClick={saveEditedMemory}>Enregistrer</button><button type="button" onClick={() => setEditingMemoryId(null)}>Annuler</button></> : <><p>{item.content.slice(0, 420)}{item.content.length > 420 ? '…' : ''}</p><button type="button" onClick={() => beginEditMemory(item)}>Modifier</button><button type="button" onClick={() => deleteLongMemory(item.id)}>Supprimer</button></>}</article>)}</div>}
     </section>
     <div className="assistant-model-panel">
-      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'SmolLM2-135M-Instruct · actif dans cette session' : 'Modèle compact quantifié 4 bits · environ 180–220 Mo à télécharger. Le premier chargement nécessite Internet ; ensuite le navigateur peut conserver les fichiers en cache. ' + (ANDROID_DEVICE ? 'Mode téléphone : CPU et réponses courtes pour limiter la mémoire.' : 'Mode léger pour ordinateur et téléphone.')}</small>
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{LANGUAGE_API ? 'Moteur principal sur serveur Render · aucun téléchargement du modèle sur le téléphone. Le modèle serveur se charge à la première demande.' : modelReady ? 'SmolLM2-135M-Instruct · actif dans cette session' : 'Modèle compact quantifié 4 bits · environ 180–220 Mo à télécharger. Le premier chargement nécessite Internet ; ensuite le navigateur peut conserver les fichiers en cache. ' + (ANDROID_DEVICE ? 'Mode téléphone : CPU et réponses courtes pour limiter la mémoire.' : 'Mode léger pour ordinateur et téléphone.')}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
-      <div className="assistant-model-actions">
+      {!LANGUAGE_API && <div className="assistant-model-actions">
         <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Installation et vérification…' : 'Télécharger le petit modèle IA'}</button>
         {modelReady && <button className="button-quiet" type="button" onClick={() => void removeLocalModel()} disabled={modelLoading}>Supprimer le modèle téléchargé</button>}
       </div>
+      </div>}
     </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
