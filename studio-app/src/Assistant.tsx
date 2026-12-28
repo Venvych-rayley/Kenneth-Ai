@@ -433,10 +433,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             signal: AbortSignal.timeout(20000),
           })
           if (!response.ok) throw new Error('Neural Router HTTP ' + response.status)
-          const data = await response.json() as { choices?: Array<{ message?: { content?: string } }>; provider?: string }
+          const data = await response.json() as { choices?: Array<{ message?: { content?: string } }>; provider?: string; sources?: KnowledgeSource[] }
           const content = data.choices?.[0]?.message?.content
           if (typeof content === 'string' && content.trim()) {
-            reply = { id: crypto.randomUUID(), role: 'assistant', text: content.trim() }
+            const sources = Array.isArray(data.sources) ? data.sources.filter(item => item && typeof item.url === 'string') : []
+            reply = { id: crypto.randomUUID(), role: 'assistant', text: content.trim(), ...(sources.length ? { sources } : {}) }
           }
         } catch {
           reply = null
