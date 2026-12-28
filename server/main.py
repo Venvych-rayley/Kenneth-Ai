@@ -11,6 +11,7 @@ import operator
 import re
 import os
 import secrets
+import logging
 import threading
 from html.parser import HTMLParser
 from urllib.parse import quote_plus, parse_qs, urlparse, unquote
@@ -26,6 +27,7 @@ from pydantic import BaseModel, Field
 from science_engine import calculate_science
 
 APP_NAME = "KENNETH AI Inference Server"
+logger = logging.getLogger("kenneth_ai")
 MODEL_REPO = os.getenv("KENNETH_MODEL_REPO", "bartowski/SmolLM2-135M-Instruct-GGUF")
 MODEL_FILE = os.getenv("KENNETH_MODEL_FILE", "SmolLM2-135M-Instruct-Q4_0.gguf")
 MODEL_CACHE = os.getenv("KENNETH_MODEL_CACHE", "/data/models")
@@ -231,6 +233,7 @@ def load_model() -> Llama:
             return _llm
         except Exception as exc:
             _last_error = str(exc)
+            logger.exception("Échec du téléchargement ou du chargement du modèle")
             raise RuntimeError(f"Chargement du modèle impossible: {exc}") from exc
 
 
@@ -380,4 +383,5 @@ def generate(request: GenerateRequest) -> dict[str, Any]:
             raise RuntimeError("Le modèle a renvoyé une réponse vide.")
         return {"response": answer.strip(), "model": f"{MODEL_REPO}/{MODEL_FILE}", "sources": sources}
     except Exception as exc:
+        logger.exception("Échec de génération KENNETH AI")
         raise HTTPException(status_code=503, detail=str(exc)) from exc
