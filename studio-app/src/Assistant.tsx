@@ -6,7 +6,8 @@ import { createExtractiveSummary } from './core/conversationSummary'
 
 type Module = 'overview' | 'story' | 'characters' | 'visual' | 'dataset' | 'core'
 type KnowledgeSource = { title?: string; source_name?: string; license?: string; content?: string }
-type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[] }
+type AssistantGraphData = { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; area_lower?: number; area_upper?: number; points: Array<{x:number;y:number|null}> };
+type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[]; graph?: AssistantGraphData | null }
 
 const MEMORY_KEY = 'kenneth-ai-conversations-v1'
 const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
@@ -347,7 +348,9 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       }
       if (Object.keys(values).length) return { domain: 'physics', formula: physicsRule[1], values };
     }
-    const operation = /(dérive|dérivée|derive|differentie|differentiate)/.test(lower) ? 'differentiate'
+    const definite = q.match(/(?:intégrale|integral)\s+(?:définie\s+)?(?:de|of)\s+(.+?)\s+(?:entre|between)\s+(-?\d+(?:[.,]\d+)?)\s+(?:et|and)\s+(-?\d+(?:[.,]\d+)?)/i)
+      || q.match(/(?:intégrale|integral)\s+(?:définie\s+)?(?:de|of)\s+(.+?)\s+de\s+(-?\d+(?:[.,]\d+)?)\s+à\s+(-?\d+(?:[.,]\d+)?)/i);
+    const operation = definite ? 'definite_integral' : /(dérive|dérivée|derive|differentie|differentiate)/.test(lower) ? 'differentiate'
       : /(intègre|intégrale|integrate|primitive)/.test(lower) ? 'integrate'
       : /(factorise|factoriser|factorize)/.test(lower) ? 'factor'
       : /(développe|développer|develop|expand)/.test(lower) ? 'expand'
@@ -355,7 +358,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       : /(résous|resous|solve|racine de)/.test(lower) ? 'solve'
       : /(limite de|limit of)/.test(lower) ? 'limit' : '';
     if (!operation) return null;
-    let expression = q
+    let expression = definite ? definite[1].trim() : q
       .replace(/^(calcule|calculer|dérive|dérivée|derive|différencie|intègre|intégrale|factorise|factoriser|développe|développer|simplifie|simplifier|résous|resous|solve|limite de)\s*/i, '')
       .replace(/^(la fonction|la fonction suivante|f\(x\)\s*=\s*)/i, '')
       .replace(/[?]$/,'').trim();
@@ -367,8 +370,12 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     if (!expression || !allowed.test(expression)) return null;
     const request: Record<string, unknown> = { domain: 'math', operation, expression, variable: 'x' };
     if (operation === 'limit') {
-      const point = q.match(/(?:en|vers|tend vers|when x tends to)\s*(-?\d+(?:\.\d+)?)/i);
-      request.point = point?.[1] ?? '0';
+      const point = q.match(/(?:en|vers|tend vers|when x tends to)\s*(-?\d+(?:[.,]\d+)?)/i);
+      request.point = point?.[1]?.replace(',', '.') ?? '0';
+    }
+    if (operation === 'definite_integral' && definite) {
+      request.lower = definite[2].replace(',', '.');
+      request.upper = definite[3].replace(',', '.');
     }
     return request;
   }
@@ -390,7 +397,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(scienceRequest), signal: AbortSignal.timeout(90000),
           })
-          const data = await response.json() as { result?: string; approximation?: string | null; steps?: string[]; detail?: string; engine?: string }
+          const data = await response.json() as { result?: string; approximation?: string | null; steps?: string[]; detail?: string; engine?: string; graph?: AssistantGraphData | null }
           if (!response.ok) throw new Error(data.detail || 'Calcul scientifique impossible.')
           const lines = ['Résultat : ' + (data.result ?? 'Aucun résultat')]
           if (data.approximation && data.approximation !== data.result) lines.push('Valeur approchée : ' + data.approximation)
@@ -543,6 +550,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
           <div className="assistant-avatar">{message.role === 'assistant' ? 'K' : 'VOUS'}</div>
           <div className="assistant-bubble"><small>{message.role === 'assistant' ? 'KENNETH AI' : 'VOUS'}</small><p>{message.text}</p>
+            {message.graph&&<div className="science-graph assistant-inline-graph"><h4>Courbe de f({message.graph.variable}) = {message.graph.expression}</h4><svg viewBox="0 0 640 320" role="img" aria-label="Graphique de la fonction" className="science-graph-svg">{(() => {const g=message.graph!;const left=44,right=612,top=18,bottom=278;const span=Math.max(1e-9,g.y_max-g.y_min);const ymin=g.y_min-span*.08,ymax=g.y_max+span*.08;const px=(x:number)=>left+(x-g.x_min)/(g.x_max-g.x_min)*(right-left);const py=(y:number)=>bottom-(y-ymin)/(ymax-ymin)*(bottom-top);let drawing=false;const path=g.points.map(point=>{if(point.y===null){drawing=false;return '';}const d=(drawing?'L':'M')+px(point.x)+','+py(point.y);drawing=true;return d;}).filter(Boolean).join(' ');const area=g.points.filter(point=>point.y!==null&&g.area_lower!==undefined&&g.area_upper!==undefined&&point.x>=g.area_lower&&point.x<=g.area_upper);const areaPath=area.length>1?'M'+px(area[0].x)+','+py(0)+' '+area.map(point=>'L'+px(point.x)+','+py(point.y as number)).join(' ')+' L'+px(area[area.length-1].x)+','+py(0)+' Z':'';return <g><line x1={left} x2={right} y1={py(0)} y2={py(0)} className="science-axis"/>{areaPath&&<path d={areaPath} className="science-area"/>}<path d={path} className="science-curve" fill="none" strokeWidth="3"/><text x={left} y="306" className="science-axis-label">{g.x_min}</text><text x={right} y="306" textAnchor="end" className="science-axis-label">{g.x_max}</text></g>;})()}</svg>{message.graph.area_lower!==undefined&&<small>Zone colorée : aire algébrique entre les bornes.</small>}</div>}
             {message.action && <button className="button-primary assistant-action" onClick={() => onOpenModule(message.action!.module)}>{message.action.label} →</button>}
             {message.sources && message.sources.length > 0 && <div className="assistant-sources"><small>DOCUMENTS UTILISÉS</small>{message.sources.map((source, index) => <div key={index}>[{index + 1}] {source.title || source.source_name || 'Document'}{source.license ? ' · ' + source.license : ''}</div>)}</div>}
           </div>
