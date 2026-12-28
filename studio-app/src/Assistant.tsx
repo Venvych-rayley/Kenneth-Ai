@@ -403,7 +403,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           if (data.approximation && data.approximation !== data.result) lines.push('Valeur approchée : ' + data.approximation)
           if (data.steps?.length) lines.push('', 'Étapes :', ...data.steps.map((step, index) => (index + 1) + '. ' + step))
           lines.push('', 'Moteur : ' + (data.engine ?? 'KENNETH AI Scientific Engine'))
-          reply = { id: crypto.randomUUID(), role: 'assistant', text: lines.join('\n') }
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: lines.join('\n'), ...(data.graph && Array.isArray(data.graph.points) && data.graph.points.length ? { graph: data.graph } : {}) }
         } catch (error) {
           reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Je n’ai pas pu effectuer ce calcul scientifique : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Tu peux aussi ouvrir KENNETH AI Core → Science Engine pour choisir précisément le domaine et les paramètres.' }
         }
