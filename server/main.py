@@ -62,7 +62,10 @@ class GenerateRequest(BaseModel):
 
 def calculate_arithmetic(prompt: str) -> str | None:
     """Answer a standalone arithmetic expression without relying on the tiny LLM."""
-    expression = prompt.strip().replace("^", "**")
+    expression = prompt.strip()
+    expression = expression.replace("×", "*").replace("÷", "/").replace("−", "-").replace("^", "**")
+    # Accept a standalone x as the multiplication sign, but not words.
+    expression = re.sub(r"(?<=\d)\s*[xX]\s*(?=\d)", "*", expression)
     if len(expression) > 100 or not re.fullmatch(r"[0-9.()\s+*/%*-]+", expression):
         return None
     try:
