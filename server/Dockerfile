@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir --prefer-binary \
+    pip install --no-cache-dir --only-binary=llama-cpp-python \
       --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu \
       -r requirements.txt
 
