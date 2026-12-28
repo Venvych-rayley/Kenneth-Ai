@@ -25,7 +25,7 @@ export function createTaskPlan(input:string):TaskPlan {
       intent,
       instruction,
       engine:intent==='calculation'?'Math Engine':intent==='statistics'?'Statistics Engine':intent==='code-request'?'Code Generator':'No matching engine',
-      status:intent==='calculation'||intent==='statistics'?'ready' as const:'unsupported' as const
+      status:intent==='calculation'||intent==='statistics'||intent==='code-request'?'ready' as const:'unsupported' as const
     };
   });
   const supported=steps.filter(step=>step.status==='ready').length;
