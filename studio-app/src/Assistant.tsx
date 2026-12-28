@@ -393,8 +393,12 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setBusy(true)
     void (async () => {
       let reply: Message | null = null
-      const scienceRequest = scientificRequest(text)
-      if (scienceRequest) {
+      const lowerText = text.toLocaleLowerCase()
+      const asksForDiagram = /(?:dessine|dessiner|schéma|schema|représente|representer|illustre)/i.test(lowerText)
+      const diagram: AssistantDiagramData | null = asksForDiagram && /triangle rectangle|triangle rectangulaire/i.test(lowerText) ? { kind: 'right_triangle', title: 'Triangle rectangle' } : asksForDiagram && /cercle|disque/i.test(lowerText) ? { kind: 'circle', title: 'Cercle et rayon' } : null
+      if (diagram) reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Voici un schéma géométrique illustratif généré directement par le moteur graphique de KENNETH AI. Il est simplifié et non réalisé à l’échelle.', diagram }
+      const scienceRequest = diagram ? null : scientificRequest(text)
+      if (!reply && scienceRequest) {
         try {
           const response = await fetch(LANGUAGE_API + '/calculate', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
