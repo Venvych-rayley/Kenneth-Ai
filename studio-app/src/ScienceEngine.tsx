@@ -25,6 +25,10 @@ export default function ScienceEngine() {
   const [values,setValues] = useState('{"d": 150, "t": 3}');
   const [equation,setEquation] = useState('H2 + O2 -> H2O');
   const [chemicalFormula,setChemicalFormula] = useState('H2SO4');
+  const [chemValues,setChemValues] = useState('{\"concentration\":0.001}');
+  const [matrixText,setMatrixText] = useState('[[1,2],[3,4]]');
+  const [matrixAction,setMatrixAction] = useState('determinant');
+  const [statisticsText,setStatisticsText] = useState('12, 15, 18, 22, 30');
   const [chemOperation,setChemOperation] = useState('balance');
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -35,14 +39,24 @@ export default function ScienceEngine() {
     try {
       let payload: Record<string, unknown>;
       if (domain === 'math') {
-        payload = {domain,operation,expression,variable,lower,upper,point};
+        if (operation === 'matrix') {
+          let matrix: unknown;
+          try { matrix = JSON.parse(matrixText); } catch { throw new Error('La matrice doit être un tableau JSON, par exemple [[1,2],[3,4]].'); }
+          payload = {domain,operation,matrix,matrix_action:matrixAction};
+        } else if (operation === 'statistics') {
+          const numbers = statisticsText.split(/[,;\\s]+/).filter(Boolean).map(Number);
+          if (!numbers.length || numbers.some(n=>!Number.isFinite(n))) throw new Error('Entre une liste de nombres valides.');
+          payload = {domain,operation,numbers};
+        } else payload = {domain,operation,expression,variable,lower,upper,point};
       } else if (domain === 'physics') {
         let parsed: unknown;
         try { parsed = JSON.parse(values); } catch { throw new Error('Les valeurs doivent être au format JSON. Exemple : {"d":150,"t":3}'); }
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Entre un objet JSON de valeurs.');
         payload = {domain,formula,values:parsed};
       } else {
-        payload = chemOperation === 'balance' ? {domain,operation:chemOperation,equation} : {domain,operation:chemOperation,formula:chemicalFormula};
+        if (chemOperation === 'balance') payload = {domain,operation:chemOperation,equation};
+        else if (chemOperation === 'molar_mass') payload = {domain,operation:chemOperation,formula:chemicalFormula};
+        else { let parsed: unknown; try { parsed=JSON.parse(chemValues); } catch { throw new Error('Les données de chimie doivent être au format JSON.'); } payload={domain,operation:chemOperation,...(parsed as object)}; }
       }
       const response = await fetch(API + '/calculate', {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload),
@@ -68,7 +82,7 @@ export default function ScienceEngine() {
     {domain==='math'&&<>
       <label className="core-label">Opération
         <select value={operation} onChange={e=>setOperation(e.target.value)}>
-          <option value="evaluate">Évaluer une expression</option><option value="simplify">Simplifier</option><option value="factor">Factoriser</option><option value="expand">Développer</option><option value="solve">Résoudre f(x) = 0</option><option value="differentiate">Dérivée symbolique</option><option value="integrate">Primitive</option><option value="definite_integral">Intégrale définie</option><option value="limit">Limite</option>
+          <option value="evaluate">Évaluer une expression</option><option value="simplify">Simplifier</option><option value="factor">Factoriser</option><option value="expand">Développer</option><option value="solve">Résoudre f(x) = 0</option><option value="differentiate">Dérivée symbolique</option><option value="integrate">Primitive</option><option value="definite_integral">Intégrale définie</option><option value="limit">Limite</option><option value="matrix">Algèbre matricielle</option><option value="statistics">Statistiques descriptives</option>
         </select>
       </label>
       <label className="core-label">Expression / fonction
@@ -77,6 +91,8 @@ export default function ScienceEngine() {
       <label className="core-label">Variable
         <select value={variable} onChange={e=>setVariable(e.target.value)}>{['x','y','z','t','a','b'].map(v=><option key={v}>{v}</option>)}</select>
       </label>
+      {operation==='matrix'&&<><label className="core-label">Matrice JSON<textarea rows={3} value={matrixText} onChange={e=>setMatrixText(e.target.value)}/></label><label className="core-label">Opération matricielle<select value={matrixAction} onChange={e=>setMatrixAction(e.target.value)}><option value="determinant">Déterminant</option><option value="inverse">Inverse</option><option value="transpose">Transposée</option><option value="rank">Rang</option><option value="rref">Forme échelonnée réduite</option></select></label></>}
+      {operation==='statistics'&&<label className="core-label">Valeurs numériques<textarea rows={3} value={statisticsText} onChange={e=>setStatisticsText(e.target.value)}/></label>}
       {operation==='definite_integral'&&<div className="math-fields"><label className="core-label">Borne inférieure<input value={lower} onChange={e=>setLower(e.target.value)}/></label><label className="core-label">Borne supérieure<input value={upper} onChange={e=>setUpper(e.target.value)}/></label></div>}
       {operation==='limit'&&<label className="core-label">Point de limite<input value={point} onChange={e=>setPoint(e.target.value)}/></label>}
       <p className="core-footnote">Fonctions : sin, cos, tan, sqrt, log, exp. Constantes : pi, E. Multiplication : 2*x. Puissance : x^2.</p>
@@ -87,11 +103,12 @@ export default function ScienceEngine() {
       <p className="core-footnote">Exemples : vitesse {"{"}"d":150,"t":3{"}"} · force {"{"}"m":5,"a":9.8{"}"} · loi d’Ohm {"{"}"R":10,"I":2{"}"} . Les unités doivent être cohérentes (SI).</p>
     </>}
     {domain==='chemistry'&&<>
-      <label className="core-label">Opération<select value={chemOperation} onChange={e=>setChemOperation(e.target.value)}><option value="balance">Équilibrer une équation</option><option value="molar_mass">Calculer une masse molaire</option></select></label>
+      <label className="core-label">Opération<select value={chemOperation} onChange={e=>setChemOperation(e.target.value)}><option value="balance">Équilibrer une équation</option><option value="molar_mass">Calculer une masse molaire</option><option value="ph">Calculer le pH</option><option value="concentration">Concentration molaire</option><option value="amount">Quantité de matière</option><option value="dilution">Dilution (C1V1 = C2V2)</option></select></label>
       {chemOperation==='balance'
         ? <label className="core-label">Équation chimique<input value={equation} onChange={e=>setEquation(e.target.value)} placeholder="H2 + O2 -> H2O"/></label>
-        : <label className="core-label">Formule chimique<input value={chemicalFormula} onChange={e=>setChemicalFormula(e.target.value)} placeholder="H2SO4"/></label>}
-      <p className="core-footnote">Éléments pris en charge pour les masses molaires : H, C, N, O, Na, Mg, Al, S, Cl, K, Ca, Fe, Cu, Zn, Ag, Au et plusieurs autres. Les parenthèses sont acceptées.</p>
+        : chemOperation==='molar_mass' ? <label className="core-label">Formule chimique<input value={chemicalFormula} onChange={e=>setChemicalFormula(e.target.value)} placeholder="H2SO4"/></label>
+        : <label className="core-label">Valeurs connues (JSON)<textarea rows={4} value={chemValues} onChange={e=>setChemValues(e.target.value)}/></label>}
+      <p className="core-footnote">Éléments pris en charge pour les masses molaires : H, C, N, O, Na, Mg, Al, S, Cl, K, Ca, Fe, Cu, Zn, Ag, Au et plusieurs autres. Les parenthèses sont acceptées. pH : {\"concentration\":0.001} · concentration : {\"amount\":0.2,\"volume\":1} · dilution : trois valeurs parmi c1, v1, c2, v2.</p>
     </>}
     <button className="button-primary" onClick={calculate} disabled={busy}>{busy?'Calcul scientifique en cours…':'Exécuter le calcul'}</button>
     {error&&<div className="core-warning" role="alert"><b>Calcul non effectué</b><span>{error}</span></div>}
