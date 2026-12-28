@@ -148,6 +148,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [editingMemoryTitle, setEditingMemoryTitle] = useState('')
   const [editingMemoryContent, setEditingMemoryContent] = useState('')
   const [busy, setBusy] = useState(false)
+  const [responseMode, setResponseMode] = useState<'quick' | 'deep'>('quick')
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
   const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
@@ -407,8 +408,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           if (NEURAL_ROUTER_TOKEN) headers.Authorization = 'Bearer ' + NEURAL_ROUTER_TOKEN
           const response = await fetch(NEURAL_ROUTER_URL + '/v1/chat/completions', {
             method: 'POST', headers,
-            body: JSON.stringify({ messages: routerContext, max_tokens: 700, temperature: 0.7 }),
-            signal: AbortSignal.timeout(20000),
+            body: JSON.stringify({ messages: routerContext, mode: responseMode, max_tokens: responseMode === 'deep' ? 1200 : 500, temperature: responseMode === 'deep' ? 0.55 : 0.7 }),
+            signal: AbortSignal.timeout(responseMode === 'deep' ? 45000 : 20000),
           })
           if (!response.ok) {
             const failure = await response.json().catch(() => ({})) as { error?: string; details?: string[]; providers_attempted?: string[] }
@@ -557,6 +558,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         {busy && <div className="assistant-typing"><span /><span /><span /> KENNETH AI prépare une réponse…</div>}
       </div>
       <div className="assistant-suggestions"><small>ESSAYER UNE DEMANDE</small><div>{suggestions.map(item => <button key={item} onClick={() => send(item)}>{item}</button>)}</div></div>
+      <div className="assistant-mode-selector" role="group" aria-label="Mode de réponse">
+        <button type="button" className={responseMode === 'quick' ? 'button-primary' : 'button-quiet'} aria-pressed={responseMode === 'quick'} onClick={() => setResponseMode('quick')}>⚡ Réponse rapide</button>
+        <button type="button" className={responseMode === 'deep' ? 'button-primary' : 'button-quiet'} aria-pressed={responseMode === 'deep'} onClick={() => setResponseMode('deep')}>🔎 Réponse approfondie</button>
+        <small>{responseMode === 'quick' ? 'Réponse directe · recherche web si nécessaire' : 'Recherche web renforcée · comparaison des sources · explications détaillées'}</small>
+      </div>
       <form className="assistant-composer" onSubmit={submit}>
         <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} placeholder="Écris ton message à KENNETH AI…" rows={2} aria-label="Message à KENNETH AI" />
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
