@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import VoiceDictation from './VoiceDictation'
-import { generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ModelProgress } from './core/localLanguageEngine'
+import { clearLocalLanguageModelCache, generateLocalReply, isLocalLanguageModelLoaded, loadLocalLanguageModel, type ModelProgress } from './core/localLanguageEngine'
 import { buildApiHistory, buildChatContext } from './core/conversationManager'
 import { createExtractiveSummary } from './core/conversationSummary'
 
@@ -117,11 +117,10 @@ function loadConversationState(): ConversationState {
 const LANGUAGE_API = import.meta.env.VITE_KENNETH_AI_API_URL?.replace(/\/$/, '') ?? ''
 const NEURAL_ROUTER_URL = import.meta.env.VITE_KENNETH_AI_ROUTER_URL?.replace(/\/$/, '') ?? ''
 const NEURAL_ROUTER_TOKEN = import.meta.env.VITE_KENNETH_AI_ROUTER_TOKEN ?? ''
-// Large in-browser models can terminate Chrome tabs on memory-constrained Android devices.
-const ANDROID_SAFE_MODE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent) && !LANGUAGE_API
+const ANDROID_DEVICE = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent)
 const welcome: Message = {
   id: 'welcome', role: 'assistant',
-  text: 'Bienvenue. Je suis KENNETH AI. Sur Android, le grand modèle local est désactivé pour protéger le navigateur. Un serveur de langage distant pourra activer les réponses générées ; en attendant, tu peux utiliser les réponses de démonstration et les outils du studio.',
+  text: 'Bienvenue. Je suis KENNETH AI. Le modèle conversationnel léger peut être chargé directement dans ce navigateur. Sur téléphone, le chargement utilise une version quantifiée pour limiter la mémoire ; si le modèle ne démarre pas, les fonctions locales de démonstration restent disponibles.',
 }
 
 const suggestions = [
@@ -280,10 +279,6 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
 
   async function activateModel() {
     if (modelReady || modelLoading) return
-    if (ANDROID_SAFE_MODE) {
-      setModelStatus('Sur Android, configure un serveur de langage distant pour éviter le plantage de Chrome.')
-      return
-    }
     setModelLoading(true)
     setModelStatus('Initialisation du modèle…')
     setModelProgress(0)
@@ -300,6 +295,20 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       setModelStatus('Échec du chargement. Réessaie après avoir fermé les autres applications. Détail : ' + detail)
     } finally {
       setModelLoading(false)
+    }
+  }
+
+
+  async function removeLocalModel() {
+    try {
+      const removed = await clearLocalLanguageModelCache()
+      setModelReady(false)
+      setModelProgress(0)
+      setModelStatus(removed
+        ? 'Cache du modèle supprimé. Tu peux le télécharger à nouveau.'
+        : 'Aucun cache Transformers.js trouvé dans ce navigateur.')
+    } catch (error) {
+      setModelStatus(error instanceof Error ? error.message : 'Impossible de supprimer le cache du modèle.')
     }
   }
 
@@ -440,10 +449,13 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       {memoryResults.length > 0 && <div className="assistant-memory-results">{memoryResults.map(item => <article key={item.id}><b>{item.title}</b>{editingMemoryId === item.id ? <><input value={editingMemoryTitle} onChange={event => setEditingMemoryTitle(event.target.value)} aria-label="Titre modifié" /><textarea value={editingMemoryContent} onChange={event => setEditingMemoryContent(event.target.value)} aria-label="Contenu modifié" /><button type="button" onClick={saveEditedMemory}>Enregistrer</button><button type="button" onClick={() => setEditingMemoryId(null)}>Annuler</button></> : <><p>{item.content.slice(0, 420)}{item.content.length > 420 ? '…' : ''}</p><button type="button" onClick={() => beginEditMemory(item)}>Modifier</button><button type="button" onClick={() => deleteLongMemory(item.id)}>Supprimer</button></>}</article>)}</div>}
     </section>
     <div className="assistant-model-panel">
-      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{ANDROID_SAFE_MODE ? 'Le chargement du modèle Qwen de 0,5 milliard de paramètres est bloqué sur Android : sa mémoire de travail peut faire fermer Chrome. Pour activer le vrai moteur conversationnel sur ce téléphone, il faudra connecter une API Python hébergée sur un serveur compatible. Les outils et réponses de démonstration restent disponibles.' : modelReady ? 'Qwen2.5-0.5B-Instruct · actif dans cette session' : 'Les fichiers téléchargés sont conservés dans le cache du navigateur quand le stockage le permet. Prévoir environ 483 Mo (WebGPU) ou 786 Mo (CPU) au premier chargement.'}</small>
+      <div className="assistant-model-copy"><strong>{modelStatus}</strong><small>{modelReady ? 'SmolLM2-135M-Instruct · actif dans cette session' : 'Modèle compact quantifié 4 bits · environ 180–220 Mo à télécharger. Le premier chargement nécessite Internet ; ensuite le navigateur peut conserver les fichiers en cache. ' + (ANDROID_DEVICE ? 'Mode téléphone : CPU et réponses courtes pour limiter la mémoire.' : 'Mode léger pour ordinateur et téléphone.')}</small>
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
-      <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={ANDROID_SAFE_MODE || modelReady || modelLoading}>{ANDROID_SAFE_MODE ? 'Serveur requis sur Android' : modelReady ? 'Modèle prêt' : modelLoading ? 'Initialisation…' : 'Initialiser le modèle IA'}</button>
+      <div className="assistant-model-actions">
+        <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Téléchargement…' : 'Télécharger le petit modèle IA'}</button>
+        <button className="button-quiet" type="button" onClick={() => void removeLocalModel()} disabled={modelLoading}>Supprimer le modèle téléchargé</button>
+      </div>
     </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
