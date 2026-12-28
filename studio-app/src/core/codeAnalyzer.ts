@@ -34,20 +34,20 @@ export function analyzeCode(source:string, language:CodeLanguage):CodeAnalysis {
   if (stack.length) errors.push('Il manque un ou plusieurs délimiteurs fermants.');
   checks.push(errors.length===0?'Structure des délimiteurs : réussie':'Structure des délimiteurs : à corriger');
   if (language==='javascript') {
-    if (!/(console\\.log|function|const|let|class|=>)/.test(source)) warnings.push('Aucune instruction JavaScript courante détectée.');
-    if (/(eval\\s*\\(|new\\s+Function\\s*\\()/.test(source)) warnings.push('Exécution dynamique détectée : examine soigneusement ce code avant utilisation.');
+    if (!['console.log','function','const ','let ','class ','=>'].some(token=>source.includes(token))) warnings.push('Aucune instruction JavaScript courante détectée.');
+    if (source.includes('eval(') || source.includes('new Function(')) warnings.push('Exécution dynamique détectée : examine soigneusement ce code avant utilisation.');
   } else if (language==='python') {
-    if (!/(print|def|class|import|for|while|if)/.test(source)) warnings.push('Aucune instruction Python courante détectée.');
-    if (/(eval|exec)\\s*\\(/.test(source)) warnings.push('Exécution dynamique détectée : examine soigneusement ce code avant utilisation.');
+    if (!['print(','def ','class ','import ','for ','while ','if '].some(token=>source.includes(token))) warnings.push('Aucune instruction Python courante détectée.');
+    if (source.includes('eval(') || source.includes('exec(')) warnings.push('Exécution dynamique détectée : examine soigneusement ce code avant utilisation.');
   } else if (language==='cpp') {
-    if (!/#include/.test(source) || !/main\\s*\\(/.test(source)) warnings.push('Vérifie les inclusions et la fonction main du programme C++.');
-    if (/(system|popen)\\s*\\(/.test(source)) warnings.push('Appel système détecté : vérifie son origine et ses effets.');
+    if (!source.includes('#include') || !source.includes('main(')) warnings.push('Vérifie les inclusions et la fonction main du programme C++.');
+    if (source.includes('system(') || source.includes('popen(')) warnings.push('Appel système détecté : vérifie son origine et ses effets.');
   } else {
-    if (!/class/.test(source) || !/static\\s+void\\s+main\\s*\\(/.test(source)) warnings.push('Vérifie la classe et le point d’entrée public static void main.');
-    if (/(Runtime\\.getRuntime\\s*\\(|ProcessBuilder)/.test(source)) warnings.push('Lancement de processus détecté : vérifie les commandes exécutées.');
+    if (!source.includes('class ') || !source.includes('static void main(')) warnings.push('Vérifie la classe et le point d’entrée public static void main.');
+    if (source.includes('Runtime.getRuntime(') || source.includes('ProcessBuilder')) warnings.push('Lancement de processus détecté : vérifie les commandes exécutées.');
   }
   checks.push('Motifs de base du langage : examinés');
-  if (/(TODO|FIXME|REPLACE_ME)/.test(source)) warnings.push('Le code contient un marqueur de travail à compléter.');
+  if (source.includes('TODO') || source.includes('FIXME') || source.includes('REPLACE_ME')) warnings.push('Le code contient un marqueur de travail à compléter.');
   const score=Math.max(0,100-errors.length*35-warnings.length*8);
   return {valid:errors.length===0,score,errors,warnings,checks};
 }
