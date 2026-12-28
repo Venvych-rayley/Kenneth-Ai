@@ -144,7 +144,7 @@ export default function App() {
 
         </header>
         {view === 'overview' && <section>
-          <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><button className="button-primary" onClick={() => setView('story')}>＋ Nouveau projet</button></div>
+          <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="button-primary" onClick={() => setView('core')}>⚙ Ouvrir la phase de test</button><button className="button-secondary" onClick={() => setView('story')}>＋ Nouveau projet</button></div></div>
           <div className="stats">
             <div className="stat"><small>PROJETS</small><strong>{data.projects.length}</strong></div>
             <div className="stat"><small>PERSONNAGES</small><strong>{data.characters.length}</strong></div>
