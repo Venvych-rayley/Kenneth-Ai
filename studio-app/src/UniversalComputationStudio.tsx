@@ -84,6 +84,6 @@ export default function UniversalComputationStudio() {
       <pre className="core-output">{makeCode(lastExpression,language)}</pre>
       <p className="core-footnote">Le résultat mathématique est exécuté localement. Le code affiché est un exemple : Python, C++ et Java ne sont pas encore compilés ni exécutés ici.</p>
     </>}
-    <div className="core-warning"><b>Sécurité et limites</b><span>Le générateur utilise des modèles pour quelques tâches courantes. Le code est affiché mais jamais exécuté automatiquement. Les demandes complexes restent hors périmètre.</span></div>
+    <div className="core-warning"><b>Sécurité et limites</b><span>Le générateur utilise des modèles pour quelques tâches courantes. L’analyse statique vérifie certains éléments de structure, mais ne remplace pas un compilateur ni des tests. Le code n’est jamais exécuté automatiquement.</span></div>
   </div>;
 }
