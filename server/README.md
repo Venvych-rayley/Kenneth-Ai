@@ -1,38 +1,43 @@
-# KENNETH AI — inference server
+# KENNETH AI — lightweight inference server
 
-This service runs a Hugging Face Transformers text model on the server. The browser sends messages to the API; model weights are downloaded and kept by the server process instead of being downloaded separately by every visitor.
+This API runs a compact GGUF model with llama.cpp on the server. Visitors do not download model weights into their browser.
 
-## Endpoints
+## Model
 
-- `GET /` — service information
-- `GET /health` — model ID and whether weights are loaded
-- `POST /generate` — generates a reply in the format already supported by the studio frontend
+Default model: `bartowski/SmolLM2-360M-Instruct-GGUF`, file `SmolLM2-360M-Instruct-Q4_0.gguf` (about 230 MB). The Q4_0 quantization reduces RAM use compared with loading full-precision Transformers weights. This is still a small model and its French ability and answer quality are limited.
 
-## Run locally
+The model file is fetched from Hugging Face on the server's first generation request and reused from the server cache afterwards. It is not bundled in Git.
 
-Python 3.10+ is recommended.
+## Run
 
 ```bash
 cd server
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+CMAKE_ARGS="-DGGML_NATIVE=OFF" pip install --no-cache-dir llama-cpp-python
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-On Windows, activate the environment with `.venv\\Scripts\\activate`.
+For a Docker deployment, use the included Dockerfile. Mount persistent storage at `/data` to avoid downloading the model again after each restart.
 
-The first generation downloads the model to the server cache. Later requests reuse the same loaded model. The default is `HuggingFaceTB/SmolLM2-360M-Instruct`; select another compatible model with the `KENNETH_MODEL_ID` environment variable.
+## Configuration
 
-## Connect the studio
+- `KENNETH_MODEL_REPO`: Hugging Face model repository.
+- `KENNETH_MODEL_FILE`: exact GGUF filename.
+- `KENNETH_MODEL_CACHE`: model cache directory (default `/data/models`).
+- `KENNETH_CONTEXT_SIZE`: context window (default `1024`).
+- `KENNETH_THREADS`: CPU threads (default `2`).
+- `KENNETH_ALLOWED_ORIGINS`: comma-separated browser origins.
 
-Set the frontend build variable `VITE_KENNETH_AI_API_URL` to the public base URL of this service, without a trailing slash. The frontend then calls `/generate`. Add the exact GitHub Pages origin to `KENNETH_ALLOWED_ORIGINS` if the frontend is hosted elsewhere.
+## API
 
-## Important limits
+- `GET /` — service information.
+- `GET /health` — model configuration and load status.
+- `POST /generate` — accepts `prompt`, `history`, `max_new_tokens`, `temperature` and `top_k`; returns `response` and `model`.
 
-- GitHub Pages only hosts the static frontend; it cannot run this Python service.
-- The server must have enough RAM, CPU/GPU, disk space and bandwidth for the selected model and its users.
-- A free CPU server can be slow, sleep when idle, or impose usage limits. Do not promise permanent availability or GPU-level speed on a free tier.
-- The default model is a modest starting point, not a ChatGPT-level model. A larger model requires more compute.
-- Do not put private access tokens in frontend code or commit them to this repository.
-- This starter API has no user accounts, rate limiting, abuse protection, or persistent chat storage yet. Add those before public production use.
+## Resource and production limits
+
+The quantized model file is approximately 230 MB, but runtime memory is higher. A 512 MB free instance may still run out of memory or be too slow. Test the actual deployment before connecting public traffic. Free hosting may sleep, restart, limit bandwidth or lack persistent disk. Do not assume the model will stay loaded or that the first download will be retained without a persistent disk.
+
+This starter API has no authentication, rate limiting, user accounts or abuse protection. Add these before a public production launch. GitHub Pages hosts only the static interface; it does not execute this Python service.
