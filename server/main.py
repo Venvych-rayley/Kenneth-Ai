@@ -171,6 +171,16 @@ class ScienceRequest(BaseModel):
     matrix_action: str = Field(default="determinant", max_length=20)
     formula: str = Field(default="", max_length=32)
     equation: str = Field(default="", max_length=240)
+    numbers: list[float] = Field(default_factory=list, max_length=10000)
+    concentration: float = 0.0
+    amount: float = 0.0
+    volume: float = 0.0
+    mass: float = 0.0
+    molar_mass: float = 0.0
+    c1: float = 0.0
+    v1: float = 0.0
+    c2: float = 0.0
+    v2: float = 0.0
 
 
 @app.post("/calculate")
