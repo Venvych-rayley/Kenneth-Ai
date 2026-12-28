@@ -375,7 +375,7 @@ def generate(request: GenerateRequest) -> dict[str, Any]:
             try:
                 result = llm.create_chat_completion(
                     messages=messages,
-                    max_tokens=min(request.max_new_tokens, 48),
+                    max_tokens=min(request.max_new_tokens, 32),
                     temperature=max(0.75, request.temperature),
                     top_k=request.top_k,
                 )
