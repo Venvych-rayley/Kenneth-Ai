@@ -318,6 +318,39 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     }
   }
 
+  function scientificRequest(question: string): Record<string, unknown> | null {
+    const q = question.trim();
+    const lower = q.toLocaleLowerCase();
+    const chemistry = q.match(/([A-Z][A-Za-z0-9()]+(?:\s*\+\s*[A-Z][A-Za-z0-9()]+)+\s*->\s*[A-Z][A-Za-z0-9()]+(?:\s*\+\s*[A-Z][A-Za-z0-9()]+)*)/);
+    if (chemistry && /(équilibr|balance|équation|reaction|réaction)/i.test(q)) return { domain: 'chemistry', operation: 'balance', equation: chemistry[1] };
+    const molar = q.match(/(?:masse molaire de|molar mass of)\s*([A-Z][A-Za-z0-9()]*)/i);
+    if (molar) return { domain: 'chemistry', operation: 'molar_mass', formula: molar[1] };
+    const operation = /(dérive|dérivée|derive|differentie|differentiate)/.test(lower) ? 'differentiate'
+      : /(intègre|intégrale|integrate|primitive)/.test(lower) ? 'integrate'
+      : /(factorise|factoriser|factorize)/.test(lower) ? 'factor'
+      : /(développe|développer|develop|expand)/.test(lower) ? 'expand'
+      : /(simplifie|simplifier|simplify)/.test(lower) ? 'simplify'
+      : /(résous|resous|solve|racine de)/.test(lower) ? 'solve'
+      : /(limite de|limit of)/.test(lower) ? 'limit' : '';
+    if (!operation) return null;
+    let expression = q
+      .replace(/^(calcule|calculer|dérive|dérivée|derive|différencie|intègre|intégrale|factorise|factoriser|développe|développer|simplifie|simplifier|résous|resous|solve|limite de)\s*/i, '')
+      .replace(/^(la fonction|la fonction suivante|f\(x\)\s*=\s*)/i, '')
+      .replace(/[?]$/,'').trim();
+    if (operation === 'solve' && expression.includes('=')) {
+      const parts = expression.split('=');
+      if (parts.length === 2) expression = '(' + parts[0] + ')-(' + parts[1] + ')';
+    } else if (expression.includes('=')) expression = expression.split('=')[0].trim();
+    const allowed = /^[A-Za-z0-9_+\-*/^().,\s]+$/;
+    if (!expression || !allowed.test(expression)) return null;
+    const request: Record<string, unknown> = { domain: 'math', operation, expression, variable: 'x' };
+    if (operation === 'limit') {
+      const point = q.match(/(?:en|vers|tend vers|when x tends to)\s*(-?\d+(?:\.\d+)?)/i);
+      request.point = point?.[1] ?? '0';
+    }
+    return request;
+  }
+
   function send(value = draft) {
     const text = value.trim()
     if (!text || busy) return
@@ -328,7 +361,25 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setBusy(true)
     void (async () => {
       let reply: Message | null = null
-      if (NEURAL_ROUTER_URL) {
+      const scienceRequest = scientificRequest(text)
+      if (scienceRequest) {
+        try {
+          const response = await fetch(LANGUAGE_API + '/calculate', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(scienceRequest), signal: AbortSignal.timeout(90000),
+          })
+          const data = await response.json() as { result?: string; approximation?: string | null; steps?: string[]; detail?: string; engine?: string }
+          if (!response.ok) throw new Error(data.detail || 'Calcul scientifique impossible.')
+          const lines = ['Résultat : ' + (data.result ?? 'Aucun résultat')]
+          if (data.approximation && data.approximation !== data.result) lines.push('Valeur approchée : ' + data.approximation)
+          if (data.steps?.length) lines.push('', 'Étapes :', ...data.steps.map((step, index) => (index + 1) + '. ' + step))
+          lines.push('', 'Moteur : ' + (data.engine ?? 'KENNETH AI Scientific Engine'))
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: lines.join('\n') }
+        } catch (error) {
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Je n’ai pas pu effectuer ce calcul scientifique : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Tu peux aussi ouvrir KENNETH AI Core → Science Engine pour choisir précisément le domaine et les paramètres.' }
+        }
+      }
+      if (!reply && NEURAL_ROUTER_URL) {
         try {
           const routerContext = buildChatContext(previousMessages, text)
           if (activeConversation?.summary) routerContext.splice(1, 0, { role: 'system', content: 'Résumé extractif des anciens échanges, à vérifier avec les messages récents :\\n' + activeConversation.summary })
