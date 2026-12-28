@@ -325,6 +325,25 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     if (chemistry && /(équilibr|balance|équation|reaction|réaction)/i.test(q)) return { domain: 'chemistry', operation: 'balance', equation: chemistry[1] };
     const molar = q.match(/(?:masse molaire de|molar mass of)\s*([A-Z][A-Za-z0-9()]*)/i);
     if (molar) return { domain: 'chemistry', operation: 'molar_mass', formula: molar[1] };
+    const ph = q.match(/(?:pH|potentiel hydrog[eè]ne).*?(?:concentration|\[H\+\])\s*(?:de|=|:)?\s*([0-9]+(?:[.,][0-9]+)?(?:e[+-]?\d+)?)/i);
+    if (ph) return { domain: 'chemistry', operation: 'ph', concentration: Number(ph[1].replace(',', '.')) };
+    const physicsRules: Array<[RegExp,string]> = [
+      [/vitesse|speed/i,'speed'],[/distance parcourue/i,'distance'],[/durée.*distance|temps.*distance/i,'time'],
+      [/force|deuxième loi de newton/i,'force'],[/poids.*masse/i,'weight'],[/énergie cinétique/i,'kinetic_energy'],
+      [/pression/i,'pressure'],[/masse volumique|densité/i,'density'],[/loi d.?ohm|tension électrique/i,'ohm_voltage'],
+      [/intensité.*courant/i,'ohm_current'],[/puissance électrique/i,'electrical_power'],[/puissance.*travail/i,'power'],
+      [/chaleur|thermique/i,'heat'],[/vitesse.*onde/i,'wave_speed'],
+    ];
+    const physicsRule = physicsRules.find(([pattern]) => pattern.test(q));
+    if (physicsRule) {
+      const values: Record<string, number> = {};
+      for (const match of q.matchAll(/\b(m|a|v|d|t|g|h|f|r|i|u|p|w|rho|volume|masse)\s*=\s*(-?\d+(?:[.,]\d+)?)/gi)) {
+        const rawKey = match[1].toLowerCase();
+        const key = rawKey === 'masse' ? 'm' : rawKey === 'volume' ? 'V' : rawKey;
+        values[key] = Number(match[2].replace(',', '.'));
+      }
+      if (Object.keys(values).length) return { domain: 'physics', formula: physicsRule[1], values };
+    }
     const operation = /(dérive|dérivée|derive|differentie|differentiate)/.test(lower) ? 'differentiate'
       : /(intègre|intégrale|integrate|primitive)/.test(lower) ? 'integrate'
       : /(factorise|factoriser|factorize)/.test(lower) ? 'factor'
