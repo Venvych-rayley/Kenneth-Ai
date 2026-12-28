@@ -410,7 +410,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             body: JSON.stringify({ messages: routerContext, max_tokens: 700, temperature: 0.7 }),
             signal: AbortSignal.timeout(20000),
           })
-          if (!response.ok) throw new Error('Neural Router HTTP ' + response.status)
+          if (!response.ok) {
+            const failure = await response.json().catch(() => ({})) as { error?: string; details?: string[]; providers_attempted?: string[] }
+            const detail = [failure.error, ...(failure.details || []), ...(failure.providers_attempted?.length ? ['Fournisseurs testés : ' + failure.providers_attempted.join(', ')] : [])].filter(Boolean).join(' — ')
+            throw new Error('Neural Router HTTP ' + response.status + (detail ? ' : ' + detail : ''))
+          }
           const data = await response.json() as { choices?: Array<{ message?: { content?: string } }>; provider?: string; sources?: KnowledgeSource[] }
           const content = data.choices?.[0]?.message?.content
           if (typeof content === 'string' && content.trim()) {
