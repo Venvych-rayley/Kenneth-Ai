@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { calculateExpression, describeStatistics } from './core/math';
 import { createTaskPlan, type TaskPlan } from './core/taskPlanner';
+import { generateProgram } from './core/codeGenerator';
 
 type Language = 'javascript' | 'python' | 'cpp' | 'java';
 type StepResult = { id:number; title:string; output:string; expression?:string; ok:boolean };
@@ -51,13 +52,16 @@ export default function UniversalComputationStudio() {
   const [plan,setPlan]=useState<TaskPlan|null>(null);
   const [results,setResults]=useState<StepResult[]>([]);
   const [error,setError]=useState('');
+  const [generated,setGenerated]=useState<ReturnType<typeof generateProgram>|null>(null);
   function processTask() {
     setError('');
     try {
       const nextPlan=createTaskPlan(task);
       setPlan(nextPlan);
-      setResults(nextPlan.steps.map(step=>executeStep(step.instruction,step.id)));
-    } catch(e) { setPlan(null);setResults([]);setError(e instanceof Error?e.message:'Impossible de planifier cette demande.'); }
+      const codeStep=nextPlan.steps.find(step=>step.intent==='code-request');
+      setGenerated(codeStep?generateProgram(codeStep.instruction):null);
+      setResults(nextPlan.steps.filter(step=>step.intent!=='code-request').map(step=>executeStep(step.instruction,step.id)));
+    } catch(e) { setPlan(null);setResults([]);setGenerated(null);setError(e instanceof Error?e.message:'Impossible de planifier cette demande.'); }
   }
   const lastExpression=[...results].reverse().find(item=>item.expression)?.expression;
   return <div className="panel core-panel">
@@ -70,6 +74,7 @@ export default function UniversalComputationStudio() {
     {plan&&<>
       <div className="core-output"><b>Plan d'exécution</b><p>{plan.summary}</p>{plan.steps.map(step=><div key={step.id} style={{padding:'9px 0',borderTop:'1px solid rgba(128,128,128,.25)'}}><b>{step.id}. {step.engine}</b><div>{step.instruction}</div><small>{step.status==='ready'?'Moteur identifié':'Aucun moteur disponible'}</small></div>)}</div>
       <h3>Résultats des étapes</h3>
+      {generated&&<div className="core-output"><b>Code Generator — {generated.supported?'Programme généré':'Modèle non disponible'}</b><p>{generated.explanation}</p>{generated.supported&&<><p>Langage : {labels[generated.language]}</p><pre style={{whiteSpace:'pre-wrap',overflowX:'auto'}}>{generated.code}</pre><button className="button-secondary" onClick={()=>navigator.clipboard?.writeText(generated.code)}>Copier le code</button></>}</div>}
       {results.map(item=><div className="core-output" key={item.id}><b>{item.id}. {item.title} — {item.ok?'Terminé':'À compléter'}</b><pre style={{whiteSpace:'pre-wrap'}}>{item.output}</pre></div>)}
     </>}
     {lastExpression&&<>
@@ -77,6 +82,6 @@ export default function UniversalComputationStudio() {
       <pre className="core-output">{makeCode(lastExpression,language)}</pre>
       <p className="core-footnote">Le résultat mathématique est exécuté localement. Le code affiché est un exemple : Python, C++ et Java ne sont pas encore compilés ni exécutés ici.</p>
     </>}
-    <div className="core-warning"><b>Sécurité et limites</b><span>Aucun code arbitraire n'est exécuté. Le planificateur reconnaît actuellement les calculs et statistiques simples ; les autres tâches sont signalées comme non prises en charge.</span></div>
+    <div className="core-warning"><b>Sécurité et limites</b><span>Le générateur utilise des modèles pour quelques tâches courantes. Le code est affiché mais jamais exécuté automatiquement. Les demandes complexes restent hors périmètre.</span></div>
   </div>;
 }
