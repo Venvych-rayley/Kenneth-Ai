@@ -111,7 +111,7 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
                   "standard_deviation": sp.sstr(sp.N(sp.sqrt(variance), 12)),
                   "minimum": str(min(numbers)), "maximum": str(max(numbers))}
         steps.append("Statistiques descriptives calculées sur " + str(len(numbers)) + " valeurs.")
-        rendered = "\\n".join(f"{key} : {value}" for key, value in result.items())
+        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
         return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
                 "approximation": None, "steps": steps,
                 "engine": "KENNETH AI Statistical Mathematics Engine"}
@@ -132,11 +132,11 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
     else:
         raise ValueError("Opération mathématique non prise en charge.")
     if isinstance(result, sp.MatrixBase):
-        rendered = str(result)
+        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
     elif isinstance(result, list):
-        rendered = ", ".join(map(str, result)) if result else "Aucune solution trouvée."
+        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
     else:
-        rendered = sp.sstr(result)
+        rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
     return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
             "approximation": str(sp.N(result, 14)) if not isinstance(result, (list, sp.MatrixBase)) else None,
             "steps": steps, "engine": "KENNETH AI Symbolic Mathematics Engine (SymPy)"}
