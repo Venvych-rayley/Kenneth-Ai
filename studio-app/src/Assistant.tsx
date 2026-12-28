@@ -451,11 +451,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
               prompt: text,
               history: [
                 ...(activeConversation?.summary ? [{ role: 'system', content: 'Résumé des anciens échanges, à utiliser uniquement s’il est pertinent :\\n' + activeConversation.summary }] : []),
-                ...findLocalMemories(longMemories, text).slice(0, 3).map((item, index) => ({
+                ...findLocalMemories(longMemories, text).slice(0, 2).map((item, index) => ({
                   role: 'system',
                   content: 'Mémoire utilisateur ' + (index + 1) + ' (' + item.title + ') : ' + item.content.slice(0, 500),
                 })),
-                ...buildApiHistory(previousMessages),
+                ...buildApiHistory(previousMessages).slice(-8),
               ],
               max_new_tokens: 140,
               temperature: 0.7,
