@@ -322,6 +322,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   function scientificRequest(question: string): Record<string, unknown> | null {
     const q = question.trim();
     const lower = q.toLocaleLowerCase();
+    const statistics = q.match(/(?:statistiques|moyenne|médiane|ecart[- ]type|écart[- ]type).*?(?:de|sur|:)?\s*((?:-?\d+(?:[.]\d+)?[;,\s]+)*-?\d+(?:[.]\d+)?)/i);
+    if (statistics) { const numbers = statistics[1].split(/[;,\s]+/).filter(Boolean).map(Number); if (numbers.length && numbers.every(Number.isFinite)) return { domain: 'math', operation: 'statistics', numbers }; }
     const chemistry = q.match(/([A-Z][A-Za-z0-9()]+(?:\s*\+\s*[A-Z][A-Za-z0-9()]+)+\s*->\s*[A-Z][A-Za-z0-9()]+(?:\s*\+\s*[A-Z][A-Za-z0-9()]+)*)/);
     if (chemistry && /(équilibr|balance|équation|reaction|réaction)/i.test(q)) return { domain: 'chemistry', operation: 'balance', equation: chemistry[1] };
     const molar = q.match(/(?:masse molaire de|molar mass of)\s*([A-Z][A-Za-z0-9()]*)/i);
@@ -397,13 +399,13 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
             method: 'POST', headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(scienceRequest), signal: AbortSignal.timeout(90000),
           })
-          const data = await response.json() as { result?: string; approximation?: string | null; steps?: string[]; detail?: string; engine?: string; graph?: AssistantGraphData | null }
+          const data = await response.json() as { result?: string; approximation?: string | null; steps?: string[]; detail?: string; engine?: string; graph?: AssistantGraphData | null; table?: AssistantTableData | null }
           if (!response.ok) throw new Error(data.detail || 'Calcul scientifique impossible.')
           const lines = ['Résultat : ' + (data.result ?? 'Aucun résultat')]
           if (data.approximation && data.approximation !== data.result) lines.push('Valeur approchée : ' + data.approximation)
           if (data.steps?.length) lines.push('', 'Étapes :', ...data.steps.map((step, index) => (index + 1) + '. ' + step))
           lines.push('', 'Moteur : ' + (data.engine ?? 'KENNETH AI Scientific Engine'))
-          reply = { id: crypto.randomUUID(), role: 'assistant', text: lines.join('\n'), ...(data.graph && Array.isArray(data.graph.points) && data.graph.points.length ? { graph: data.graph } : {}) }
+          reply = { id: crypto.randomUUID(), role: 'assistant', text: lines.join('\n'), ...(data.graph && Array.isArray(data.graph.points) && data.graph.points.length ? { graph: data.graph } : {}), ...(data.table && Array.isArray(data.table.headers) && Array.isArray(data.table.rows) ? { table: data.table } : {}) }
         } catch (error) {
           reply = { id: crypto.randomUUID(), role: 'assistant', text: 'Je n’ai pas pu effectuer ce calcul scientifique : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Tu peux aussi ouvrir KENNETH AI Core → Science Engine pour choisir précisément le domaine et les paramètres.' }
         }
