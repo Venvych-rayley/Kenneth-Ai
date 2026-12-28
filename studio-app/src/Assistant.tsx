@@ -287,9 +287,15 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         if (progress.status) setModelStatus(progress.status)
         if (typeof progress.progress === 'number') setModelProgress(Math.max(0, Math.min(100, progress.progress)))
       })
+      setModelStatus('Téléchargement terminé · vérification du moteur de génération…')
+      // Do not report success until the model has completed a real inference.
+      const testReply = await generateLocalReply([
+        { role: 'user', content: 'Réponds uniquement : modèle prêt.' },
+      ])
+      if (!testReply.trim()) throw new Error('Le modèle est chargé, mais le test de génération a renvoyé une réponse vide.')
       setModelReady(true)
       setModelProgress(100)
-      setModelStatus('Modèle chargé dans ce navigateur')
+      setModelStatus('Installation terminée · modèle chargé et testé avec succès')
     } catch (error) {
       const detail = error instanceof Error ? error.message : 'erreur inconnue'
       setModelStatus('Échec du chargement. Réessaie après avoir fermé les autres applications. Détail : ' + detail)
@@ -453,8 +459,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         {modelLoading && <div className="assistant-model-progress"><span style={{ width: modelProgress + '%' }} /></div>}
       </div>
       <div className="assistant-model-actions">
-        <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Téléchargement…' : 'Télécharger le petit modèle IA'}</button>
-        <button className="button-quiet" type="button" onClick={() => void removeLocalModel()} disabled={modelLoading}>Supprimer le modèle téléchargé</button>
+        <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Installation et vérification…' : 'Télécharger le petit modèle IA'}</button>
+        {modelReady && <button className="button-quiet" type="button" onClick={() => void removeLocalModel()} disabled={modelLoading}>Supprimer le modèle téléchargé</button>}
       </div>
     </div>
     <div className="assistant-chat">
