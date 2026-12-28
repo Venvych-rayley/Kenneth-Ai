@@ -342,6 +342,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
           const response = await fetch(NEURAL_ROUTER_URL + '/v1/chat/completions', {
             method: 'POST', headers,
             body: JSON.stringify({ messages: routerContext, max_tokens: 700, temperature: 0.7 }),
+            signal: AbortSignal.timeout(20000),
           })
           if (!response.ok) throw new Error('Neural Router HTTP ' + response.status)
           const data = await response.json() as { choices?: Array<{ message?: { content?: string } }>; provider?: string }
@@ -368,6 +369,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
               temperature: 0.7,
               top_k: 40,
             }),
+            signal: AbortSignal.timeout(120000),
           })
           if (!response.ok) throw new Error('Language API returned ' + response.status)
           const data = await response.json() as { response?: string; sources?: KnowledgeSource[] }
