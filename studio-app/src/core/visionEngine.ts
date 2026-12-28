@@ -1,5 +1,4 @@
 export type VisionReport={width:number;height:number;sampleWidth:number;sampleHeight:number;brightness:number;contrast:number;edgeDensity:number;dominantColors:{hex:string;share:number}[];colorGroups:number;description:string[]};
-const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
 const hex=(r:number,g:number,b:number)=>'#'+[r,g,b].map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
 export async function analyzeImageFile(file:File):Promise<VisionReport>{
  if(!file.type.startsWith('image/'))throw new Error('Choisis un fichier image valide.');
