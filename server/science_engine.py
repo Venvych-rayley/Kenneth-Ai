@@ -179,6 +179,7 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
         rendered = "\n".join(f"{key} : {value}" for key, value in result.items())
         return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
                 "approximation": None, "steps": steps,
+                "table": {"headers": ["Indicateur", "Valeur"], "rows": [["Nombre de valeurs", result["count"]], ["Somme", result["sum"]], ["Moyenne", result["mean"]], ["Médiane", result["median"]], ["Variance", result["variance"]], ["Écart-type", result["standard_deviation"]], ["Minimum", result["minimum"]], ["Maximum", result["maximum"]]]},
                 "engine": "KENNETH AI Statistical Mathematics Engine"}
     elif op == "matrix":
         rows = data.get("matrix")
