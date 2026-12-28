@@ -170,7 +170,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [busy, setBusy] = useState(false)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
-  const [modelStatus, setModelStatus] = useState(ANDROID_SAFE_MODE ? 'Mode Android sécurisé · modèle lourd désactivé' : 'Modèle conversationnel non chargé')
+  const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
   const [modelProgress, setModelProgress] = useState(0)
   const requestSequence = useRef(0)
   const count = useMemo(() => messages.filter(message => message.role === 'user').length, [messages])
@@ -474,7 +474,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
       </form>
       <div className="assistant-voice-row"><VoiceDictation onTranscript={text => setDraft(current => current ? current.trimEnd() + ' ' + text : text)} /></div>
-      <p className="assistant-disclaimer">Transparence : {NEURAL_ROUTER_URL ? 'le routeur multi-fournisseurs essaie Cloudflare AI, puis Gemini et Groq selon leur disponibilité ; si tous échouent, le studio essaie le serveur Python ou le modèle local.' : LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par Qwen2.5-0.5B-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
+      <p className="assistant-disclaimer">Transparence : {NEURAL_ROUTER_URL ? 'le routeur multi-fournisseurs essaie Cloudflare AI, puis Gemini et Groq selon leur disponibilité ; si tous échouent, le studio essaie le serveur Python ou le modèle local.' : LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par SmolLM2-135M-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
     </div>
   </section>
 }
