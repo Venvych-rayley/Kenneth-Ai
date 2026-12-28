@@ -461,7 +461,6 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       {!LANGUAGE_API && <div className="assistant-model-actions">
         <button className="button-primary" type="button" onClick={() => void activateModel()} disabled={modelReady || modelLoading}>{modelReady ? 'Modèle prêt' : modelLoading ? 'Installation et vérification…' : 'Télécharger le petit modèle IA'}</button>
         {modelReady && <button className="button-quiet" type="button" onClick={() => void removeLocalModel()} disabled={modelLoading}>Supprimer le modèle téléchargé</button>}
-      </div>
       </div>}
     </div>
     <div className="assistant-chat">
