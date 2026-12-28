@@ -88,7 +88,7 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
         result = sp.integrate(expression, (variable, a, b))
         steps.extend(["Bornes : " + str(a) + " à " + str(b), "Intégration exacte si elle est disponible."])
     elif op == "limit":
-        point = parse_math(str(data.get("point", "0"))
+        point = parse_math(str(data.get("point", "0")))
         direction = str(data.get("direction", "+"))
         if direction not in {"+", "-", "+-"}: raise ValueError("Direction de limite invalide.")
         result = sp.limit(expression, variable, point, dir=direction)
