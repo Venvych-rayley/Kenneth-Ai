@@ -386,3 +386,5 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .science-explanation{padding:10px 12px;border-left:3px solid #8e9cff;background:rgba(116,127,255,.08);line-height:1.55}
 .science-help-prompt{margin-top:14px;padding:13px;border:1px solid rgba(105,211,190,.28);border-radius:12px;background:rgba(45,160,140,.07)}
 .science-help-prompt p{margin:6px 0 0;line-height:1.5;color:var(--muted,#c1cce0)}
+
+.science-area{fill:rgba(120,145,255,.22);stroke:rgba(142,156,255,.55);stroke-width:1}
