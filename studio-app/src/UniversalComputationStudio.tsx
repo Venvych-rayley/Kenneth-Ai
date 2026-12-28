@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { calculateExpression, describeStatistics } from './core/math';
 import { createTaskPlan, type TaskPlan } from './core/taskPlanner';
 import { generateProgram } from './core/codeGenerator';
+import { analyzeCode } from './core/codeAnalyzer';
 
 type Language = 'javascript' | 'python' | 'cpp' | 'java';
 type StepResult = { id:number; title:string; output:string; expression?:string; ok:boolean };
@@ -64,6 +65,7 @@ export default function UniversalComputationStudio() {
     } catch(e) { setPlan(null);setResults([]);setGenerated(null);setError(e instanceof Error?e.message:'Impossible de planifier cette demande.'); }
   }
   const lastExpression=[...results].reverse().find(item=>item.expression)?.expression;
+  const codeReview=generated?.supported?analyzeCode(generated.code,generated.language):null;
   return <div className="panel core-panel">
     <div className="eyebrow">10 / UNIVERSAL COMPUTATION ENGINE</div>
     <h2>Universal Computation Engine</h2>
@@ -74,7 +76,7 @@ export default function UniversalComputationStudio() {
     {plan&&<>
       <div className="core-output"><b>Plan d'exécution</b><p>{plan.summary}</p>{plan.steps.map(step=><div key={step.id} style={{padding:'9px 0',borderTop:'1px solid rgba(128,128,128,.25)'}}><b>{step.id}. {step.engine}</b><div>{step.instruction}</div><small>{step.status==='ready'?'Moteur identifié':'Aucun moteur disponible'}</small></div>)}</div>
       <h3>Résultats des étapes</h3>
-      {generated&&<div className="core-output"><b>Code Generator — {generated.supported?'Programme généré':'Modèle non disponible'}</b><p>{generated.explanation}</p>{generated.supported&&<><p>Langage : {labels[generated.language]}</p><pre style={{whiteSpace:'pre-wrap',overflowX:'auto'}}>{generated.code}</pre><button className="button-secondary" onClick={()=>navigator.clipboard?.writeText(generated.code)}>Copier le code</button></>}</div>}
+      {generated&&<div className="core-output"><b>Code Generator — {generated.supported?'Programme généré':'Modèle non disponible'}</b><p>{generated.explanation}</p>{generated.supported&&<><p>Langage : {labels[generated.language]}</p><pre style={{whiteSpace:'pre-wrap',overflowX:'auto'}}>{generated.code}</pre><button className="button-secondary" onClick={()=>navigator.clipboard?.writeText(generated.code)}>Copier le code</button>{codeReview&&<div style={{marginTop:12}}><b>Analyse statique : {codeReview.valid?'Structure cohérente':'Erreurs détectées'} — {codeReview.score}/100</b>{codeReview.checks.map((check,i)=><p key={i}>✓ {check}</p>)}{codeReview.errors.map((item,i)=><p key={'e'+i}>Erreur : {item}</p>)}{codeReview.warnings.map((item,i)=><p key={'w'+i}>Attention : {item}</p>)}</div>}</>}</div>}
       {results.map(item=><div className="core-output" key={item.id}><b>{item.id}. {item.title} — {item.ok?'Terminé':'À compléter'}</b><pre style={{whiteSpace:'pre-wrap'}}>{item.output}</pre></div>)}
     </>}
     {lastExpression&&<>
