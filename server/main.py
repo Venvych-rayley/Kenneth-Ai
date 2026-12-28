@@ -1,7 +1,7 @@
 """KENNETH AI lightweight server-side inference API.
 
 Uses a small GGUF quantized model through llama.cpp. The model is fetched once
-into the server's persistent cache and is never downloaded by the browser.
+into the server cache and is never downloaded by the browser.
 """
 from __future__ import annotations
 
@@ -17,20 +17,20 @@ from llama_cpp import Llama
 from pydantic import BaseModel, Field
 
 APP_NAME = "KENNETH AI Inference Server"
-MODEL_REPO = os.getenv("KENNETH_MODEL_REPO", "bartowski/SmolLM2-360M-Instruct-GGUF")
-MODEL_FILE = os.getenv("KENNETH_MODEL_FILE", "SmolLM2-360M-Instruct-Q4_0.gguf")
+MODEL_REPO = os.getenv("KENNETH_MODEL_REPO", "bartowski/SmolLM2-135M-Instruct-GGUF")
+MODEL_FILE = os.getenv("KENNETH_MODEL_FILE", "SmolLM2-135M-Instruct-Q4_0.gguf")
 MODEL_CACHE = os.getenv("KENNETH_MODEL_CACHE", "/data/models")
-N_CTX = int(os.getenv("KENNETH_CONTEXT_SIZE", "1024"))
-N_THREADS = int(os.getenv("KENNETH_THREADS", "2"))
-MAX_INPUT_MESSAGES = 16
-MAX_INPUT_CHARS = 6000
+N_CTX = int(os.getenv("KENNETH_CONTEXT_SIZE", "768"))
+N_THREADS = int(os.getenv("KENNETH_THREADS", "1"))
+MAX_INPUT_MESSAGES = 12
+MAX_INPUT_CHARS = 4000
 
 _llm: Llama | None = None
 _model_lock = threading.Lock()
 _generation_lock = threading.Lock()
 _last_error: str | None = None
 
-app = FastAPI(title=APP_NAME, version="0.2.0")
+app = FastAPI(title=APP_NAME, version="0.3.0")
 allowed_origins = [
     item.strip()
     for item in os.getenv(
@@ -51,7 +51,7 @@ app.add_middleware(
 class GenerateRequest(BaseModel):
     prompt: str = Field(default="", max_length=MAX_INPUT_CHARS)
     history: list[Any] = Field(default_factory=list, max_length=MAX_INPUT_MESSAGES)
-    max_new_tokens: int = Field(default=160, ge=1, le=256)
+    max_new_tokens: int = Field(default=96, ge=1, le=160)
     temperature: float = Field(default=0.7, ge=0.0, le=1.5)
     top_k: int = Field(default=40, ge=1, le=100)
 
@@ -75,7 +75,7 @@ def load_model() -> Llama:
                 model_path=model_path,
                 n_ctx=N_CTX,
                 n_threads=N_THREADS,
-                n_batch=128,
+                n_batch=64,
                 use_mmap=True,
                 use_mlock=False,
                 verbose=False,
