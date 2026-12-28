@@ -37,7 +37,11 @@ const blankCharacter = (projectId: string): Character => ({
 
 export default function App() {
   const [data, setData] = useState<StudioData>(readData)
-  const [view, setView] = useState<View>('overview')
+  const [view, setView] = useState<View>(() => {
+    const params = new URLSearchParams(window.location.search)
+    const requestedView = params.get('view') ?? params.get('mode')
+    return requestedView === 'test' || requestedView === 'core' ? 'core' : 'overview'
+  })
   const [menuOpen, setMenuOpen] = useState(false)
   const [selectedProject, setSelectedProject] = useState('')
   const [character, setCharacter] = useState<Character | null>(null)
