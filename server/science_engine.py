@@ -162,9 +162,7 @@ PHYSICS = {
     "wave_speed": ("v = f * wavelength", "v", "m/s"),
     "gravitational_force": ("F = G * m1 * m2 / r^2", "F", "newton"),
 }
-PHYSICS_CONSTANTS = {"g": 9.80665, "G": 6.67430e-11,
-                     "h": 6.62607015e-34, "kB": 1.380649e-23,
-                     "e_charge": 1.602176634e-19, "R_gas": 8.314462618}
+PHYSICS_CONSTANTS = {"g": 9.80665, "G": 6.67430e-11}
 
 def physics_calculate(data: dict[str, Any]) -> dict[str, Any]:
     formula_key = str(data.get("formula", ""))
