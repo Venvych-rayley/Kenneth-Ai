@@ -96,6 +96,21 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
     elif op == "solve":
         result = sp.solve(sp.Eq(expression, 0), variable)
         steps.append("Résolution de l'équation " + str(expression) + " = 0.")
+    elif op == "statistics":
+        raw = data.get("numbers", [])
+        if not isinstance(raw, list) or not raw or len(raw) > 10000:
+            raise ValueError("Fournis entre 1 et 10 000 valeurs numériques.")
+        numbers = [sp.Float(str(v)) for v in raw]
+        mean = sp.Add(*numbers) / len(numbers)
+        ordered = sorted(numbers, key=float)
+        middle = len(ordered) // 2
+        median = ordered[middle] if len(ordered) % 2 else (ordered[middle-1] + ordered[middle]) / 2
+        variance = sp.Add(*[(v-mean)**2 for v in numbers]) / len(numbers)
+        result = {"count": len(numbers), "sum": sp.sstr(sum(numbers)), "mean": sp.sstr(sp.N(mean, 12)),
+                  "median": sp.sstr(sp.N(median, 12)), "variance": sp.sstr(sp.N(variance, 12)),
+                  "standard_deviation": sp.sstr(sp.N(sp.sqrt(variance), 12)),
+                  "minimum": str(min(numbers)), "maximum": str(max(numbers))}
+        steps.append("Statistiques descriptives calculées sur " + str(len(numbers)) + " valeurs.")
     elif op == "matrix":
         rows = data.get("matrix")
         if not isinstance(rows, list) or not rows or len(rows) > 12:
@@ -234,6 +249,29 @@ def chemistry_calculate(data: dict[str, Any]) -> dict[str, Any]:
         atoms=parse_formula(formula)
         mass=sum(ATOMIC_MASS[e]*n for e,n in atoms.items())
         return {"domain":"chemistry","result":f"{mass:.6f} g/mol","steps":["Formule : "+formula,"Composition atomique : "+str(atoms),"Masse molaire = somme des masses atomiques × indices."],"engine":"KENNETH AI Chemistry Engine"}
+    if op=="ph":
+        concentration=float(data.get("concentration",0))
+        if concentration<=0: raise ValueError("La concentration en ions H+ doit être positive.")
+        value=-sp.log(sp.Float(concentration),10)
+        return {"domain":"chemistry","result":str(sp.N(value,12)),"steps":["Formule : pH = -log10([H+])","Concentration : "+str(concentration)+" mol/L","pH = "+str(sp.N(value,12))],"engine":"KENNETH AI Chemistry Engine"}
+    if op=="concentration":
+        amount=float(data.get("amount",0)); volume=float(data.get("volume",0))
+        if amount<0 or volume<=0: raise ValueError("La quantité doit être positive ou nulle et le volume strictement positif.")
+        value=amount/volume
+        return {"domain":"chemistry","result":f"{value:.12g} mol/L","steps":["Formule : C = n / V","Quantité de matière : "+str(amount)+" mol","Volume : "+str(volume)+" L","Concentration : "+f"{value:.12g}"+" mol/L"],"engine":"KENNETH AI Chemistry Engine"}
+    if op=="amount":
+        mass=float(data.get("mass",0)); molar=float(data.get("molar_mass",0))
+        if mass<0 or molar<=0: raise ValueError("Masse positive ou nulle et masse molaire strictement positive requises.")
+        value=mass/molar
+        return {"domain":"chemistry","result":f"{value:.12g} mol","steps":["Formule : n = m / M","Masse : "+str(mass)+" g","Masse molaire : "+str(molar)+" g/mol","Quantité : "+f"{value:.12g}"+" mol"],"engine":"KENNETH AI Chemistry Engine"}
+    if op=="dilution":
+        c1=float(data.get("c1",0)); v1=float(data.get("v1",0)); c2=float(data.get("c2",0)); v2=float(data.get("v2",0))
+        known=sum(x>0 for x in (c1,v1,c2,v2))
+        if known!=3: raise ValueError("Renseigne exactement trois valeurs positives parmi C1, V1, C2 et V2.")
+        vals={"c1":c1,"v1":v1,"c2":c2,"v2":v2}
+        missing=next(k for k,v in vals.items() if v<=0)
+        vals[missing]=vals["c1"]*vals["v1"]/vals["v2"] if missing=="c2" else vals["c1"]*vals["v1"]/vals["c2"] if missing=="v2" else vals["c2"]*vals["v2"]/vals["v1"] if missing=="c1" else vals["c2"]*vals["v2"]/vals["c1"]
+        return {"domain":"chemistry","result":f"{missing.upper()} = {vals[missing]:.12g}","steps":["Relation de dilution : C1 × V1 = C2 × V2","Valeurs utilisées : "+str(vals),"Valeur inconnue : "+missing.upper()+" = "+f"{vals[missing]:.12g}"],"engine":"KENNETH AI Chemistry Engine"}
     if op=="balance":
         equation=str(data.get("equation",""))
         if equation.count("->")!=1: raise ValueError("Écris l'équation avec ->, par exemple H2 + O2 -> H2O.")
