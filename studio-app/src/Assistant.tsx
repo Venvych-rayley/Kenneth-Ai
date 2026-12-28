@@ -337,9 +337,12 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     const physicsRule = physicsRules.find(([pattern]) => pattern.test(q));
     if (physicsRule) {
       const values: Record<string, number> = {};
-      for (const match of q.matchAll(/\b(m|a|v|d|t|g|h|f|r|i|u|p|w|rho|volume|masse)\s*=\s*(-?\d+(?:[.,]\d+)?)/gi)) {
-        const rawKey = match[1].toLowerCase();
-        const key = rawKey === 'masse' ? 'm' : rawKey === 'volume' ? 'V' : rawKey;
+      for (const match of q.matchAll(/\b(m|a|v|d|t|g|h|f|r|i|u|p|w|c|rho|volume|masse|deltat)\s*=\s*(-?\d+(?:[.,]\d+)?)/gi)) {
+        const rawKey = match[1];
+        const lowerKey = rawKey.toLowerCase();
+        const key = lowerKey === 'masse' ? 'm' : lowerKey === 'volume' ? 'V'
+          : lowerKey === 'r' || lowerKey === 'i' || lowerKey === 'u' || lowerKey === 'w' ? rawKey.toUpperCase()
+          : lowerKey === 'deltat' ? 'deltaT' : rawKey;
         values[key] = Number(match[2].replace(',', '.'));
       }
       if (Object.keys(values).length) return { domain: 'physics', formula: physicsRule[1], values };
