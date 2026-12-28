@@ -42,11 +42,11 @@ export default function ScienceEngine() {
         if (operation === 'matrix') {
           let matrix: unknown;
           try { matrix = JSON.parse(matrixText); } catch { throw new Error('La matrice doit être un tableau JSON, par exemple [[1,2],[3,4]].'); }
-          payload = {domain,operation,matrix,matrix_action:matrixAction};
+          payload = {domain,operation,expression:'0',matrix,matrix_action:matrixAction};
         } else if (operation === 'statistics') {
           const numbers = statisticsText.split(/[,;\\s]+/).filter(Boolean).map(Number);
           if (!numbers.length || numbers.some(n=>!Number.isFinite(n))) throw new Error('Entre une liste de nombres valides.');
-          payload = {domain,operation,numbers};
+          payload = {domain,operation,expression:'0',numbers};
         } else payload = {domain,operation,expression,variable,lower,upper,point};
       } else if (domain === 'physics') {
         let parsed: unknown;
