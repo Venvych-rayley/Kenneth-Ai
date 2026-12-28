@@ -58,14 +58,17 @@ def _graph_data(expression: sp.Expr, variable: sp.Symbol, lower: float = -10.0, 
         points = []
         for index in range(121):
             x_value = lower + (upper - lower) * index / 120
-            y_value = complex(sp.N(expression.subs(variable, x_value), 14))
-            y = round(y_value.real, 8) if abs(y_value.imag) < 1e-9 and abs(y_value.real) < 1e8 else None
+            try:
+                y_value = complex(sp.N(expression.subs(variable, x_value), 14))
+                y = round(y_value.real, 8) if abs(y_value.imag) < 1e-9 and abs(y_value.real) < 1e8 else None
+            except (TypeError, ValueError, OverflowError, ZeroDivisionError):
+                y = None
             points.append({"x": round(x_value, 6), "y": y})
         finite = [p["y"] for p in points if p["y"] is not None]
         if len(finite) < 3 or max(finite) - min(finite) > 1e8:
             return None
         return {"variable": str(variable), "expression": str(expression), "x_min": lower, "x_max": upper,
-                "y_min": min(finite), "y_max": max(finite), "points": points}
+                "y_min": min([0.0] + finite), "y_max": max([0.0] + finite), "points": points}
     except Exception:
         return None
 
@@ -74,13 +77,17 @@ def _math_solution_steps(op: str, expression: sp.Expr, variable: sp.Symbol, resu
                          data: dict[str, Any]) -> list[str]:
     steps = ["Fonction de départ : f(" + str(variable) + ") = " + str(expression)]
     if op == "differentiate":
+        terms = expression.as_ordered_terms()
         steps += ["On dérive chaque terme par rapport à " + str(variable) + ".",
-                  "Règles : (u + v)' = u' + v' ; (xⁿ)' = n·xⁿ⁻¹.",
-                  "Dérivée obtenue : f'(" + str(variable) + ") = " + str(result)]
+                  "Règles : (u + v)' = u' + v' ; (xⁿ)' = n·xⁿ⁻¹."]
+        steps += ["Dérivée de " + str(term) + " : " + str(sp.diff(term, variable)) for term in terms]
+        steps += ["Dérivée obtenue : f'(" + str(variable) + ") = " + str(result)]
     elif op == "integrate":
+        terms = expression.as_ordered_terms()
         steps += ["On cherche une primitive F telle que F' = f.",
-                  "On applique les règles de primitives à chaque terme.",
-                  "Primitive : F(" + str(variable) + ") = " + str(result) + " + C"]
+                  "On intègre chaque terme séparément."]
+        steps += ["Primitive de " + str(term) + " : " + str(sp.integrate(term, variable)) for term in terms]
+        steps += ["Primitive générale : F(" + str(variable) + ") = " + str(result) + " + C"]
     elif op == "definite_integral":
         a, b = parse_math(str(data.get("lower", "0"))), parse_math(str(data.get("upper", "1")))
         primitive = sp.integrate(expression, variable)
@@ -212,6 +219,9 @@ def math_calculate(data: dict[str, Any]) -> dict[str, Any]:
             except Exception:
                 pass
         graph = _graph_data(expression, variable, graph_lower, graph_upper)
+        if graph is not None and op == "definite_integral":
+            graph["area_lower"] = graph_lower
+            graph["area_upper"] = graph_upper
     return {"domain": "math", "operation": op, "result": rendered, "exact": rendered,
             "approximation": approximation, "steps": steps, "graph": graph,
             "explanation": "Les étapes détaillent la méthode symbolique. Le graphique représente la fonction de départ.",
