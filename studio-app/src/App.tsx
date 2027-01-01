@@ -11,7 +11,7 @@ type Project = { id: string; title: string; genre: string; format: string; synop
 type Character = {
   id: string; projectId: string; name: string; role: string; age: string
   appearance: string; wardrobe: string; personality: string; voice: string
-  motivation: string; backstory: string
+  motivation: string; backstory: string; portrait?: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
 type View = 'overview' | 'characters' | 'story' | 'core' | 'visual' | 'dataset' | 'assistant' | 'knowledge'
@@ -32,7 +32,7 @@ function readData(): StudioData {
 
 const blankCharacter = (projectId: string): Character => ({
   id: crypto.randomUUID(), projectId, name: '', role: 'Personnage principal', age: '',
-  appearance: '', wardrobe: '', personality: '', voice: '', motivation: '', backstory: '',
+  appearance: '', wardrobe: '', personality: '', voice: '', motivation: '', backstory: '', portrait: '',
 })
 
 export default function App() {
@@ -89,6 +89,7 @@ export default function App() {
       voice: String(form.get('voice') ?? ''),
       motivation: String(form.get('motivation') ?? ''),
       backstory: String(form.get('backstory') ?? ''),
+      portrait: character.portrait ?? '',
     }
     if (!saved.name) return
     persist({ ...data, characters: [saved, ...data.characters.filter(item => item.id !== saved.id)] })
@@ -148,7 +149,43 @@ export default function App() {
 
         </header>
         {view === 'overview' && <section>
-          <div className="hero"><div><div className="eyebrow">YOUR STORY. YOUR CINEMA.</div><h1>Construis ton univers.<br /><em>Raconte ton histoire.</em></h1><p>Un atelier pour développer des projets cinématographiques, créer des personnages cohérents et préparer tes scènes.</p></div><div style={{display:'flex',gap:10,flexWrap:'wrap'}}><button className="button-primary" onClick={() => setView('core')}>⚙ Ouvrir la phase de test</button><button className="button-secondary" onClick={() => setView('story')}>＋ Nouveau projet</button></div></div>
+          <div className="assistant-gallery-page">
+            <div className="assistant-gallery-heading">
+              <div className="eyebrow">KENNETH AI STUDIO · YOUR INTELLIGENT COMPANION</div>
+              <h1>Choisissez votre <em>Assistant IA</em></h1>
+              <p>Un compagnon différent pour chaque besoin.</p>
+              <span className="assistant-live-pill"><i /> Propulsé par KENNETH AI STUDIO ⚡</span>
+            </div>
+            <div className="assistant-gallery-grid">
+              <article className="assistant-persona-card persona-professor">
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43b?auto=format&fit=crop&w=700&q=85" alt="Portrait de Professor Ken" /></div>
+                <div className="assistant-persona-icon">🎓</div><h2>Professor Ken</h2><b>Apprendre · Étudier · Réussir</b><p>Votre tuteur personnel en toutes matières.</p>
+                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+              </article>
+              <article className="assistant-persona-card persona-creative">
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85" alt="Portrait de Creative Kenna" /></div>
+                <div className="assistant-persona-icon">🎨</div><h2>Creative Kenna</h2><b>Créer · Concevoir · Inspirer</b><p>Transformez vos idées en créations uniques.</p>
+                <button onClick={() => setView('visual')}>Sélectionner <span>›</span></button>
+              </article>
+              <article className="assistant-persona-card persona-main recommended">
+                <div className="persona-recommended">★ Recommandé</div>
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85" alt="Portrait de Ken AI Assistant" /></div>
+                <div className="assistant-persona-icon">🤖</div><h2>Ken AI Assistant</h2><b>Chat · Aider · Résoudre</b><p>Votre assistant IA tout-en-un.</p>
+                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+              </article>
+              <article className="assistant-persona-card persona-science">
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85" alt="Portrait de Dr. Science" /></div>
+                <div className="assistant-persona-icon">⚗️</div><h2>Dr. Science</h2><b>Rechercher · Analyser · Expliquer</b><p>Explorez la science en toute confiance.</p>
+                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+              </article>
+              <article className="assistant-persona-card persona-game">
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=700&q=85" alt="Portrait de Game Master" /></div>
+                <div className="assistant-persona-icon">🎮</div><h2>Game Master</h2><b>Jouer · Explorer · S'amuser</b><p>Plongez dans les jeux et le divertissement.</p>
+                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+              </article>
+            </div>
+            <div className="assistant-gallery-footer"><span>⚡ IA Multimodale <small>Texte · Image · Vidéo · Audio</small></span><span>🌐 Recherche en temps réel <small>Accédez aux dernières infos</small></span><span>💎 Outils puissants <small>Éditer · Analyser · Créer</small></span><span>🚀 Toujours avec vous <small>Web & Mobile</small></span></div>
+          </div>
           <div className="stats">
             <div className="stat"><small>PROJETS</small><strong>{data.projects.length}</strong></div>
             <div className="stat"><small>PERSONNAGES</small><strong>{data.characters.length}</strong></div>
@@ -192,10 +229,12 @@ export default function App() {
           <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
           {!activeProject ? <div className="empty-state"><h3>Commence par créer un projet.</h3><p>Chaque personnage doit être associé à un film ou à une série.</p><button className="button-primary" onClick={() => setView('story')}>Créer un projet</button></div> :
             <div className="character-layout">
-              <div className="character-list">{projectCharacters.length === 0 ? <div className="empty-state compact">Aucun personnage pour ce projet.</div> : projectCharacters.map(item => <article className="character-card" key={item.id}><div className="character-avatar">{item.name.slice(0, 1).toUpperCase()}</div><div className="character-summary"><b>{item.name}</b><small>{item.role}</small><p>{item.personality || 'Personnalité à définir'}</p></div><button className="button-quiet" onClick={() => setCharacter(item)}>Modifier</button><button className="delete-button" aria-label={'Supprimer ' + item.name} onClick={() => deleteCharacter(item.id)}>×</button></article>)}</div>
+              <div className="character-list">{projectCharacters.length === 0 ? <div className="empty-state compact">Aucun personnage pour ce projet.</div> : projectCharacters.map(item => <article className="character-card" key={item.id}>{item.portrait ? <img className="character-avatar-image" src={item.portrait} alt={item.name} /> : <div className="character-avatar">{item.name.slice(0, 1).toUpperCase()}</div>}<div className="character-summary"><b>{item.name}</b><small>{item.role}</small><p>{item.personality || 'Personnalité à définir'}</p></div><button className="button-quiet" onClick={() => setCharacter(item)}>Modifier</button><button className="delete-button" aria-label={'Supprimer ' + item.name} onClick={() => deleteCharacter(item.id)}>×</button></article>)}</div>
               {character && <form className="panel form-panel character-form" onSubmit={saveCharacter}>
                 <div className="form-title"><div><div className="eyebrow">CHARACTER PROFILE</div><h2>Fiche du personnage</h2></div><button type="button" className="button-quiet" onClick={() => setCharacter(null)}>Fermer</button></div>
                 <div className="form-row"><label>Nom<input name="name" required defaultValue={character.name} placeholder="Nom complet" /></label><label>Âge<input name="age" defaultValue={character.age} placeholder="Âge" /></label></div>
+                <label>Portrait de référence<input type="file" accept="image/*" onChange={event => { const file = event.target.files?.[0]; if (!file) return; if (file.size > 5 * 1024 * 1024) { setNotice("Image trop volumineuse : 5 Mo maximum."); return; } const reader = new FileReader(); reader.onload = () => setCharacter(current => current ? { ...current, portrait: String(reader.result ?? "") } : current); reader.readAsDataURL(file); }} /></label>
+                {character.portrait && <img className="character-form-portrait" src={character.portrait} alt="Portrait de référence sélectionné" />}
                 <label>Rôle<select name="role" defaultValue={character.role}><option>Personnage principal</option><option>Antagoniste</option><option>Personnage secondaire</option><option>Allié</option><option>Mentor</option><option>Personnage récurrent</option></select></label>
                 <label>Apparence physique<textarea name="appearance" rows={3} defaultValue={character.appearance} placeholder="Taille, silhouette, visage, cheveux, signes distinctifs..." /></label>
                 <label>Vêtements & accessoires<textarea name="wardrobe" rows={3} defaultValue={character.wardrobe} placeholder="Tenue habituelle, couleurs, accessoires et variations selon les scènes..." /></label>
@@ -206,7 +245,7 @@ export default function App() {
                 <button className="button-primary" type="submit">Sauvegarder la fiche</button>
               </form>}
             </div>}
-          <div className="info-note">Les fiches servent actuellement de références textuelles. La génération de portraits et la continuité visuelle assistée par IA seront connectées dans une étape ultérieure.</div>
+          <div className="info-note">Ajoute un portrait de référence à chaque personnage pour mieux suivre son identité visuelle. Les images sont conservées localement dans ce navigateur.</div>
         </section>}
         <div className="toast" role="status">{notice}</div>
         <footer>KENNETH AI STUDIO · Built for stories worth telling.</footer>
