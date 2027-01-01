@@ -469,3 +469,38 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .assistant-attachment-chip small{color:#91a5c7;font-size:9px}
 .assistant-attachment-chip button{border:0;background:transparent;color:#f1a0a0;font-size:17px}
 @media(max-width:600px){.assistant-composer{gap:6px}.assistant-attach-button{flex-basis:39px;width:39px;height:39px}.assistant-composer textarea{min-width:0}}
+
+
+/* Assistant selection home — cinematic portrait cards */
+.assistant-gallery-page{padding:10px 0 28px}
+.assistant-gallery-heading{position:relative;text-align:center;padding:22px 15px 28px}
+.assistant-gallery-heading h1{margin:8px 0;color:#f5f7ff;font-size:clamp(27px,4vw,42px);letter-spacing:-.04em}
+.assistant-gallery-heading h1 em{font-style:normal;color:#f5c82f}
+.assistant-gallery-heading p{margin:0;color:#c0cbe0;font-size:clamp(13px,1.5vw,17px)}
+.assistant-live-pill{display:inline-flex;align-items:center;gap:8px;margin-top:18px;padding:9px 16px;border:1px solid #425b87;border-radius:99px;background:#0b1425;color:#edf3ff;font-size:11px}
+.assistant-live-pill i{width:9px;height:9px;border-radius:50%;background:#57e75f;box-shadow:0 0 12px #57e75f}
+.assistant-gallery-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch}
+.assistant-persona-card{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;overflow:hidden;padding:0 0 14px;border:1px solid #33466a;border-radius:22px;background:linear-gradient(180deg,#111d32,#0a1322);box-shadow:0 12px 30px #0004;text-align:center;transition:transform .2s,border-color .2s,box-shadow .2s}
+.assistant-persona-card:hover{transform:translateY(-5px);border-color:#718fff;box-shadow:0 15px 34px #1b57ad44}
+.assistant-persona-card.recommended{border:2px solid #29aaff;box-shadow:0 0 0 2px #268cff33,0 0 26px #168eff55}
+.assistant-persona-photo{width:100%;height:clamp(155px,19vw,250px);overflow:hidden;background:#172944}
+.assistant-persona-photo img{width:100%;height:100%;object-fit:cover;object-position:center 25%;display:block}
+.assistant-persona-icon{display:grid;place-items:center;width:48px;height:48px;margin-top:-24px;border:3px solid #0c1628;border-radius:50%;background:#1769da;font-size:22px;z-index:1}
+.persona-creative .assistant-persona-icon{background:#7436b8}.persona-science .assistant-persona-icon{background:#259c52}.persona-game .assistant-persona-icon{background:#d52b76}
+.assistant-persona-card h2{margin:8px 8px 3px;color:#fff;font-size:clamp(13px,1.3vw,17px)}
+.assistant-persona-card>b{min-height:30px;padding:0 8px;color:#59baff;font-size:clamp(9px,.95vw,12px)}
+.persona-creative>b{color:#d48bff}.persona-science>b{color:#75e58c}.persona-game>b{color:#ff7bb4}
+.assistant-persona-card p{min-height:48px;margin:8px 10px 12px;color:#d4deef;font-size:11px;line-height:1.45}
+.assistant-persona-card>button{display:flex;align-items:center;justify-content:center;gap:12px;width:calc(100% - 24px);min-height:42px;margin-top:auto;padding:8px 10px;border:0;border-radius:99px;background:#0865e9;color:#fff;font-size:12px;font-weight:800}
+.persona-creative>button{background:#7925d2}.persona-science>button{background:#249d42}.persona-game>button{background:#d21b73}
+.assistant-persona-card>button span{font-size:20px;line-height:12px}
+.persona-recommended{position:absolute;z-index:2;top:0;left:50%;transform:translate(-50%,-1px);padding:7px 15px;border-radius:0 0 15px 15px;background:#f5c52b;color:#241a00;font-size:10px;font-weight:900;white-space:nowrap}
+.assistant-gallery-footer{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:22px 0 0;padding:15px;border:1px solid #34466c;border-radius:22px;background:#0b1528}
+.assistant-gallery-footer>span{display:grid;gap:5px;padding:4px 9px;color:#f1f5ff;font-size:12px;font-weight:800}
+.assistant-gallery-footer>span+span{border-left:1px solid #3b4a6a}
+.assistant-gallery-footer small{color:#9aaccb;font-size:10px;font-weight:500}
+.character-avatar-image{width:48px;height:48px;flex:0 0 48px;object-fit:cover;border-radius:50%;border:1px solid #5b78a9}
+.character-form-portrait{display:block;width:min(190px,100%);max-height:230px;object-fit:cover;border:1px solid #455d83;border-radius:14px}
+@media(max-width:1100px){.assistant-gallery-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.assistant-gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.assistant-persona-photo{height:180px}.assistant-persona-card{border-radius:16px}.assistant-persona-card p{font-size:10px}.assistant-gallery-footer{grid-template-columns:repeat(2,1fr)}.assistant-gallery-footer>span:nth-child(3){border-left:0}.assistant-gallery-footer>span{font-size:11px}}
+@media(max-width:390px){.assistant-gallery-grid{grid-template-columns:1fr}.assistant-persona-photo{height:220px}.assistant-gallery-footer{grid-template-columns:1fr}.assistant-gallery-footer>span+span{border-left:0;border-top:1px solid #3b4a6a;padding-top:10px}}
