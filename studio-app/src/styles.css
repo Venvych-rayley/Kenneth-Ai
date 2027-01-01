@@ -837,3 +837,13 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 @keyframes kenFadeBlack{0%{opacity:0;filter:brightness(0)}65%{filter:brightness(.45)}100%{opacity:1;filter:brightness(1)}}
 @keyframes kenSlideIn{from{transform:translateX(35%) scale(.96);opacity:.25}to{transform:translateX(0) scale(1);opacity:1}}
 @keyframes kenZoomIn{from{transform:scale(1.18);opacity:.35}to{transform:scale(1);opacity:1}}
+
+
+/* Professional framing guides */
+.video-live-stage{position:relative}
+.video-safe-guides{position:absolute;inset:7%;z-index:3;pointer-events:none;border:1px solid rgba(255,255,255,.62);box-shadow:0 0 0 999px rgba(0,0,0,.035)}
+.video-safe-guides:before,.video-safe-guides:after{content:"";position:absolute;inset:0}
+.video-safe-guides:before{background:linear-gradient(to right,transparent 33.15%,rgba(255,255,255,.55) 33.33%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.55) 66.67%,transparent 66.85%)}
+.video-safe-guides:after{background:linear-gradient(to bottom,transparent 33.15%,rgba(255,255,255,.55) 33.33%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.55) 66.67%,transparent 66.85%)}
+.video-safe-guides span{position:absolute;inset:8%;border:1px dashed rgba(255,255,255,.55)}
+.video-safe-guides i{position:absolute;width:9px;height:9px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.8);border-radius:50%}
