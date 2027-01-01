@@ -150,6 +150,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [editingMemoryContent, setEditingMemoryContent] = useState('')
   const [busy, setBusy] = useState(false)
   const [responseMode, setResponseMode] = useState<'quick' | 'deep'>('quick')
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historySearch, setHistorySearch] = useState('')
   const [messagePage, setMessagePage] = useState(0)
   const messagePageCount = Math.max(1, Math.ceil(messages.length / MESSAGE_PAGE_SIZE))
   const visibleMessages = messages.slice(messagePage * MESSAGE_PAGE_SIZE, (messagePage + 1) * MESSAGE_PAGE_SIZE)
@@ -542,15 +544,38 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       </div>
     </section>
     <div className="assistant-status"><span className="assistant-status-dot" /> <b>{NEURAL_ROUTER_URL ? 'Routeur IA multi-fournisseurs configuré' : LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>{conversationState.conversations.length} conversation(s) · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer cette conversation</button></div>
-    <div className="assistant-conversation-bar">
-      <button className="button-primary" type="button" onClick={startConversation}>+ Nouvelle conversation</button>
-      <div className="assistant-conversation-list" aria-label="Conversations enregistrées">
-        {conversationState.conversations.map(item => <div className={'assistant-conversation-item' + (item.id === activeConversationId ? ' active' : '')} key={item.id}>
-          <button type="button" onClick={() => openConversation(item.id)}>{item.title}</button>
-          <button type="button" className="assistant-conversation-delete" aria-label="Supprimer la conversation" onClick={() => deleteConversation(item.id)}>×</button>
-        </div>)}
-      </div>
+    <div className="assistant-history-toolbar">
+      <button className="assistant-history-toggle" type="button" aria-expanded={historyOpen} onClick={() => setHistoryOpen(value => !value)}>☰ Historique des conversations</button>
+      <button className="button-primary" type="button" onClick={startConversation}>＋ Nouvelle conversation</button>
     </div>
+    {historyOpen && <div className="assistant-history-backdrop" onClick={() => setHistoryOpen(false)} />}
+    <aside className={'assistant-history-sidebar' + (historyOpen ? ' open' : '')} aria-label="Historique des conversations">
+      <div className="assistant-history-head"><strong>Historique</strong><button type="button" aria-label="Fermer l’historique" onClick={() => setHistoryOpen(false)}>×</button></div>
+      <input className="assistant-history-search" value={historySearch} onChange={event => setHistorySearch(event.target.value)} placeholder="Rechercher une conversation…" aria-label="Rechercher une conversation" />
+      <button className="assistant-history-new" type="button" onClick={() => { startConversation(); setHistoryOpen(false) }}>＋ Nouvelle conversation</button>
+      <div className="assistant-history-items">
+        {(['Aujourd’hui','Hier','Cette semaine','Plus anciennes'] as const).map(group => {
+          const now = new Date()
+          const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+          const day = 86400000
+          const filtered = conversationState.conversations.filter(item => {
+            const titleMatch = item.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())
+            const age = startToday - new Date(item.updatedAt || Date.now()).setHours(0,0,0,0)
+            const inGroup = group === 'Aujourd’hui' ? age === 0 : group === 'Hier' ? age === day : group === 'Cette semaine' ? age > day && age <= 6*day : age > 6*day
+            return titleMatch && inGroup
+          })
+          return filtered.length ? <section className="assistant-history-group" key={group}><small>{group}</small>{filtered.map(item => {
+            const title = item.title || 'Conversation sans titre'
+            const topic = /math|calcul|équation|physique|chimie/i.test(title) ? 'Sciences' : /anglais|français|langue|cours|apprendre/i.test(title) ? 'Apprentissage' : /projet|site|application|kenneth|code|dévelop/i.test(title) ? 'Projets' : /image|photo|visuel|dessin/i.test(title) ? 'Création' : 'Général'
+            return <div className={'assistant-history-item' + (item.id === activeConversationId ? ' active' : '')} key={item.id}>
+              <button type="button" onClick={() => { openConversation(item.id); setHistoryOpen(false) }}><span>{title}</span><small>{topic}</small></button>
+              <button className="assistant-history-delete" type="button" aria-label="Supprimer la conversation" onClick={() => deleteConversation(item.id)}>×</button>
+            </div>
+          })}</section> : null
+        })}
+        {!conversationState.conversations.some(item => item.title.toLocaleLowerCase().includes(historySearch.trim().toLocaleLowerCase())) && <p className="assistant-history-empty">Aucune conversation trouvée.</p>}
+      </div>
+    </aside>
     {activeConversation?.summary && <section className="assistant-memory-panel"><div><strong>RÉSUMÉ DE LA CONVERSATION</strong><small>Résumé extractif automatique des anciens messages. L’historique complet reste conservé séparément.</small></div><pre style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{activeConversation.summary}</pre></section>}
     <section className="assistant-memory-panel">
       <div><strong>MÉMOIRE À LONG TERME</strong><small>Enregistre une conversation importante pour la retrouver plus tard. La mémoire locale reste sur cet appareil.</small></div>
