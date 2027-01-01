@@ -64,7 +64,7 @@ export default function VideoStudio() {
   const [highlightMix,setHighlightMix]=useState(0)
   type CurvePoint={x:number;y:number}
   type CurveChannel='Master'|'Rouge'|'Vert'|'Bleu'
-  const defaultCurve:CurvePoint[]=[{x:0,y:255},{x:64,y:191},{x:128,y:127},{x:192,y:63},{x:255,y:0}]
+  const defaultCurve:CurvePoint[]=[{x:0,y:0},{x:64,y:64},{x:128,y:128},{x:192,y:192},{x:255,y:255}]
   const [curvePoints,setCurvePoints]=useState<Record<CurveChannel,CurvePoint[]>>({Master:defaultCurve.map(p=>({...p})),Rouge:defaultCurve.map(p=>({...p})),Vert:defaultCurve.map(p=>({...p})),Bleu:defaultCurve.map(p=>({...p}))})
   const [curveDrag,setCurveDrag]=useState<{channel:CurveChannel;index:number}|null>(null)
   const [cubeLut,setCubeLut]=useState<CubeLut|null>(null)
@@ -88,6 +88,17 @@ export default function VideoStudio() {
   const inputRef = useRef<HTMLInputElement>(null)
   const audioInputRef = useRef<HTMLInputElement>(null)
    const previewFilter = useMemo(() => `${effects[effect]} brightness(${brightness*Math.pow(2,exposure/100)}%) contrast(${contrast}%) saturate(${saturation*vibrance/100}%) sepia(${temperature/250}) hue-rotate(${hue}deg)`, [effect,brightness,contrast,saturation,temperature,hue,exposure,vibrance])
+   const curveFilterValues = useMemo(() => {
+    const make=(points:CurvePoint[])=>Array.from({length:256},(_,x)=>{
+      const sorted=[...points].sort((a,b)=>a.x-b.x)
+      const right=sorted.findIndex(p=>p.x>=x)
+      if(right<=0)return Math.max(0,Math.min(1,sorted[0].y/255))
+      if(right<0)return Math.max(0,Math.min(1,sorted[sorted.length-1].y/255))
+      const a=sorted[right-1],b=sorted[right],t=(x-a.x)/Math.max(.001,b.x-a.x)
+      return Math.max(0,Math.min(1,(a.y+(b.y-a.y)*t)/255))
+    }).map(v=>v.toFixed(4)).join(' ')
+    return {master:make(curvePoints.Master),red:make(curvePoints.Rouge),green:make(curvePoints.Vert),blue:make(curvePoints.Bleu)}
+  },[curvePoints])
 
   function formatTime(value:number){if(!Number.isFinite(value))return '00:00';const m=Math.floor(value/60);const s=Math.floor(value%60);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
   function activateClip(clip:VideoClip){
@@ -371,7 +382,7 @@ export default function VideoStudio() {
         <div className="panel video-preview-panel">
           <div className="video-panel-heading video-preview-heading"><div><div className="eyebrow">APERÇU EN DIRECT</div><h2>{file?file.name:'Votre création'}</h2></div><button className="button-primary" onClick={()=>inputRef.current?.click()}>＋ Vidéo</button></div>
           <input ref={inputRef} hidden type="file" accept="video/*" multiple onChange={e=>{if(e.target.files)chooseVideos(e.target.files);e.currentTarget.value=''}}/>
-          {url?<div className={'video-live-stage overlay-'+overlayEffect}><video key={transitionPreviewKey} ref={videoRef} className={'video-preview transition-preview-'+activeTransition} src={url} controls playsInline onLoadedMetadata={e=>{const d=e.currentTarget.duration;setDuration(d);setTrimEnd(d);e.currentTarget.playbackRate=playbackSpeed;setClips(prev=>prev.map(c=>c.id===activeClipId?{...c,duration:d}:c))}} style={{filter:previewFilter,transform:`translate(${frameX}%,${frameY}%) scale(${zoomStart/100*frameZoom/100}) rotate(${rotation}deg) scaleX(${mirror?-1:1})`,aspectRatio:aspect==='16:9'?'16/9':aspect==='9:16'?'9/16':aspect==='1:1'?'1/1':'4/5'}} onRateChange={e=>setPlaybackSpeed(e.currentTarget.playbackRate)}/>{safeGuides&&<div className="video-safe-guides" aria-hidden="true"><span/><i/></div>}{imageLayers.map(layer=><img key={layer.id} className="video-composite-preview-layer" src={layer.url} alt="" style={{left:layer.x+'%',top:layer.y+'%',width:30*layer.scale/100+'%',opacity:layer.opacity/100}}/>)}<div className={'video-caption-overlay '+captionPosition}>{caption}</div></div>:<button className="video-empty" onClick={()=>inputRef.current?.click()}><span>▶</span><b>Importer plusieurs clips vidéo</b><small>MP4, WebM, MOV · 150 Mo maximum par clip</small></button>}
+          {url?<div className={'video-live-stage overlay-'+overlayEffect}><svg className="video-preview-filter-defs" aria-hidden="true" focusable="false"><defs><filter id="ken-rgb-curves"><feComponentTransfer><feFuncR type="table" tableValues={curveFilterValues.master}/><feFuncG type="table" tableValues={curveFilterValues.master}/><feFuncB type="table" tableValues={curveFilterValues.master}/><feFuncR type="table" tableValues={curveFilterValues.red}/><feFuncG type="table" tableValues={curveFilterValues.green}/><feFuncB type="table" tableValues={curveFilterValues.blue}/></feComponentTransfer></filter></defs></svg><video key={transitionPreviewKey} ref={videoRef} className={'video-preview transition-preview-'+activeTransition} src={url} controls playsInline onLoadedMetadata={e=>{const d=e.currentTarget.duration;setDuration(d);setTrimEnd(d);e.currentTarget.playbackRate=playbackSpeed;setClips(prev=>prev.map(c=>c.id===activeClipId?{...c,duration:d}:c))}} style={{filter:`url(#ken-rgb-curves) ${previewFilter}`,transform:`translate(${frameX}%,${frameY}%) scale(${zoomStart/100*frameZoom/100}) rotate(${rotation}deg) scaleX(${mirror?-1:1})`,aspectRatio:aspect==='16:9'?'16/9':aspect==='9:16'?'9/16':aspect==='1:1'?'1/1':'4/5'}} onRateChange={e=>setPlaybackSpeed(e.currentTarget.playbackRate)}/>{safeGuides&&<div className="video-safe-guides" aria-hidden="true"><span/><i/></div>}{imageLayers.map(layer=><img key={layer.id} className="video-composite-preview-layer" src={layer.url} alt="" style={{left:layer.x+'%',top:layer.y+'%',width:30*layer.scale/100+'%',opacity:layer.opacity/100}}/>)}<div className={'video-caption-overlay '+captionPosition}>{caption}</div></div>:<button className="video-empty" onClick={()=>inputRef.current?.click()}><span>▶</span><b>Importer plusieurs clips vidéo</b><small>MP4, WebM, MOV · 150 Mo maximum par clip</small></button>}
           <div className="video-notice" role="status">{notice}</div>
           {file&&<div className="video-file-meta"><span>{file.type}</span><span>{(file.size/1048576).toFixed(1)} Mo</span><button className="button-quiet" onClick={()=>{clips.forEach(c=>URL.revokeObjectURL(c.url));setClips([]);setFile(null);setUrl('');setActiveClipId('');setDuration(0);setTrimStart(0);setTrimEnd(0)}}>Vider le projet</button></div>}
         </div>
