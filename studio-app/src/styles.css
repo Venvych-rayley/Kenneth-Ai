@@ -807,3 +807,10 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
  .video-mobile-editor .video-pro-main{padding-bottom:5px}
  .video-mobile-editor .video-engine-footer{margin-bottom:44dvh}
 }
+
+/* Multiple independent audio source lanes */
+.video-audio-track-list{display:grid;gap:10px;max-height:230px;overflow:auto}
+.video-audio-track{min-width:0}
+.video-audio-track b{display:block;overflow-wrap:anywhere;font-size:11px;color:#e5edff}
+.video-audio-track audio{display:block;width:100%;margin:8px 0}
+.video-audio-track .button-quiet{width:100%;min-height:34px;font-size:10px}
