@@ -678,3 +678,17 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-timeline .video-range-label{margin:13px 0}
 .video-timeline .button-primary{width:100%;margin:7px 0 10px}
 .video-timeline .video-engine-note{display:block;font-size:10px}
+
+
+/* Multi-clip video timeline */
+.video-clip-list{display:grid;gap:8px;margin:14px 0 18px}
+.video-clip-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border,#273449);border-radius:12px;background:rgba(255,255,255,.025)}
+.video-clip-row.active{border-color:var(--accent,#55b9ee);background:rgba(65,170,225,.09)}
+.video-clip-select{display:flex;align-items:center;gap:10px;min-width:0;flex:1;text-align:left;background:transparent;border:0;color:inherit;padding:4px;cursor:pointer}
+.video-clip-number{display:grid;place-items:center;flex:0 0 30px;height:30px;border-radius:8px;background:rgba(80,170,220,.14);font-size:11px;font-weight:800;color:var(--accent,#55b9ee)}
+.video-clip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:13px;font-weight:650}
+.video-clip-select small{color:var(--muted,#9aa8ba);font-size:11px;white-space:nowrap}
+.video-clip-actions{display:flex;gap:4px}
+.video-clip-actions button{width:30px;height:30px;border:1px solid var(--border,#273449);border-radius:8px;background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.video-clip-actions button:disabled{opacity:.3;cursor:not-allowed}
+@media(max-width:600px){.video-clip-row{gap:4px;padding:7px}.video-clip-select{gap:7px}.video-clip-name{font-size:12px}.video-clip-actions button{width:27px;height:27px}}
