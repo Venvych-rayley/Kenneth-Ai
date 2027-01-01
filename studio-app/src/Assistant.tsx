@@ -214,6 +214,28 @@ async function extractTextAttachments(files: File[]): Promise<{ note: string; ex
   }
 }
 
+async function prepareImageForEdit(file: File): Promise<Blob> {
+  const source = URL.createObjectURL(file)
+  try {
+    const image = new Image()
+    image.src = source
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error("Impossible de charger la photo sélectionnée."))
+    })
+    const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error("Préparation de la photo impossible.")
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Compression de la photo impossible.")), 'image/jpeg', 0.88))
+  } finally {
+    URL.revokeObjectURL(source)
+  }
+}
+
 async function imageBlobToDataUrl(blob: Blob): Promise<string> {
   const source = URL.createObjectURL(blob)
   try {
@@ -494,8 +516,9 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
       void (async () => {
         try {
           const form = new FormData()
-          form.append('prompt', value.trim())
-          form.append('image', photoForEditing, photoForEditing.name)
+          form.append('prompt', 'Edit the supplied photo according to this instruction: ' + value.trim() + '. Preserve the identity, facial structure, skin tone, and natural facial features of every person exactly. Keep all unrequested parts of the original photo unchanged; only modify what the user explicitly requested.')
+          const preparedPhoto = await prepareImageForEdit(photoForEditing)
+          form.append('image', preparedPhoto, 'photo-reference.jpg')
           const response = await fetch(NEURAL_ROUTER_URL + '/v1/images/edits', {
             method: 'POST',
             body: form,
