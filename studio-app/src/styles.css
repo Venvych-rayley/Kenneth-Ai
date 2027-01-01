@@ -875,3 +875,5 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-curve-line{fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .video-curve-point{fill:#111827;stroke-width:2.5;cursor:grab}
 .video-curve-endpoint{fill:#dbeafe;stroke-width:1.5}
+
+.video-preview-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
