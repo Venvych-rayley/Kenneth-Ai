@@ -629,3 +629,16 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .study-shortcuts button{padding:14px;border:1px solid #2c5b89;border-radius:12px;background:linear-gradient(120deg,#102746,#112e52);color:#dcecff;font-weight:700;text-align:left}
 @media(max-width:850px){.video-workspace-grid{grid-template-columns:1fr}.video-tool-strip{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.video-panel-heading{align-items:flex-start;flex-direction:column}.video-panel-heading .button-primary{width:100%}.video-tool-strip,.study-shortcuts{grid-template-columns:1fr}.video-empty{min-height:200px}}
+
+
+/* Creative Bella: AI photo retouch workspace */
+.visual-ai-edit{margin-bottom:18px;padding:20px}
+.visual-ai-edit h2{margin:7px 0}
+.visual-ai-edit-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:18px;align-items:start}
+.visual-ai-edit .core-label{display:grid;gap:8px;margin:12px 0;color:#dce8f8;font-weight:650}
+.visual-ai-edit input[type=file],.visual-ai-edit textarea{width:100%;min-width:0}
+.visual-ai-result{display:grid;gap:10px;min-height:230px;align-content:start;justify-items:start}
+.visual-ai-result>img{display:block;width:100%;max-height:440px;object-fit:contain;border-radius:13px;background:#081326}
+.visual-ai-result .empty-state{width:100%;min-height:220px;display:grid;align-content:center;justify-items:center;text-align:center}
+.visual-ai-edit button:disabled{opacity:.48;cursor:not-allowed}
+@media(max-width:760px){.visual-ai-edit-grid{grid-template-columns:minmax(0,1fr)}.visual-ai-edit{padding:15px}}
