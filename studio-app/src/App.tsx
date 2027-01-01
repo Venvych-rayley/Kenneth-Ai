@@ -6,6 +6,7 @@ import VisualStudio from './VisualStudio'
 import DatasetStudio from './DatasetStudio'
 import Assistant from './Assistant'
 import KnowledgeStudio from './KnowledgeStudio'
+import VideoStudio from './VideoStudio'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
 type Character = {
@@ -14,7 +15,7 @@ type Character = {
   motivation: string; backstory: string; portrait?: string
 }
 type StudioData = { projects: Project[]; characters: Character[] }
-type View = 'overview' | 'characters' | 'story' | 'core' | 'visual' | 'dataset' | 'assistant' | 'knowledge'
+type View = 'overview' | 'characters' | 'story' | 'core' | 'visual' | 'video' | 'study' | 'dataset' | 'assistant' | 'knowledge'
 
 const STORAGE_KEY = 'kenneth-ai-studio-v2'
 const emptyData: StudioData = { projects: [], characters: [] }
@@ -115,7 +116,9 @@ export default function App() {
             <div className="quick-menu-heading"><b>KENNETH AI STUDIO</b><small>ACCÈS RAPIDE À TOUS LES ESPACES</small></div>
             <button onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Accueil / Tableau de bord</span></button>
             <button onClick={() => { setView('assistant'); setMenuOpen(false) }}>✦ <span>Assistant IA</span><small>Conversation · Aide · Orientation</small></button>
-            <button onClick={() => { setView('knowledge'); setMenuOpen(false) }}>▤ <span>Knowledge Studio</span><small>Documents · Recherche · Sources</small></button>
+            <button onClick={() => { setView('knowledge'); setMenuOpen(false) }}>▤ <span>Recherche Web</span><small>Sources · Analyse · Informations</small></button>
+            <button onClick={() => { setView('study'); setMenuOpen(false) }}>🎓 <span>Apprendre & étudier</span><small>Cours · Questions · Exercices</small></button>
+            <button onClick={() => { setView('video'); setMenuOpen(false) }}>▶ <span>Video Studio</span><small>Génération · Montage vidéo</small></button>
             <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
             <button onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span></button>
@@ -131,7 +134,9 @@ export default function App() {
         <nav>
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'assistant' ? 'nav-active' : ''} onClick={() => setView('assistant')}>✦ <span>Assistant IA</span></button>
-          <button className={view === 'knowledge' ? 'nav-active' : ''} onClick={() => setView('knowledge')}>▤ <span>Knowledge Studio</span></button>
+          <button className={view === 'knowledge' ? 'nav-active' : ''} onClick={() => setView('knowledge')}>▤ <span>Recherche Web</span></button>
+          <button className={view === 'study' ? 'nav-active' : ''} onClick={() => setView('study')}>🎓 <span>Apprendre & étudier</span></button>
+          <button className={view === 'video' ? 'nav-active' : ''} onClick={() => setView('video')}>▶ <span>Video Studio</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
         <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Image Studio</span></button>
@@ -144,7 +149,7 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : 'Character Studio'}</div>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'video' ? 'Video Studio' : view === 'study' ? 'Apprendre & étudier' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : 'Character Studio'}</div>
           </div>
           <div className="user-mark">K</div>
 
@@ -173,7 +178,7 @@ export default function App() {
               <article className="assistant-persona-card persona-professor">
                 <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43b?auto=format&fit=crop&w=700&q=90" alt="Portrait de Professor Ken" loading="lazy" /></div>
                 <div className="assistant-persona-icon">🎓</div><h2>Professor Ken</h2><b>Apprendre · Étudier · Réussir</b><p>Votre professeur personnel pour progresser dans toutes les matières.</p>
-                <button onClick={() => setView('assistant')}>Choisir <span>→</span></button>
+                <button onClick={() => setView('study')}>Ouvrir l'espace d'étude <span>→</span></button>
               </article>
               <article className="assistant-persona-card persona-creative">
                 <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=90" alt="Portrait de Creative Bella" loading="lazy" /></div>
@@ -184,17 +189,17 @@ export default function App() {
                 <div className="persona-recommended">★ Assistant polyvalent</div>
                 <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=90" alt="Portrait de Search Max" loading="lazy" /></div>
                 <div className="assistant-persona-icon">⌕</div><h2>Search Max</h2><b>Rechercher · Analyser · Explorer</b><p>Explorez le Web et trouvez des informations utiles.</p>
-                <button onClick={() => setView('assistant')}>Choisir <span>→</span></button>
+                <button onClick={() => setView('knowledge')}>Ouvrir la recherche <span>→</span></button>
               </article>
               <article className="assistant-persona-card persona-video">
                 <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=700&q=90" alt="Portrait de Video Pro" loading="lazy" /></div>
                 <div className="assistant-persona-icon">▶</div><h2>Video Pro</h2><b>Créer · Filmer · Monter</b><p>Préparez vos scènes et développez vos projets vidéo.</p>
-                <button onClick={() => setView('visual')}>Choisir <span>→</span></button>
+                <button onClick={() => setView('video')}>Ouvrir Video Studio <span>→</span></button>
               </article>
               <article className="assistant-persona-card persona-science">
                 <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=90" alt="Portrait de Dr. Science" loading="lazy" /></div>
                 <div className="assistant-persona-icon">⚗</div><h2>Dr. Science</h2><b>Sciences · Maths · Technologie</b><p>Comprenez les phénomènes et résolvez les problèmes.</p>
-                <button onClick={() => setView('core')}>Choisir <span>→</span></button>
+                <button onClick={() => setView('core')}>Ouvrir le laboratoire <span>→</span></button>
               </article>
             </div>
             <div className="assistant-gallery-footer"><span>⚡ Réponses intelligentes <small>Rapides ou approfondies</small></span><span>🛡️ Espace personnel <small>Historique sur votre appareil</small></span><span>✧ Création multimédia <small>Texte · Image · Vidéo</small></span><span>🌐 Accès mobile <small>Web & Android</small></span></div>
@@ -235,6 +240,8 @@ export default function App() {
         {view === 'assistant' && <Assistant onOpenModule={module => setView(module)} />}
         {view === 'core' && <KennethCore />}
         {view === 'visual' && <VisualStudio />}
+        {view === 'video' && <VideoStudio />}
+        {view === 'study' && <section><div className="page-heading"><div className="eyebrow">LEARNING STUDIO</div><h1>Apprendre & étudier</h1><p>Posez vos questions, demandez des explications détaillées et travaillez avec votre assistant IA.</p></div><div className="study-shortcuts"><button onClick={() => setView('assistant')}>✦ Poser une question</button><button onClick={() => setView('assistant')}>✎ Demander un cours</button><button onClick={() => setView('assistant')}>▤ Préparer des exercices</button></div><Assistant onOpenModule={module => setView(module)} /></section>}
         {view === 'dataset' && <DatasetStudio />}
         {view === 'knowledge' && <KnowledgeStudio />}
         {view === 'characters' && <section>
