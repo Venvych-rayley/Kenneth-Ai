@@ -114,10 +114,10 @@ export default function VideoStudio() {
   function drawColorWheels(ctx:CanvasRenderingContext2D,canvas:HTMLCanvasElement){const wheels:[[string,number],[string,number]]|Array<[string,number]>=[[shadowTint,shadowMix],[midTint,midMix],[highlightTint,highlightMix]];wheels.forEach(([color,mix])=>{if(mix<=0)return;ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=mix/100;ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()})}
   async function importCubeLut(file:File){
     try{
-      const lines=(await file.text()).split(/\\r?\\n/)
+      const lines=(await file.text()).split(/\r?\n/)
       let size=0;let domainMin:[number,number,number]=[0,0,0];let domainMax:[number,number,number]=[1,1,1]
       const values:number[][]=[]
-      for(const raw of lines){const line=raw.replace(/#.*/,'').trim();if(!line)continue;const parts=line.split(/\\s+/);const key=parts[0].toUpperCase()
+      for(const raw of lines){const line=raw.replace(/#.*/,'').trim();if(!line)continue;const parts=line.split(/\s+/);const key=parts[0].toUpperCase()
         if(key==='TITLE'||key==='LUT_1D_SIZE'||key==='LUT_1D_INPUT_RANGE'||key==='LUT_3D_INPUT_RANGE')continue
         if(key==='LUT_3D_SIZE'){size=Number(parts[1]);continue}
         if(key==='DOMAIN_MIN'||key==='DOMAIN_MAX'){const v=parts.slice(1,4).map(Number);if(v.length===3&&v.every(Number.isFinite)){if(key==='DOMAIN_MIN')domainMin=v as [number,number,number];else domainMax=v as [number,number,number]}continue}
