@@ -118,7 +118,7 @@ export default function App() {
             <button onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Accueil / Tableau de bord</span></button>
             <button onClick={() => { setView('assistant'); setMenuOpen(false) }}>✦ <span>Assistant IA</span><small>Conversation · Aide · Orientation</small></button>
             <button onClick={() => { setView('knowledge'); setMenuOpen(false) }}>▤ <span>Recherche Web</span><small>Sources · Analyse · Informations</small></button>
-            <button onClick={() => { setView('study'); setMenuOpen(false) }}>🎓 <span>KENNETH AI ACADEMY</span><small>Parcours · Modules · Examens · Certificats</small></button>
+            <button onClick={() => { setView('study'); setMenuOpen(false) }}>🎓 <span>KEN ACADEMY</span><small>Parcours · Modules · Examens · Certificats</small></button>
             <button onClick={() => { setView('video'); setMenuOpen(false) }}>▶ <span>Video Studio</span><small>Génération · Montage vidéo</small></button>
             <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
@@ -136,7 +136,7 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'assistant' ? 'nav-active' : ''} onClick={() => setView('assistant')}>✦ <span>Assistant IA</span></button>
           <button className={view === 'knowledge' ? 'nav-active' : ''} onClick={() => setView('knowledge')}>▤ <span>Recherche Web</span></button>
-          <button className={view === 'study' ? 'nav-active' : ''} onClick={() => setView('study')}>🎓 <span>KENNETH AI ACADEMY</span></button>
+          <button className={view === 'study' ? 'nav-active' : ''} onClick={() => setView('study')}>🎓 <span>KEN ACADEMY</span></button>
           <button className={view === 'video' ? 'nav-active' : ''} onClick={() => setView('video')}>▶ <span>Video Studio</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
@@ -150,7 +150,7 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'video' ? 'Video Studio' : view === 'study' ? 'Apprendre & étudier' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : 'Character Studio'}</div>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'video' ? 'Video Studio' : view === 'study' ? 'KEN ACADEMY' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : 'Character Studio'}</div>
           </div>
           <div className="user-mark">K</div>
 
