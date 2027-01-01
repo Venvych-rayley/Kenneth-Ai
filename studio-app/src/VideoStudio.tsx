@@ -93,15 +93,47 @@ export default function VideoStudio() {
     const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720
     const ctx=canvas.getContext('2d');if(!ctx){setNotice('Canvas indisponible.');return}
     const stream=canvas.captureStream(30)
-    const sourceCapture=(video as HTMLVideoElement & {captureStream?:()=>MediaStream}).captureStream
-    if(sourceCapture){try{sourceCapture.call(video).getAudioTracks().forEach(track=>stream.addTrack(track))}catch{}}
+    let audioContext:AudioContext|null=null
+    const mixedAudioElements:HTMLAudioElement[]=[]
+    const mixedAudioNodes:MediaElementAudioSourceNode[]=[]
+    const mixedGains:GainNode[]=[]
+    try{
+      if(audioTracks.length){
+        const AudioContextClass=window.AudioContext
+        if(!AudioContextClass)throw new Error('Web Audio indisponible')
+        audioContext=new AudioContextClass()
+        const destination=audioContext.createMediaStreamDestination()
+        const videoSource=(video as HTMLVideoElement & {captureStream?:()=>MediaStream}).captureStream
+        if(videoSource){try{videoSource.call(video).getAudioTracks().forEach(track=>destination.stream.addTrack(track))}catch{}}
+        audioTracks.forEach(track=>{
+          const audio=new Audio(track.url);audio.preload='auto';audio.crossOrigin='anonymous'
+          const source=audioContext!.createMediaElementSource(audio)
+          const gain=audioContext!.createGain()
+          source.connect(gain);gain.connect(destination)
+          const delay=Math.max(0,track.offset-trimStart)
+          const seek=Math.max(0,trimStart-track.offset)
+          gain.gain.setValueAtTime(0,audioContext!.currentTime)
+          gain.gain.setValueAtTime(track.volume/100,audioContext!.currentTime+delay)
+          audio.currentTime=seek
+          mixedAudioElements.push(audio);mixedAudioNodes.push(source);mixedGains.push(gain)
+        })
+        destination.stream.getAudioTracks().forEach(track=>stream.addTrack(track))
+        await audioContext.resume()
+      }else{
+        const sourceCapture=(video as HTMLVideoElement & {captureStream?:()=>MediaStream}).captureStream
+        if(sourceCapture){try{sourceCapture.call(video).getAudioTracks().forEach(track=>stream.addTrack(track))}catch{}}
+      }
+    }catch(error){
+      audioContext?.close();stream.getTracks().forEach(t=>t.stop())
+      setNotice('Impossible de préparer le mixage audio : '+(error instanceof Error?error.message:'erreur audio'));return
+    }
     const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
     if(!mime){setNotice('Aucun encodeur WebM compatible.');return}
     const chunks:BlobPart[]=[];const recorder=new MediaRecorder(stream,{mimeType:mime})
     setExporting(true);setNotice('Rendu vidéo en cours. Gardez cette page ouverte.')
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
     recorder.onerror=()=>{setExporting(false);setNotice('Erreur pendant le rendu.')}
-    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download=(file?.name.replace(/\.[^.]+$/,'')||'kenneth-video')+'-edited.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Export WebM terminé. Les couleurs et le texte de prévisualisation sont intégrés.')}
+    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download=(file?.name.replace(/\.[^.]+$/,'')||'kenneth-video')+'-edited.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());mixedAudioElements.forEach(a=>{a.pause();a.removeAttribute('src');a.load()});audioContext?.close();setExporting(false);setNotice('Export WebM terminé avec les pistes audio synchronisées, si présentes.')}
     video.pause();video.playbackRate=playbackSpeed;video.currentTime=trimStart
     await new Promise<void>(resolve=>{if(Math.abs(video.currentTime-trimStart)<.03){resolve();return}const done=()=>{video.removeEventListener('seeked',done);resolve()};video.addEventListener('seeked',done)})
     const draw=()=>{if(!ctx||!video.videoWidth)return;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const zoom=1+(zoomStart/100-1)+(zoomEnd-zoomStart)/100*Math.max(0,Math.min(1,(video.currentTime-trimStart)/Math.max(.01,trimEnd-trimStart)));const w=video.videoWidth*scale*zoom,h=video.videoHeight*scale*zoom;ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.filter=previewFilter;ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/180);ctx.scale(mirror?-1:1,1);ctx.drawImage(video,-w/2,-h/2,w,h);ctx.setTransform(1,0,0,1,0,0);ctx.filter='none';if(caption.trim()){ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='white';const y=captionPosition==='top'?70:captionPosition==='center'?canvas.height/2:canvas.height-60;ctx.strokeText(caption,canvas.width/2,y,canvas.width-80);ctx.fillText(caption,canvas.width/2,y,canvas.width-80)}
@@ -112,7 +144,7 @@ export default function VideoStudio() {
       if(overlayEffect==='lightleak'){const g=ctx.createLinearGradient(0,0,canvas.width*.7,canvas.height);g.addColorStop(0,'rgba(255,90,20,.25)');g.addColorStop(.45,'rgba(255,190,80,.08)');g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,canvas.width,canvas.height)}
       ctx.restore()}
     recorder.start(250)
-    try{await video.play()}catch{recorder.stop();setExporting(false);setNotice('La lecture doit être autorisée pour exporter.');return}
+    try{await video.play();await Promise.all(mixedAudioElements.map(a=>{const p=a.play();return p.catch(()=>{throw new Error('Lecture audio bloquée par le navigateur')})}))}catch{recorder.stop();mixedAudioElements.forEach(a=>a.pause());audioContext?.close();setExporting(false);setNotice('Autorisez la lecture audio puis relancez l’export.');return}
     const tick=()=>{draw();if(video.currentTime>=trimEnd||video.ended){video.pause();if(recorder.state!=='inactive')recorder.stop()}else if(recorder.state!=='inactive')requestAnimationFrame(tick)}
     requestAnimationFrame(tick)
   }
