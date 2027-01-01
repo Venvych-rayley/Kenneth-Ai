@@ -168,12 +168,13 @@ export default function VideoStudio() {
     let audioContext:AudioContext|null=null
     const audioElements:HTMLAudioElement[]=[]
     const videoElements:HTMLVideoElement[]=[]
+    let renderError:string|null=null
     const cleanup=()=>{audioElements.forEach(a=>{a.pause();a.removeAttribute('src');a.load()});videoElements.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});audioContext?.close();stream.getTracks().forEach(t=>t.stop())}
     const recorder=new MediaRecorder(stream,{mimeType:mime})
     setExporting(true);setNotice('Préparation des clips et des transitions…')
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
     recorder.onerror=()=>{cleanup();setExporting(false);setNotice('Erreur pendant le rendu du projet.')}
-    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download='kenneth-ai-studio-project.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);cleanup();setExporting(false);setNotice('Projet complet exporté avec transitions et pistes audio.')}
+    recorder.onstop=()=>{if(renderError){cleanup();setExporting(false);setNotice('Export incomplet : '+renderError);return}const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download='kenneth-ai-studio-project.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);cleanup();setExporting(false);setNotice('Projet complet exporté avec transitions et pistes audio.')}
     const drawVideo=(v:HTMLVideoElement,alpha=1,shift=0,scale=1)=>{
       if(!ctx||!v.videoWidth)return
       const fit=Math.max(canvas.width/v.videoWidth,canvas.height/v.videoHeight)
@@ -209,7 +210,7 @@ export default function VideoStudio() {
           })
           destination.stream.getAudioTracks().forEach(t=>stream.addTrack(t))
           await audioContext.resume()
-        }else if(audioTracks.length){setNotice('Web Audio indisponible : export vidéo sans pistes audio ajoutées.')}
+        }else{videoElements.forEach(v=>{v.muted=true});if(audioTracks.length)setNotice('Web Audio indisponible : export vidéo sans pistes audio ajoutées.')}
       }
       audioElements.forEach(a=>{a.play().catch(()=>{})})
       const recorderStart=()=>{if(recorder.state==='inactive')recorder.start(250)}
@@ -257,10 +258,9 @@ export default function VideoStudio() {
       }
       if(recorder.state!=='inactive')recorder.stop()
     }catch(error){
+      renderError=error instanceof Error?error.message:'erreur inconnue'
       if(recorder.state!=='inactive')recorder.stop()
-      else cleanup()
-      setNotice('Assemblage interrompu : '+(error instanceof Error?error.message:'erreur inconnue'))
-      setExporting(false)
+      else{cleanup();setExporting(false);setNotice('Assemblage interrompu : '+renderError)}
     }
   }
 
