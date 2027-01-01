@@ -398,3 +398,21 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .science-values-table th:first-child,.science-values-table td:first-child{text-align:left}
 .science-values-table thead th{font-weight:700;background:var(--surface-soft,#f3f5f9)}
 .science-values-table tbody tr:last-child td{border-bottom:0}
+
+
+/* Conversation navigation: compact, touch-friendly history pages */
+.assistant-message-pagination{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #263650;background:#0d1727;color:#9aaccb;font-size:10px}
+.assistant-message-pagination button{padding:8px 12px;border:1px solid #3a4d70;border-radius:9px;background:#172640;color:#e4ebff;font-size:11px}
+.assistant-message-pagination button:disabled{opacity:.38;cursor:not-allowed}
+.assistant-message-pagination span{text-align:center;flex:1}
+.assistant-conversation-list{scrollbar-width:thin}
+.assistant-conversation-item{min-height:40px}
+@media(min-width:900px){
+  .assistant-conversation-bar{grid-template-columns:auto minmax(0,1fr);align-items:center}
+  .assistant-conversation-list{display:flex;flex-wrap:nowrap}
+}
+@media(max-width:560px){
+  .assistant-message-pagination{justify-content:center}
+  .assistant-message-pagination span{order:-1;flex-basis:100%}
+  .assistant-message-pagination button{flex:1}
+}
