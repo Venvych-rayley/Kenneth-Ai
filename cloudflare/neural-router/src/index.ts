@@ -62,6 +62,31 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors })
     const url = new URL(request.url)
     if (request.method === "GET" && url.pathname === "/health") return out({ status: "ok", router: "kenneth-ai-free-fallback", web_search: "Tavily keyless", providers: { cloudflare: true, gemini: !!env.GEMINI_API_KEY, groq: !!env.GROQ_API_KEY } })
+    if (request.method === "POST" && url.pathname === "/v1/images/edits") {
+      try {
+        const incoming = await request.formData()
+        const prompt = String(incoming.get("prompt") || "").trim()
+        const image = incoming.get("image")
+        if (!prompt) return out({ error: "Une consigne de modification est nécessaire." }, 400)
+        if (!(image instanceof File) || !image.type.startsWith("image/")) return out({ error: "Une photo valide est nécessaire." }, 400)
+        if (image.size > 6 * 1024 * 1024) return out({ error: "La photo dépasse la limite de 6 Mo." }, 413)
+        const form = new FormData()
+        form.append("prompt", prompt.slice(0, 1800))
+        form.append("input_image_0", image, image.name || "photo")
+        form.append("width", "1024")
+        form.append("height", "1024")
+        const serialized = new Response(form)
+        const result: any = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", {
+          multipart: { body: serialized.body, contentType: serialized.headers.get("content-type") || "multipart/form-data" }
+        })
+        const encoded = result?.image || result?.result?.image
+        if (typeof encoded !== "string" || !encoded) throw new Error("Le modèle n'a pas renvoyé d'image.")
+        const binary = Uint8Array.from(atob(encoded), char => char.charCodeAt(0))
+        return new Response(binary, { headers: { ...cors, "content-type": "image/png", "cache-control": "no-store" } })
+      } catch (error) {
+        return out({ error: "Édition d'image indisponible.", details: error instanceof Error ? error.message : "Erreur inconnue" }, 502)
+      }
+    }
     if (request.method !== "POST" || url.pathname !== "/v1/chat/completions") return out({ error: "Not found" }, 404)
     let body: any
     try { body = await request.json() } catch { return out({ error: "Invalid JSON" }, 400) }
