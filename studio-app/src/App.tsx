@@ -102,9 +102,10 @@ export default function App() {
   }
 
   const projectCharacters = data.characters.filter(item => item.projectId === (activeProject?.id ?? ''))
+  const publicPreview = new URLSearchParams(window.location.search).get('view') === 'public'
 
   return (
-    <div className="studio-shell">
+    <div className={publicPreview ? "studio-shell public-preview" : "studio-shell"}>
       {createPortal(
         <div className="global-navigation">
           <button className="menu-toggle" type="button" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} onClick={() => setMenuOpen(open => !open)}>
