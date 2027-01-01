@@ -152,6 +152,8 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [responseMode, setResponseMode] = useState<'quick' | 'deep'>('quick')
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historySearch, setHistorySearch] = useState('')
+  const [attachments, setAttachments] = useState<File[]>([])
+  const attachmentInput = useRef<HTMLInputElement>(null)
   const [messagePage, setMessagePage] = useState(0)
   const messagePageCount = Math.max(1, Math.ceil(messages.length / MESSAGE_PAGE_SIZE))
   const visibleMessages = messages.slice(messagePage * MESSAGE_PAGE_SIZE, (messagePage + 1) * MESSAGE_PAGE_SIZE)
@@ -375,12 +377,16 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   }
 
   function send(value = draft) {
-    const text = value.trim()
-    if (!text || busy) return
+    const selectedFiles = attachments
+    const attachmentNote = selectedFiles.length ? '\n\nFichiers sélectionnés depuis l’appareil : ' + selectedFiles.map(file => file.name + ' (' + file.type + ', ' + Math.ceil(file.size / 1024) + ' Ko)').join('; ') + '. Les fichiers sont joints à cette demande, mais leur contenu multimédia ou PDF n’est pas encore transmis au moteur IA.' : ''
+    const text = (value.trim() + attachmentNote).trim()
+    if ((!value.trim() && !selectedFiles.length) || busy) return
     const previousMessages = messages
     const requestId = ++requestSequence.current
     setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user' as const, text }].slice(-MAX_MESSAGES))
     setDraft('')
+    setAttachments([])
+    if (attachmentInput.current) attachmentInput.current.value = ''
     setBusy(true)
     void (async () => {
       let reply: Message | null = null
@@ -620,9 +626,12 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         <button type="button" className={responseMode === 'deep' ? 'button-primary' : 'button-quiet'} aria-pressed={responseMode === 'deep'} onClick={() => setResponseMode('deep')}>🔎 Réponse approfondie</button>
         <small>{responseMode === 'quick' ? 'Réponse directe · recherche web si nécessaire' : 'Recherche web renforcée · comparaison des sources · explications détaillées'}</small>
       </div>
+      {attachments.length > 0 && <div className="assistant-attachment-list" aria-label="Fichiers sélectionnés">{attachments.map((file,index) => <div className="assistant-attachment-chip" key={file.name + file.lastModified + index}><span>📎</span><span>{file.name}<small>{Math.ceil(file.size / 1024)} Ko</small></span><button type="button" aria-label={'Retirer ' + file.name} onClick={() => setAttachments(current => current.filter((_,i) => i !== index))}>×</button></div>)}</div>}
       <form className="assistant-composer" onSubmit={submit}>
+        <input ref={attachmentInput} className="assistant-file-input" type="file" multiple accept="*/*" onChange={event => { const incoming = Array.from(event.target.files || []); setAttachments(current => [...current, ...incoming].slice(0, 8)) }} aria-label="Choisir des fichiers ou vidéos depuis l’appareil" />
+        <button className="assistant-attach-button" type="button" title="Ajouter des fichiers ou vidéos" aria-label="Ajouter des fichiers ou vidéos" onClick={() => attachmentInput.current?.click()}>＋</button>
         <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); send() } }} placeholder="Écris ton message à KENNETH AI…" rows={2} aria-label="Message à KENNETH AI" />
-        <button className="button-primary" type="submit" disabled={!draft.trim() || busy}>Envoyer</button>
+        <button className="button-primary" type="submit" disabled={(!draft.trim() && !attachments.length) || busy}>Envoyer</button>
       </form>
       <div className="assistant-voice-row"><VoiceDictation onTranscript={text => setDraft(current => current ? current.trimEnd() + ' ' + text : text)} /></div>
       <p className="assistant-disclaimer">Transparence : {NEURAL_ROUTER_URL ? 'le routeur multi-fournisseurs essaie Cloudflare AI, puis Gemini et Groq selon leur disponibilité ; si tous échouent, le studio essaie le serveur Python ou le modèle local.' : LANGUAGE_API ? 'le studio utilise le serveur Python configuré ; en cas d’échec, il essaie le modèle local s’il a été chargé, sinon les réponses de démonstration.' : modelReady ? 'les réponses générales sont générées par SmolLM2-135M-Instruct dans le navigateur ; ses capacités restent limitées.' : 'sans modèle chargé, seules les réponses de démonstration et l’orientation vers les modules sont disponibles.'} L’historique est sauvegardé sur cet appareil uniquement.</p>
