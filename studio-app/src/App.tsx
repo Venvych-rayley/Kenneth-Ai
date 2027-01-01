@@ -151,41 +151,53 @@ export default function App() {
         </header>
         {view === 'overview' && <section>
           <div className="assistant-gallery-page">
+            <div className="studio-hero">
+              <div className="studio-hero-copy">
+                <div className="eyebrow">KENNETH AI STUDIO · VOTRE UNIVERS INTELLIGENT</div>
+                <h1>Bienvenue sur <em>KENNETH AI STUDIO !</em></h1>
+                <p>Votre assistant IA intelligent, polyvalent et toujours à vos côtés.</p>
+                <button className="studio-hero-cta" type="button" onClick={() => setView('assistant')}><span>✦</span> Choisissez votre assistant<br/> ou posez votre question…</button>
+                <div className="studio-hero-proof"><span><i/> En ligne</span><span>Texte · Image · Recherche · Création</span></div>
+              </div>
+              <div className="studio-hero-portrait">
+                <img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=1000&q=90" alt="Portrait professionnel de l'assistant KENNETH AI" />
+                <div className="studio-hero-sign"><b>KENNETH AI</b><span>STUDIO</span><small>Stronger Together</small></div>
+              </div>
+            </div>
             <div className="assistant-gallery-heading">
-              <div className="eyebrow">KENNETH AI STUDIO · YOUR INTELLIGENT COMPANION</div>
-              <h1>Choisissez votre <em>Assistant IA</em></h1>
-              <p>Un compagnon différent pour chaque besoin.</p>
-              <span className="assistant-live-pill"><i /> Propulsé par KENNETH AI STUDIO ⚡</span>
+              <div className="eyebrow">RENCONTREZ VOS ASSISTANTS</div>
+              <h2>Que souhaitez-vous <em>accomplir aujourd’hui ?</em></h2>
+              <p>Choisissez un spécialiste pour commencer.</p>
             </div>
             <div className="assistant-gallery-grid">
               <article className="assistant-persona-card persona-professor">
-                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43b?auto=format&fit=crop&w=700&q=85" alt="Portrait de Professor Ken" /></div>
-                <div className="assistant-persona-icon">🎓</div><h2>Professor Ken</h2><b>Apprendre · Étudier · Réussir</b><p>Votre tuteur personnel en toutes matières.</p>
-                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43b?auto=format&fit=crop&w=700&q=90" alt="Portrait de Professor Ken" loading="lazy" /></div>
+                <div className="assistant-persona-icon">🎓</div><h2>Professor Ken</h2><b>Apprendre · Étudier · Réussir</b><p>Votre professeur personnel pour progresser dans toutes les matières.</p>
+                <button onClick={() => setView('assistant')}>Choisir <span>→</span></button>
               </article>
               <article className="assistant-persona-card persona-creative">
-                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=85" alt="Portrait de Creative Kenna" /></div>
-                <div className="assistant-persona-icon">🎨</div><h2>Creative Kenna</h2><b>Créer · Concevoir · Inspirer</b><p>Transformez vos idées en créations uniques.</p>
-                <button onClick={() => setView('visual')}>Sélectionner <span>›</span></button>
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=700&q=90" alt="Portrait de Creative Bella" loading="lazy" /></div>
+                <div className="assistant-persona-icon">🎨</div><h2>Creative Bella</h2><b>Créer · Concevoir · Inspirer</b><p>Donnez vie à vos idées avec des images et du contenu créatif.</p>
+                <button onClick={() => setView('visual')}>Choisir <span>→</span></button>
               </article>
-              <article className="assistant-persona-card persona-main recommended">
-                <div className="persona-recommended">★ Recommandé</div>
-                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=85" alt="Portrait de Ken AI Assistant" /></div>
-                <div className="assistant-persona-icon">🤖</div><h2>Ken AI Assistant</h2><b>Chat · Aider · Résoudre</b><p>Votre assistant IA tout-en-un.</p>
-                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+              <article className="assistant-persona-card persona-search recommended">
+                <div className="persona-recommended">★ Assistant polyvalent</div>
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=700&q=90" alt="Portrait de Search Max" loading="lazy" /></div>
+                <div className="assistant-persona-icon">⌕</div><h2>Search Max</h2><b>Rechercher · Analyser · Explorer</b><p>Explorez le Web et trouvez des informations utiles.</p>
+                <button onClick={() => setView('assistant')}>Choisir <span>→</span></button>
+              </article>
+              <article className="assistant-persona-card persona-video">
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=700&q=90" alt="Portrait de Video Pro" loading="lazy" /></div>
+                <div className="assistant-persona-icon">▶</div><h2>Video Pro</h2><b>Créer · Filmer · Monter</b><p>Préparez vos scènes et développez vos projets vidéo.</p>
+                <button onClick={() => setView('visual')}>Choisir <span>→</span></button>
               </article>
               <article className="assistant-persona-card persona-science">
-                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=85" alt="Portrait de Dr. Science" /></div>
-                <div className="assistant-persona-icon">⚗️</div><h2>Dr. Science</h2><b>Rechercher · Analyser · Expliquer</b><p>Explorez la science en toute confiance.</p>
-                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
-              </article>
-              <article className="assistant-persona-card persona-game">
-                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=700&q=85" alt="Portrait de Game Master" /></div>
-                <div className="assistant-persona-icon">🎮</div><h2>Game Master</h2><b>Jouer · Explorer · S'amuser</b><p>Plongez dans les jeux et le divertissement.</p>
-                <button onClick={() => setView('assistant')}>Sélectionner <span>›</span></button>
+                <div className="assistant-persona-photo"><img src="https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&w=700&q=90" alt="Portrait de Dr. Science" loading="lazy" /></div>
+                <div className="assistant-persona-icon">⚗</div><h2>Dr. Science</h2><b>Sciences · Maths · Technologie</b><p>Comprenez les phénomènes et résolvez les problèmes.</p>
+                <button onClick={() => setView('core')}>Choisir <span>→</span></button>
               </article>
             </div>
-            <div className="assistant-gallery-footer"><span>⚡ IA Multimodale <small>Texte · Image · Vidéo · Audio</small></span><span>🌐 Recherche en temps réel <small>Accédez aux dernières infos</small></span><span>💎 Outils puissants <small>Éditer · Analyser · Créer</small></span><span>🚀 Toujours avec vous <small>Web & Mobile</small></span></div>
+            <div className="assistant-gallery-footer"><span>⚡ Réponses intelligentes <small>Rapides ou approfondies</small></span><span>🛡️ Espace personnel <small>Historique sur votre appareil</small></span><span>✧ Création multimédia <small>Texte · Image · Vidéo</small></span><span>🌐 Accès mobile <small>Web & Android</small></span></div>
           </div>
           <div className="stats">
             <div className="stat"><small>PROJETS</small><strong>{data.projects.length}</strong></div>
