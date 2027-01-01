@@ -11,7 +11,7 @@ type KnowledgeSource = { title?: string; source_name?: string; license?: string;
 type AssistantGraphData = { variable: string; expression: string; x_min: number; x_max: number; y_min: number; y_max: number; area_lower?: number; area_upper?: number; points: Array<{x:number;y:number|null}> };
 type AssistantTableData = { headers: string[]; rows: Array<Array<string | number>> };
 type AssistantDiagramData = { kind: 'right_triangle' | 'circle'; title: string };
-type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[]; graph?: AssistantGraphData | null; table?: AssistantTableData | null; diagram?: AssistantDiagramData | null }
+type Message = { id: string; role: 'assistant' | 'user'; text: string; imageData?: string; action?: { label: string; module: Module }; sources?: KnowledgeSource[]; graph?: AssistantGraphData | null; table?: AssistantTableData | null; diagram?: AssistantDiagramData | null }
 
 const MEMORY_KEY = 'kenneth-ai-conversations-v1'
 const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
@@ -211,6 +211,28 @@ async function extractTextAttachments(files: File[]): Promise<{ note: string; ex
     note: sections.length ? '\n\nCONTENU EXTRAIT DES FICHIERS ET IMAGES :\n' + sections.join('\n\n---\n\n') : '',
     extracted,
     skipped,
+  }
+}
+
+async function imageBlobToDataUrl(blob: Blob): Promise<string> {
+  const source = URL.createObjectURL(blob)
+  try {
+    const image = new Image()
+    image.src = source
+    await new Promise<void>((resolve, reject) => {
+      image.onload = () => resolve()
+      image.onerror = () => reject(new Error("Impossible de lire l'image générée."))
+    })
+    const scale = Math.min(1, 1100 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error("Conversion de l'image impossible.")
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/jpeg', 0.82)
+  } finally {
+    URL.revokeObjectURL(source)
   }
 }
 
@@ -459,6 +481,44 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   async function send(value = draft) {
     const selectedFiles = attachments
     if ((!value.trim() && !selectedFiles.length) || busy) return
+    const photoForEditing = selectedFiles.find(file => file.type.startsWith('image/'))
+    const editIntent = /\b(modifie|modifier|modification|retouche|retoucher|change|changer|remplace|remplacer|transforme|transformer|ajoute|ajouter|supprime|supprimer|enlève|enlever|améliore|ameliore|améliorer|arrière[- ]plan|fond|style|rends|rendre)\b/i.test(value)
+    if (photoForEditing && value.trim() && editIntent) {
+      const requestId = ++requestSequence.current
+      const userText = value.trim() + '\n\nPhoto à modifier : ' + photoForEditing.name
+      setMessages(current => [...current, { id: crypto.randomUUID(), role: 'user' as const, text: userText }].slice(-MAX_MESSAGES))
+      setDraft('')
+      setAttachments([])
+      if (attachmentInput.current) attachmentInput.current.value = ''
+      setBusy(true)
+      void (async () => {
+        try {
+          const form = new FormData()
+          form.append('prompt', value.trim())
+          form.append('image', photoForEditing, photoForEditing.name)
+          const response = await fetch(NEURAL_ROUTER_URL + '/v1/images/edits', {
+            method: 'POST',
+            body: form,
+            signal: AbortSignal.timeout(120000),
+          })
+          if (!response.ok) {
+            const failure = await response.json().catch(() => ({})) as { error?: string; details?: string }
+            throw new Error([failure.error, failure.details].filter(Boolean).join(' — ') || 'Édition d’image impossible (HTTP ' + response.status + ').')
+          }
+          const imageData = await imageBlobToDataUrl(await response.blob())
+          if (requestId === requestSequence.current) {
+            setMessages(current => [...current, { id: crypto.randomUUID(), role: 'assistant' as const, text: 'Voici la version modifiée de ta photo. Tu peux me demander une autre retouche si nécessaire.', imageData }].slice(-MAX_MESSAGES))
+          }
+        } catch (error) {
+          if (requestId === requestSequence.current) {
+            setMessages(current => [...current, { id: crypto.randomUUID(), role: 'assistant' as const, text: 'Je n’ai pas pu modifier cette photo : ' + (error instanceof Error ? error.message : 'erreur inconnue') + '. Vérifie que le routeur Cloudflare et son accès Workers AI sont disponibles.' }].slice(-MAX_MESSAGES))
+          }
+        } finally {
+          if (requestId === requestSequence.current) setBusy(false)
+        }
+      })()
+      return
+    }
     const fileInfo = selectedFiles.length ? '\n\nFichiers sélectionnés : ' + selectedFiles.map(file => file.name + ' (' + (file.type || 'type inconnu') + ', ' + Math.ceil(file.size / 1024) + ' Ko)').join('; ') : ''
     const extracted = await extractTextAttachments(selectedFiles)
     const limitations = selectedFiles.length
@@ -690,6 +750,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         {visibleMessages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
           <div className="assistant-avatar">{message.role === 'assistant' ? 'K' : 'VOUS'}</div>
           <div className="assistant-bubble"><small>{message.role === 'assistant' ? 'KENNETH AI' : 'VOUS'}</small><p>{message.text}</p>
+            {message.imageData && <div className="assistant-generated-image"><img src={message.imageData} alt="Photo modifiée par KENNETH AI" loading="lazy" /><a href={message.imageData} download="kenneth-ai-photo-modifiee.jpg">Télécharger l’image modifiée</a></div>}
             {message.diagram&&<div className="science-graph assistant-inline-graph"><h4>{message.diagram.title}</h4><svg viewBox="0 0 520 300" role="img" aria-label={message.diagram.title} className="science-graph-svg">{message.diagram.kind==='right_triangle'?<g><path d="M100 235 L100 55 L390 235 Z" fill="rgba(120,145,255,.12)" stroke="currentColor" strokeWidth="3"/><path d="M100 205 L130 205 L130 235" fill="none" stroke="currentColor" strokeWidth="2"/><text x="82" y="250" fill="currentColor" fontSize="17">A</text><text x="82" y="45" fill="currentColor" fontSize="17">B</text><text x="400" y="250" fill="currentColor" fontSize="17">C</text><text x="112" y="145" fill="currentColor" fontSize="14">côté</text><text x="230" y="255" fill="currentColor" fontSize="14">base</text><text x="238" y="130" fill="currentColor" fontSize="14">hypoténuse</text></g>:<g><circle cx="250" cy="145" r="100" fill="rgba(120,145,255,.12)" stroke="currentColor" strokeWidth="3"/><circle cx="250" cy="145" r="4" fill="currentColor"/><path d="M250 145 L350 145" stroke="currentColor" strokeWidth="2.5"/><text x="235" y="165" fill="currentColor" fontSize="17">O</text><text x="295" y="133" fill="currentColor" fontSize="16">r</text></g>}</svg><small>Schéma simplifié, non réalisé à l’échelle.</small></div>}
             {message.table&&<div className="science-values-table-wrap"><h5>Tableau des résultats</h5><table className="science-values-table"><thead><tr>{message.table.headers.map((header,index)=><th key={index}>{header}</th>)}</tr></thead><tbody>{message.table.rows.map((row,index)=><tr key={index}>{row.map((cell,cellIndex)=><td key={cellIndex}>{cell}</td>)}</tr>)}</tbody></table></div>}
             {message.graph&&<div className="science-graph assistant-inline-graph"><h4>Courbe de f({message.graph.variable}) = {message.graph.expression}</h4><svg viewBox="0 0 640 320" role="img" aria-label="Graphique de la fonction" className="science-graph-svg">{(() => {const g=message.graph!;const left=44,right=612,top=18,bottom=278;const span=Math.max(1e-9,g.y_max-g.y_min);const ymin=g.y_min-span*.08,ymax=g.y_max+span*.08;const px=(x:number)=>left+(x-g.x_min)/(g.x_max-g.x_min)*(right-left);const py=(y:number)=>bottom-(y-ymin)/(ymax-ymin)*(bottom-top);let drawing=false;const path=g.points.map(point=>{if(point.y===null){drawing=false;return '';}const d=(drawing?'L':'M')+px(point.x)+','+py(point.y);drawing=true;return d;}).filter(Boolean).join(' ');const area=g.points.filter(point=>point.y!==null&&g.area_lower!==undefined&&g.area_upper!==undefined&&point.x>=g.area_lower&&point.x<=g.area_upper);const areaPath=area.length>1?'M'+px(area[0].x)+','+py(0)+' '+area.map(point=>'L'+px(point.x)+','+py(point.y as number)).join(' ')+' L'+px(area[area.length-1].x)+','+py(0)+' Z':'';return <g><line x1={left} x2={right} y1={py(0)} y2={py(0)} className="science-axis"/>{areaPath&&<path d={areaPath} className="science-area"/>}<path d={path} className="science-curve" fill="none" strokeWidth="3"/><text x={left} y="306" className="science-axis-label">{g.x_min}</text><text x={right} y="306" textAnchor="end" className="science-axis-label">{g.x_max}</text></g>;})()}</svg>{message.graph.area_lower!==undefined&&<small>Zone colorée : aire algébrique entre les bornes.</small>}<div className="science-values-table-wrap"><h5>Tableau de valeurs</h5><table className="science-values-table"><thead><tr><th>{message.graph.variable}</th><th>f({message.graph.variable})</th></tr></thead><tbody>{[0, Math.floor((message.graph.points.length-1)/4), Math.floor((message.graph.points.length-1)/2), Math.floor(3*(message.graph.points.length-1)/4), message.graph.points.length-1].filter((value,index,array)=>array.indexOf(value)===index).map(index=>message.graph!.points[index]).filter(point=>point.y!==null).map((point,index)=><tr key={index}><td>{Number(point.x.toFixed(4))}</td><td>{Number((point.y as number).toFixed(4))}</td></tr>)}</tbody></table></div></div>}
