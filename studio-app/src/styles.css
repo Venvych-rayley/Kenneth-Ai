@@ -814,3 +814,11 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-audio-track b{display:block;overflow-wrap:anywhere;font-size:11px;color:#e5edff}
 .video-audio-track audio{display:block;width:100%;margin:8px 0}
 .video-audio-track .button-quiet{width:100%;min-height:34px;font-size:10px}
+
+
+/* Audio lane controls: offset and gain */
+.video-audio-track{padding:9px;border:1px solid #293b56;border-radius:10px;background:#101d31}
+.video-audio-lane{height:26px;position:relative;overflow:hidden;border-radius:6px;background:repeating-linear-gradient(90deg,#1b2e49 0 24px,#223b5d 25px 27px)}
+.video-audio-lane span{position:absolute;top:3px;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 7px;border-radius:5px;background:#1265a8;color:#fff;font-size:9px}
+.video-audio-track .video-range-label{display:block;margin:8px 0;font-size:10px}
+.video-audio-track .video-range-label input{width:100%}
