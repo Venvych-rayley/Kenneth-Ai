@@ -162,42 +162,103 @@ export default function VideoStudio() {
     const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720
     const ctx=canvas.getContext('2d');if(!ctx){setNotice('Canvas indisponible.');return}
     const stream=canvas.captureStream(30)
-    const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+    const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
     if(!mime){setNotice('Aucun encodeur WebM compatible.');return}
-    const recorder=new MediaRecorder(stream,{mimeType:mime})
     const chunks:BlobPart[]=[]
-    setExporting(true);setNotice('Assemblage de tous les clips en cours. Gardez cette page ouverte.')
+    let audioContext:AudioContext|null=null
+    const audioElements:HTMLAudioElement[]=[]
+    const videoElements:HTMLVideoElement[]=[]
+    const cleanup=()=>{audioElements.forEach(a=>{a.pause();a.removeAttribute('src');a.load()});videoElements.forEach(v=>{v.pause();v.removeAttribute('src');v.load()});audioContext?.close();stream.getTracks().forEach(t=>t.stop())}
+    const recorder=new MediaRecorder(stream,{mimeType:mime})
+    setExporting(true);setNotice('Préparation des clips et des transitions…')
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-    recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Erreur pendant l’assemblage du projet.')}
-    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download='kenneth-ai-studio-project.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Projet complet exporté en une vidéo WebM. Les transitions et pistes audio séparées seront intégrées dans une prochaine étape.')}
-    const renderFrame=(v:HTMLVideoElement)=>{
+    recorder.onerror=()=>{cleanup();setExporting(false);setNotice('Erreur pendant le rendu du projet.')}
+    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download='kenneth-ai-studio-project.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);cleanup();setExporting(false);setNotice('Projet complet exporté avec transitions et pistes audio.')}
+    const drawVideo=(v:HTMLVideoElement,alpha=1,shift=0,scale=1)=>{
       if(!ctx||!v.videoWidth)return
-      const scale=Math.max(canvas.width/v.videoWidth,canvas.height/v.videoHeight)
-      const w=v.videoWidth*scale,h=v.videoHeight*scale
-      ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.filter=previewFilter
-      ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/180);ctx.scale(mirror?-1:1,1)
-      ctx.drawImage(v,-w/2,-h/2,w,h);ctx.restore();ctx.filter='none'
-      if(caption.trim()){ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='white';const y=captionPosition==='top'?70:captionPosition==='center'?canvas.height/2:canvas.height-60;ctx.strokeText(caption,canvas.width/2,y,canvas.width-80);ctx.fillText(caption,canvas.width/2,y,canvas.width-80)}
+      const fit=Math.max(canvas.width/v.videoWidth,canvas.height/v.videoHeight)
+      const w=v.videoWidth*fit,h=v.videoHeight*fit
+      ctx.save();ctx.globalAlpha=alpha;ctx.filter=previewFilter
+      ctx.translate(canvas.width/2+shift,canvas.height/2);ctx.rotate(rotation*Math.PI/180);ctx.scale((mirror?-1:1)*scale,scale)
+      ctx.drawImage(v,-w/2,-h/2,w,h);ctx.restore();ctx.filter='none';ctx.globalAlpha=1
     }
-    recorder.start(250)
+    const drawCaption=()=>{
+      if(!caption.trim()||!ctx)return
+      ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='white'
+      const y=captionPosition==='top'?70:captionPosition==='center'?canvas.height/2:canvas.height-60
+      ctx.strokeText(caption,canvas.width/2,y,canvas.width-80);ctx.fillText(caption,canvas.width/2,y,canvas.width-80)
+    }
     try{
       for(let i=0;i<sequence.length;i++){
-        const clip=sequence[i]
-        const v=document.createElement('video');v.src=clip.url;v.muted=true;v.playsInline=true;v.preload='auto'
-        await new Promise<void>((resolve,reject)=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>reject(new Error('Impossible de lire '+clip.file.name));v.load()})
-        v.currentTime=0
-        await new Promise<void>(resolve=>{if(v.readyState>=2){resolve();return}v.onseeked=()=>resolve()})
-        await v.play()
+        const v=document.createElement('video');v.src=sequence[i].url;v.muted=false;v.volume=1;v.playsInline=true;v.preload='auto'
+        await new Promise<void>((resolve,reject)=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>reject(new Error('Impossible de lire '+sequence[i].file.name));v.load()})
+        await new Promise<void>(resolve=>{if(v.readyState>=2){resolve();return}v.onloadeddata=()=>resolve()})
+        videoElements.push(v)
+      }
+      if(audioTracks.length||videoElements.length){
+        const AudioContextClass=window.AudioContext
+        if(AudioContextClass){
+          audioContext=new AudioContextClass()
+          const destination=audioContext.createMediaStreamDestination()
+          videoElements.forEach(v=>{const source=audioContext!.createMediaElementSource(v);const gain=audioContext!.createGain();gain.gain.value=0;source.connect(gain);gain.connect(destination);(v as HTMLVideoElement & {__kenGain?:GainNode}).__kenGain=gain})
+          audioTracks.forEach(track=>{
+            const a=new Audio(track.url);a.preload='auto';a.loop=false
+            const source=audioContext!.createMediaElementSource(a);const gain=audioContext!.createGain();gain.gain.setValueAtTime(0,audioContext!.currentTime)
+            gain.gain.linearRampToValueAtTime(track.volume/100,audioContext!.currentTime+Math.max(0,track.offset)+0.03)
+            source.connect(gain);gain.connect(destination);audioElements.push(a)
+          })
+          destination.stream.getAudioTracks().forEach(t=>stream.addTrack(t))
+          await audioContext.resume()
+        }else if(audioTracks.length){setNotice('Web Audio indisponible : export vidéo sans pistes audio ajoutées.')}
+      }
+      audioElements.forEach(a=>{a.play().catch(()=>{})})
+      const recorderStart=()=>{if(recorder.state==='inactive')recorder.start(250)}
+      recorderStart()
+      for(let i=0;i<videoElements.length;i++){
+        const current=videoElements[i]
+        const next=videoElements[i+1]
+        const transition=next?next.dataset.transition||sequence[i+1].transitionIn:'cut'
+        const duration=next&&transition!=='cut'?Math.min(sequence[i+1].transitionDuration||0.5,Math.max(.2,current.duration*.45),Math.max(.2,next.duration*.45)):0
+        const currentGain=(current as HTMLVideoElement & {__kenGain?:GainNode}).__kenGain
+        const nextGain=next?(next as HTMLVideoElement & {__kenGain?:GainNode}).__kenGain:undefined
+        if(currentGain)currentGain.gain.setValueAtTime(1,audioContext?.currentTime||0)
+        current.currentTime=0;await current.play()
+        let transitionStarted=false;let transitionStart=0
+        if(next){next.currentTime=0}
         await new Promise<void>((resolve,reject)=>{
-          const paint=()=>{if(v.error){reject(new Error('Erreur de lecture : '+clip.file.name));return}renderFrame(v);if(v.ended){v.pause();resolve()}else requestAnimationFrame(paint)}
+          const paint=()=>{
+            if(current.error){reject(new Error('Erreur de lecture : '+sequence[i].file.name));return}
+            const remaining=current.duration-current.currentTime
+            if(next&&duration>0&&!transitionStarted&&remaining<=duration){
+              transitionStarted=true;transitionStart=current.currentTime
+              next.play().catch(reject)
+              if(currentGain&&nextGain&&audioContext){const now=audioContext.currentTime;currentGain.gain.cancelScheduledValues(now);nextGain.gain.cancelScheduledValues(now);currentGain.gain.setValueAtTime(1,now);nextGain.gain.setValueAtTime(0,now);currentGain.gain.linearRampToValueAtTime(0,now+duration);nextGain.gain.linearRampToValueAtTime(1,now+duration)}
+            }
+            if(transitionStarted&&next){
+              const t=Math.max(0,Math.min(1,(current.currentTime-transitionStart)/duration))
+              ctx!.fillStyle='black';ctx!.fillRect(0,0,canvas.width,canvas.height)
+              if(transition==='fade'){drawVideo(current,1-t);drawVideo(next,t)}
+              else if(transition==='fade-black'){if(t<.5)drawVideo(current,1-t*2);else drawVideo(next,(t-.5)*2)}
+              else if(transition==='slide'){drawVideo(current,1,-canvas.width*t);drawVideo(next,1,canvas.width*(1-t))}
+              else if(transition==='zoom'){drawVideo(current,1-t,0,1+.12*t);drawVideo(next,t,0,1.12-.12*t)}
+              else{drawVideo(current);drawVideo(next,t)}
+              if(t>=1){current.pause();resolve();return}
+            }else{ctx!.fillStyle='black';ctx!.fillRect(0,0,canvas.width,canvas.height);drawVideo(current)}
+            drawCaption()
+            if(current.ended){current.pause();resolve();return}
+            requestAnimationFrame(paint)
+          }
           requestAnimationFrame(paint)
         })
-        v.pause();v.removeAttribute('src');v.load()
-        setNotice('Assemblage : clip '+(i+1)+' / '+sequence.length)
+        current.pause()
+        if(currentGain&&audioContext)currentGain.gain.setValueAtTime(0,audioContext.currentTime)
+        if(next&&nextGain&&duration>0){nextGain.gain.setValueAtTime(1,audioContext?.currentTime||0)}
+        setNotice('Rendu du projet : clip '+(i+1)+' / '+videoElements.length)
       }
       if(recorder.state!=='inactive')recorder.stop()
     }catch(error){
       if(recorder.state!=='inactive')recorder.stop()
+      else cleanup()
       setNotice('Assemblage interrompu : '+(error instanceof Error?error.message:'erreur inconnue'))
       setExporting(false)
     }
