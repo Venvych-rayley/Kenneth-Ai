@@ -879,3 +879,9 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-preview-filter-defs{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
 
 @media(max-width:420px){.video-curve-editor{grid-template-columns:1fr 136px;gap:7px}.video-curve-editor svg{width:136px;height:136px}}
+
+.video-curve-title{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+.video-curve-delete{border:1px solid rgba(255,120,120,.35);background:rgba(255,90,90,.08);color:#ffb4b4;border-radius:7px;padding:6px 8px;font-size:10px;cursor:pointer}
+.video-curve-delete:disabled{opacity:.35;cursor:not-allowed}
+.video-curve-point{stroke-width:2.5;cursor:grab}
+.video-curve-point:active{cursor:grabbing}
