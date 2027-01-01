@@ -153,6 +153,10 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [messagePage, setMessagePage] = useState(0)
   const messagePageCount = Math.max(1, Math.ceil(messages.length / MESSAGE_PAGE_SIZE))
   const visibleMessages = messages.slice(messagePage * MESSAGE_PAGE_SIZE, (messagePage + 1) * MESSAGE_PAGE_SIZE)
+
+  useEffect(() => {
+    setMessagePage(Math.max(0, Math.ceil(messages.length / MESSAGE_PAGE_SIZE) - 1))
+  }, [messages.length])
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
   const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
