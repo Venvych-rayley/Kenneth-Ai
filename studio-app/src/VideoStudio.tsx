@@ -62,10 +62,6 @@ export default function VideoStudio() {
   const [shadowMix,setShadowMix]=useState(0)
   const [midMix,setMidMix]=useState(0)
   const [highlightMix,setHighlightMix]=useState(0)
-  const [curveMaster,setCurveMaster]=useState({black:0,white:255,gamma:100})
-  const [curveRed,setCurveRed]=useState({black:0,white:255,gamma:100})
-  const [curveGreen,setCurveGreen]=useState({black:0,white:255,gamma:100})
-  const [curveBlue,setCurveBlue]=useState({black:0,white:255,gamma:100})
   type CurvePoint={x:number;y:number}
   type CurveChannel='Master'|'Rouge'|'Vert'|'Bleu'
   const defaultCurve:CurvePoint[]=[{x:0,y:255},{x:64,y:191},{x:128,y:127},{x:192,y:63},{x:255,y:0}]
@@ -190,10 +186,6 @@ export default function VideoStudio() {
     ctx.putImageData(image,0,0)
   }
   function resetRgbCurves(){
-    setCurveMaster({black:0,white:255,gamma:100})
-    setCurveRed({black:0,white:255,gamma:100})
-    setCurveGreen({black:0,white:255,gamma:100})
-    setCurveBlue({black:0,white:255,gamma:100})
     setCurvePoints({Master:defaultCurve.map(p=>({...p})),Rouge:defaultCurve.map(p=>({...p})),Vert:defaultCurve.map(p=>({...p})),Bleu:defaultCurve.map(p=>({...p}))})
   }
   function resetColor(){setEffect('none');setOverlayEffect('none');setBrightness(100);setContrast(100);setSaturation(100);setTemperature(0);setHue(0);setExposure(0);setVibrance(100);setShadowMix(0);setMidMix(0);setHighlightMix(0);setShadowTint('#263b70');setMidTint('#9b7650');setHighlightTint('#ffd49a');setCubeLut(null);resetRgbCurves()}
