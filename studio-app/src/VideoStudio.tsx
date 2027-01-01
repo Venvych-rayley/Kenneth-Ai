@@ -133,11 +133,26 @@ export default function VideoStudio() {
   function applyCubeLut(ctx:CanvasRenderingContext2D,canvas:HTMLCanvasElement){
     if(!cubeLut)return
     const image=ctx.getImageData(0,0,canvas.width,canvas.height);const data=image.data;const lut=cubeLut;const n=lut.size;const min=lut.domainMin;const max=lut.domainMax
+    const sample=(r:number,g:number,b:number,channel:number)=>{
+      const i=((b*n+g)*n+r)*3+channel
+      return lut.values[i]
+    }
     for(let p=0;p<data.length;p+=4){
-      const r=Math.max(0,Math.min(n-1,Math.round((data[p]/255-min[0])/(max[0]-min[0])*(n-1))))
-      const g=Math.max(0,Math.min(n-1,Math.round((data[p+1]/255-min[1])/(max[1]-min[1])*(n-1))))
-      const b=Math.max(0,Math.min(n-1,Math.round((data[p+2]/255-min[2])/(max[2]-min[2])*(n-1))))
-      const i=(b*n*n+g*n+r)*3;data[p]=Math.max(0,Math.min(255,Math.round(lut.values[i]*255)));data[p+1]=Math.max(0,Math.min(255,Math.round(lut.values[i+1]*255)));data[p+2]=Math.max(0,Math.min(255,Math.round(lut.values[i+2]*255)))
+      const rf=Math.max(0,Math.min(n-1,(data[p]/255-min[0])/(max[0]-min[0])*(n-1)))
+      const gf=Math.max(0,Math.min(n-1,(data[p+1]/255-min[1])/(max[1]-min[1])*(n-1)))
+      const bf=Math.max(0,Math.min(n-1,(data[p+2]/255-min[2])/(max[2]-min[2])*(n-1)))
+      const r0=Math.floor(rf),g0=Math.floor(gf),b0=Math.floor(bf)
+      const r1=Math.min(n-1,r0+1),g1=Math.min(n-1,g0+1),b1=Math.min(n-1,b0+1)
+      const tr=rf-r0,tg=gf-g0,tb=bf-b0
+      for(let channel=0;channel<3;channel++){
+        const c00=sample(r0,g0,b0,channel)*(1-tr)+sample(r1,g0,b0,channel)*tr
+        const c10=sample(r0,g1,b0,channel)*(1-tr)+sample(r1,g1,b0,channel)*tr
+        const c01=sample(r0,g0,b1,channel)*(1-tr)+sample(r1,g0,b1,channel)*tr
+        const c11=sample(r0,g1,b1,channel)*(1-tr)+sample(r1,g1,b1,channel)*tr
+        const c0=c00*(1-tg)+c10*tg
+        const c1=c01*(1-tg)+c11*tg
+        data[p+channel]=Math.max(0,Math.min(255,Math.round((c0*(1-tb)+c1*tb)*255)))
+      }
     }
     ctx.putImageData(image,0,0)
   }
