@@ -859,3 +859,10 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-color-wheels{margin-top:18px;padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.025)}
 .video-color-wheels h4{margin:0 0 8px;font-size:14px}.video-wheel-row{display:grid;grid-template-columns:minmax(104px,auto) minmax(70px,1fr) 38px;align-items:center;gap:10px;margin:12px 0}.video-wheel-row label{display:flex;align-items:center;gap:8px;font-size:12px}.video-wheel-row input[type=color]{width:30px;height:30px;padding:2px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:transparent}.video-wheel-row input[type=range]{width:100%;min-width:0}.video-wheel-row b{font-size:11px;text-align:right;color:#cbd5e1}
 @media(max-width:420px){.video-wheel-row{grid-template-columns:100px minmax(55px,1fr) 32px;gap:6px}.video-wheel-row label{font-size:11px}}
+
+/* RGB tonal curve controls */
+.video-rgb-curve{display:grid;gap:7px;padding:11px;margin:10px 0;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:rgba(255,255,255,.025)}
+.video-rgb-curve>b{font-size:12px;color:#e5efff}
+.video-rgb-curve label{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:11px}
+.video-rgb-curve label span{color:#b8c8dc;font-variant-numeric:tabular-nums}
+.video-rgb-curve input{grid-column:1/-1;width:100%;accent-color:#59b9ef}
