@@ -302,7 +302,7 @@ export default function VideoStudio() {
       const temperature=Math.round(Math.max(-18,Math.min(18,-warm*34)))
       const exposure=Math.round(Math.max(-24,Math.min(24,(0.48-mean)*45)))
       const vibrance=Math.round(Math.max(90,Math.min(125,100+(0.32-avgSat)*25)))
-      setAutoGrade({brightness,contrast,saturation,temperature,exposure,vibrance,metrics:{luminance:Math.round(mean*100),contrast:Math.round(sd*100),saturation:Math.round(avgSat*100),warmth:Math.round(warm*100),frames:measurements.length,variation:Math.round(variation*100)},scenes:measurements.map((m,i)=>({time:uniqueTimes[i],brightness:Math.round(Math.max(82,Math.min(118,100+(0.48-m.lum)*32))),contrast:Math.round(Math.max(88,Math.min(125,100+(58-m.sd*255)*.32))),saturation:Math.round(Math.max(82,Math.min(125,100+(0.34-m.sat)*32))),temperature:Math.round(Math.max(-18,Math.min(18,-m.warm*34))),exposure:Math.round(Math.max(-24,Math.min(24,(0.48-m.lum)*45))),vibrance:Math.round(Math.max(90,Math.min(125,100+(0.32-m.sat)*25)))}))})
+      setAutoGrade({time:0,brightness,contrast,saturation,temperature,exposure,vibrance,metrics:{luminance:Math.round(mean*100),contrast:Math.round(sd*100),saturation:Math.round(avgSat*100),warmth:Math.round(warm*100),frames:measurements.length,variation:Math.round(variation*100)},scenes:measurements.map((m,i)=>({time:uniqueTimes[i],brightness:Math.round(Math.max(82,Math.min(118,100+(0.48-m.lum)*32))),contrast:Math.round(Math.max(88,Math.min(125,100+(58-m.sd*255)*.32))),saturation:Math.round(Math.max(82,Math.min(125,100+(0.34-m.sat)*32))),temperature:Math.round(Math.max(-18,Math.min(18,-m.warm*34))),exposure:Math.round(Math.max(-24,Math.min(24,(0.48-m.lum)*45))),vibrance:Math.round(Math.max(90,Math.min(125,100+(0.32-m.sat)*25)))}))})
       setNotice('Analyse multi-images terminée. Les réglages proposés représentent la moyenne des images échantillonnées.')
     }catch(error){setNotice('Analyse impossible : '+(error instanceof Error?error.message:'erreur vidéo'))}
     finally{
@@ -465,7 +465,11 @@ export default function VideoStudio() {
       if(!ctx||!v.videoWidth)return
       const fit=Math.max(canvas.width/v.videoWidth,canvas.height/v.videoHeight)
       const w=v.videoWidth*fit,h=v.videoHeight*fit
-      ctx.save();ctx.globalAlpha=alpha;ctx.filter=previewFilter
+      const clipIndex=videoElements.indexOf(v)
+      const clipId=clipIndex>=0?sequence[clipIndex]?.id:''
+      const grade=segmentGrades.filter(s=>s.clipId===clipId&&s.start<=v.currentTime).sort((a,b)=>b.start-a.start)[0]
+      const gradeFilter=grade?'brightness('+grade.brightness*Math.pow(2,grade.exposure/100)+'%) contrast('+grade.contrast+'%) saturate('+grade.saturation*grade.vibrance/100+'%) sepia('+grade.temperature/250+') hue-rotate('+hue+'deg)':previewFilter
+      ctx.save();ctx.globalAlpha=alpha;ctx.filter=gradeFilter
       ctx.translate(canvas.width/2+shift+canvas.width*frameX/100,canvas.height/2+canvas.height*frameY/100);ctx.rotate(rotation*Math.PI/180);ctx.scale((mirror?-1:1)*scale*(frameZoom/100),scale*(frameZoom/100))
       ctx.drawImage(v,-w/2,-h/2,w,h);ctx.restore();ctx.filter='none';ctx.globalAlpha=1
     }
