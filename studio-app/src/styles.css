@@ -666,3 +666,15 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 @media(max-width:850px){.academy-faculty-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-learning-layout{grid-template-columns:1fr}}
 @media(max-width:560px){.academy{gap:15px}.academy-hero{padding:20px}.academy-hero-mark{flex-basis:64px;width:64px;height:64px;font-size:30px;border-radius:18px}.academy-welcome{grid-template-columns:1fr}.academy-stat{grid-template-columns:repeat(4,auto);justify-content:start;align-items:center;border-left:0;border-top:1px solid #344765;padding:12px 0 0}.academy-faculty-grid{grid-template-columns:1fr 1fr}.academy-faculty-card{padding:12px}.academy-subjects{grid-template-columns:1fr}.academy-module{grid-template-columns:34px minmax(0,1fr)}.academy-module-number{width:32px;height:32px}.academy-module button{grid-column:2;justify-self:start}.academy-certificate{grid-template-columns:52px 1fr}.academy-certificate button{grid-column:1/-1}.academy-progress-row{flex-wrap:wrap}.academy-progress-row>div{flex:1 1 100%}}
 @media print{body *{visibility:hidden!important}.academy-certificate,.academy-certificate *{visibility:visible!important}.academy-certificate{position:absolute;left:0;top:0;width:100%;background:white!important;color:#111!important;border:2px solid #333}.academy-certificate h3,.academy-certificate p,.academy-certificate small{color:#111!important}.academy-certificate button{display:none!important}}
+
+
+.video-timeline{margin-top:18px;padding:14px;border:1px solid #2d4261;border-radius:13px;background:#0a1627}
+.video-timeline-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:13px}
+.video-timeline-head h3{margin:5px 0 0;color:#eaf3ff}
+.video-timeline-head>span{font-size:10px;color:#8bcaff;white-space:nowrap}
+.video-track{position:relative;display:flex;align-items:center;gap:9px;min-height:43px;padding:0 12px;overflow:hidden;border:1px solid #31547c;border-radius:8px;background:repeating-linear-gradient(90deg,#142943 0,#142943 24px,#1a3554 25px,#1a3554 26px)}
+.video-track-fill{position:absolute;top:0;bottom:0;background:#1686d655;border-left:2px solid #5fc1ff;border-right:2px solid #5fc1ff;pointer-events:none}
+.video-track span,.video-track b{position:relative;z-index:1;color:#e5f3ff;font-size:10px;text-shadow:0 1px 3px #000}
+.video-timeline .video-range-label{margin:13px 0}
+.video-timeline .button-primary{width:100%;margin:7px 0 10px}
+.video-timeline .video-engine-note{display:block;font-size:10px}
