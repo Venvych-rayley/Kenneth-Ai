@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 
-type Effect = 'none' | 'cinema' | 'mono' | 'warm' | 'vivid'
+type Effect = 'none' | 'cinema' | 'mono' | 'warm' | 'vivid' | 'dream' | 'vintage'
+type Panel = 'color' | 'effects' | 'audio' | 'captions' | 'ai' | 'motion' | 'export'
 type VideoClip = { id: string; file: File; url: string; duration: number }
 const effects: Record<Effect, string> = {
   none: 'none',
@@ -8,7 +9,15 @@ const effects: Record<Effect, string> = {
   mono: 'grayscale(1) contrast(1.12)',
   warm: 'sepia(.22) saturate(1.18) brightness(1.04)',
   vivid: 'saturate(1.45) contrast(1.08)',
+  dream: 'brightness(1.08) saturate(.82) blur(.25px)',
+  vintage: 'sepia(.32) contrast(1.08) saturate(.78)',
 }
+const panels: {id:Panel; label:string; icon:string}[] = [
+  {id:'color',label:'Couleurs',icon:'◐'}, {id:'effects',label:'Effets',icon:'✦'},
+  {id:'audio',label:'Audio',icon:'♫'}, {id:'captions',label:'Textes',icon:'T'},
+  {id:'ai',label:'IA',icon:'✧'}, {id:'motion',label:'Keyframes',icon:'◇'},
+  {id:'export',label:'Exporter',icon:'↓'},
+]
 
 export default function VideoStudio() {
   const [file, setFile] = useState<File | null>(null)
@@ -19,139 +28,107 @@ export default function VideoStudio() {
   const [brightness, setBrightness] = useState(100)
   const [contrast, setContrast] = useState(100)
   const [saturation, setSaturation] = useState(100)
+  const [temperature, setTemperature] = useState(0)
+  const [hue, setHue] = useState(0)
+  const [panel, setPanel] = useState<Panel>('color')
   const [prompt, setPrompt] = useState('')
   const [mode, setMode] = useState<'generate' | 'edit'>('edit')
   const [duration, setDuration] = useState(0)
   const [trimStart, setTrimStart] = useState(0)
   const [trimEnd, setTrimEnd] = useState(0)
   const [exporting, setExporting] = useState(false)
+  const [caption, setCaption] = useState('')
+  const [captionPosition, setCaptionPosition] = useState<'top'|'center'|'bottom'>('bottom')
+  const [audioFile, setAudioFile] = useState<File|null>(null)
+  const [audioUrl, setAudioUrl] = useState('')
+  const [zoomStart, setZoomStart] = useState(100)
+  const [zoomEnd, setZoomEnd] = useState(110)
+  const [notice, setNotice] = useState('Importez une vidéo pour commencer.')
   const videoRef = useRef<HTMLVideoElement>(null)
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const [notice, setNotice] = useState('Importez une vidéo pour commencer à régler son aperçu.')
   const inputRef = useRef<HTMLInputElement>(null)
-  const previewFilter = useMemo(() => `${effects[effect]} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`, [effect, brightness, contrast, saturation])
+  const audioInputRef = useRef<HTMLInputElement>(null)
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const previewFilter = useMemo(() => `${effects[effect]} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%) sepia(${Math.max(0,temperature)/250}) hue-rotate(${hue}deg)`, [effect,brightness,contrast,saturation,temperature,hue])
 
-  function activateClip(clip: VideoClip) {
-    setActiveClipId(clip.id)
-    setFile(clip.file)
-    setUrl(clip.url)
-    setDuration(clip.duration)
-    setTrimStart(0)
-    setTrimEnd(clip.duration)
-    setNotice('Clip sélectionné. Vous pouvez le prévisualiser et le découper.')
+  function formatTime(value:number){if(!Number.isFinite(value))return '00:00';const m=Math.floor(value/60);const s=Math.floor(value%60);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
+  function activateClip(clip:VideoClip){
+    setActiveClipId(clip.id);setFile(clip.file);setUrl(clip.url);setDuration(clip.duration)
+    setTrimStart(0);setTrimEnd(clip.duration);setNotice('Clip sélectionné dans la timeline.')
   }
-
-  function chooseVideos(files: FileList | File[]) {
-    const accepted = Array.from(files).filter(next => {
-      if (!next.type.startsWith('video/')) { setNotice('Un fichier non vidéo a été ignoré.'); return false }
-      if (next.size > 150 * 1024 * 1024) { setNotice('Un fichier dépasse la limite de 150 Mo et a été ignoré.'); return false }
-      return true
-    })
-    if (!accepted.length) return
-    const added = accepted.map((next, index) => ({
-      id: Date.now() + '-' + index + '-' + Math.random().toString(36).slice(2,7),
-      file: next, url: URL.createObjectURL(next), duration: 0
-    }))
-    setClips(previous => {
-      const combined = [...previous, ...added]
-      if (!previous.length) {
-        const first = combined[0]
-        setActiveClipId(first.id); setFile(first.file); setUrl(first.url)
-        setDuration(0); setTrimStart(0); setTrimEnd(0)
-      }
-      return combined
-    })
-    setNotice(added.length + ' clip(s) ajouté(s) à la timeline.')
+  function chooseVideos(files:FileList|File[]){
+    const accepted=Array.from(files).filter(f=>{if(!f.type.startsWith('video/')){setNotice('Un fichier non vidéo a été ignoré.');return false}if(f.size>150*1024*1024){setNotice('Un fichier dépasse 150 Mo et a été ignoré.');return false}return true})
+    if(!accepted.length)return
+    const added=accepted.map((f,i)=>({id:Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7),file:f,url:URL.createObjectURL(f),duration:0}))
+    setClips(prev=>{const all=[...prev,...added];if(!prev.length){setActiveClipId(all[0].id);setFile(all[0].file);setUrl(all[0].url)}return all})
+    setNotice(added.length+' clip(s) ajouté(s).')
   }
-
-  function moveClip(index: number, direction: -1 | 1) {
-    setClips(previous => {
-      const target = index + direction
-      if (target < 0 || target >= previous.length) return previous
-      const reordered = [...previous]
-      const temp = reordered[index]
-      reordered[index] = reordered[target]
-      reordered[target] = temp
-      return reordered
-    })
+  function moveClip(index:number,delta:-1|1){setClips(prev=>{const next=[...prev],to=index+delta;if(to<0||to>=next.length)return prev;[next[index],next[to]]=[next[to],next[index]];return next})}
+  function removeClip(id:string){
+    const target=clips.find(c=>c.id===id);if(target)URL.revokeObjectURL(target.url)
+    const rest=clips.filter(c=>c.id!==id);setClips(rest)
+    if(id===activeClipId){if(rest[0])activateClip(rest[0]);else{setActiveClipId('');setFile(null);setUrl('');setDuration(0);setTrimStart(0);setTrimEnd(0)}}
+    setNotice('Clip retiré.')
   }
+  function chooseAudio(next?:File){if(!next)return;if(audioUrl)URL.revokeObjectURL(audioUrl);const nextUrl=URL.createObjectURL(next);setAudioFile(next);setAudioUrl(nextUrl);setNotice('Piste audio chargée pour préécoute.')}
+  function resetColor(){setEffect('none');setBrightness(100);setContrast(100);setSaturation(100);setTemperature(0);setHue(0)}
 
-  function removeClip(id: string) {
-    setClips(previous => {
-      const removed = previous.find(clip => clip.id === id)
-      if (removed) URL.revokeObjectURL(removed.url)
-      const remaining = previous.filter(clip => clip.id !== id)
-      if (id === activeClipId) {
-        const next = remaining[0]
-        if (next) {
-          setActiveClipId(next.id); setFile(next.file); setUrl(next.url)
-          setDuration(next.duration); setTrimStart(0); setTrimEnd(next.duration)
-        } else {
-          setActiveClipId(''); setFile(null); setUrl(''); setDuration(0); setTrimStart(0); setTrimEnd(0)
-        }
-      }
-      return remaining
-    })
-    setNotice('Clip retiré de la timeline.')
-  }
-
-  function formatTime(value:number){ if(!Number.isFinite(value)) return '00:00'; const m=Math.floor(value/60); const s=Math.floor(value%60); return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` }
-
-  async function exportTrimmedVideo(){
+  async function exportVideo(){
     const video=videoRef.current
-    if(!video || !file) return
-    const capture=(video as HTMLVideoElement & {captureStream?:()=>MediaStream}).captureStream
-    if(!capture || typeof MediaRecorder==='undefined'){setNotice('Cet export n’est pas pris en charge par ce navigateur. Essayez Chrome récent.');return}
-    const stream=capture.call(video)
+    if(!video||!file)return
+    if(!('captureStream' in HTMLCanvasElement.prototype)||typeof MediaRecorder==='undefined'){setNotice('Export canvas non pris en charge. Essayez Chrome récent.');return}
+    const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720
+    const ctx=canvas.getContext('2d');if(!ctx){setNotice('Canvas indisponible.');return}
+    const stream=canvas.captureStream(30)
+    const sourceCapture=(video as HTMLVideoElement & {captureStream?:()=>MediaStream}).captureStream
+    if(sourceCapture){try{sourceCapture.call(video).getAudioTracks().forEach(track=>stream.addTrack(track))}catch{}}
     const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
-    if(!mime){setNotice('Aucun format WebM compatible trouvé dans ce navigateur.');return}
-    const chunks:BlobPart[]=[]
-    const recorder=new MediaRecorder(stream,{mimeType:mime})
-    recorderRef.current=recorder;setExporting(true);setNotice('Export en cours : laissez cette page ouverte.')
+    if(!mime){setNotice('Aucun encodeur WebM compatible.');return}
+    const chunks:BlobPart[]=[];const recorder=new MediaRecorder(stream,{mimeType:mime})
+    setExporting(true);setNotice('Rendu vidéo en cours. Gardez cette page ouverte.')
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
-    recorder.onerror=()=>{setExporting(false);setNotice('Une erreur est survenue pendant l’export.')}
-    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const link=document.createElement('a');const out=URL.createObjectURL(blob);link.href=out;link.download=`${file.name.replace(/\\.[^.]+$/,'')}-trim.webm`;link.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Export terminé. Votre fichier WebM a été téléchargé.')}
+    recorder.onerror=()=>{setExporting(false);setNotice('Erreur pendant le rendu.')}
+    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download=(file?.name.replace(/\.[^.]+$/,'')||'kenneth-video')+'-edited.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Export WebM terminé. Les couleurs et le texte de prévisualisation sont intégrés.')}
     video.pause();video.currentTime=trimStart
-    await new Promise<void>(resolve=>{const ready=()=>{video.removeEventListener('seeked',ready);resolve()};video.addEventListener('seeked',ready);if(Math.abs(video.currentTime-trimStart)<.03)resolve()})
-    recorder.start(200)
-    try{await video.play()}catch{recorder.stop();setExporting(false);setNotice('Autorisez la lecture vidéo pour lancer l’export.');return}
-    const stopAt=()=>{if(video.currentTime>=trimEnd){video.pause();if(recorder.state!=='inactive')recorder.stop()}else if(recorder.state!=='inactive')requestAnimationFrame(stopAt)}
-    requestAnimationFrame(stopAt)
+    await new Promise<void>(resolve=>{if(Math.abs(video.currentTime-trimStart)<.03){resolve();return}const done=()=>{video.removeEventListener('seeked',done);resolve()};video.addEventListener('seeked',done)})
+    const draw=()=>{if(!ctx||!video.videoWidth)return;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const zoom=1+(zoomStart/100-1)+(zoomEnd-zoomStart)/100*Math.max(0,Math.min(1,(video.currentTime-trimStart)/Math.max(.01,trimEnd-trimStart)));const w=video.videoWidth*scale*zoom,h=video.videoHeight*scale*zoom;ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.filter=previewFilter;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter='none';if(caption.trim()){ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='white';const y=captionPosition==='top'?70:captionPosition==='center'?canvas.height/2:canvas.height-60;ctx.strokeText(caption,canvas.width/2,y,canvas.width-80);ctx.fillText(caption,canvas.width/2,y,canvas.width-80)}ctx.restore()}
+    recorder.start(250)
+    try{await video.play()}catch{recorder.stop();setExporting(false);setNotice('La lecture doit être autorisée pour exporter.');return}
+    const tick=()=>{draw();if(video.currentTime>=trimEnd||video.ended){video.pause();if(recorder.state!=='inactive')recorder.stop()}else if(recorder.state!=='inactive')requestAnimationFrame(tick)}
+    requestAnimationFrame(tick)
   }
 
-  return <section className="video-studio">
-    <div className="page-heading"><div className="eyebrow">KENNETH AI · VIDEO WORKSPACE</div><h1>Video Studio</h1><p>Préparez une vidéo à partir d’une idée ou importez un clip pour travailler son apparence.</p></div>
-    <div className="video-mode-switch"><button className={mode === 'generate' ? 'active' : ''} onClick={() => setMode('generate')}>✧ Générer une vidéo</button><button className={mode === 'edit' ? 'active' : ''} onClick={() => setMode('edit')}>✂ Modifier une vidéo</button></div>
-    <div className="video-workspace-grid">
-      <div className="panel video-preview-panel">
-        <div className="video-panel-heading"><div><div className="eyebrow">APERÇU</div><h2>{file ? file.name : 'Votre espace vidéo'}</h2></div><button className="button-primary" onClick={() => inputRef.current?.click()}>＋ Ajouter des clips</button></div>
-        <input ref={inputRef} hidden type="file" accept="video/*" multiple onChange={e => { if (e.target.files) chooseVideos(e.target.files); e.currentTarget.value = "" }}/>
-        {url ? <video ref={videoRef} className="video-preview" src={url} controls playsInline onLoadedMetadata={e => { const d=e.currentTarget.duration; setDuration(d); setTrimEnd(d); setClips(previous => previous.map(clip => clip.id === activeClipId ? {...clip, duration:d} : clip)); }} style={{filter: previewFilter}}/> : <button className="video-empty" onClick={() => inputRef.current?.click()}><span>▶</span><b>Importer une ou plusieurs vidéos</b><small>MP4, WebM, MOV… · 150 Mo maximum par clip</small></button>}
-        <div className="video-notice" role="status">{notice}</div>
-        {file && <div className="video-file-meta"><span>{file.type || 'Vidéo'}</span><span>{(file.size / 1024 / 1024).toFixed(1)} Mo</span><button className="button-quiet" onClick={() => { clips.forEach(clip => URL.revokeObjectURL(clip.url)); setClips([]); setActiveClipId(''); setUrl(''); setFile(null); setDuration(0); setTrimStart(0); setTrimEnd(0); setNotice('Tous les clips ont été retirés.'); }}>Retirer</button></div>}
-      </div>
-      <div className="panel video-controls-panel">
-        <div className="eyebrow">{mode === 'generate' ? 'CRÉATION ASSISTÉE' : 'OUTILS DE MONTAGE'}</div>
-        <h2>{mode === 'generate' ? 'Décrivez votre vidéo' : 'Ajuster votre vidéo'}</h2>
-        <label>Votre instruction<textarea rows={4} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={mode === 'generate' ? 'Ex. Une scène cinématographique au coucher du soleil, travelling lent…' : 'Ex. Donne un rendu cinématographique et améliore la luminosité…'}/></label>
-        <p className="video-engine-note">La génération vidéo par IA n’est pas encore connectée. L’organisation de plusieurs clips et le découpage du clip sélectionné sont disponibles ; l’export WebM concerne encore le clip sélectionné, pas l’assemblage complet. Les filtres restent appliqués à l’aperçu uniquement.</p>
-        {file && duration > 0 && <div className="video-timeline panel-subsection">
-          <div className="video-timeline-head"><div><div className="eyebrow">TIMELINE · {clips.length} CLIP(S)</div><h3>Organiser le montage</h3></div><span>{formatTime(trimEnd-trimStart)} sélectionnés</span></div><div className="video-clip-list">{clips.map((clip, index) => <div className={clip.id === activeClipId ? "video-clip-row active" : "video-clip-row"} key={clip.id}><button className="video-clip-select" onClick={() => activateClip(clip)}><span className="video-clip-number">{String(index + 1).padStart(2,"0")}</span><span className="video-clip-name">{clip.file.name}</span><small>{clip.duration ? formatTime(clip.duration) : "Durée à lire"}</small></button><div className="video-clip-actions"><button aria-label="Monter le clip" disabled={index===0} onClick={() => moveClip(index,-1)}>↑</button><button aria-label="Descendre le clip" disabled={index===clips.length-1} onClick={() => moveClip(index,1)}>↓</button><button aria-label="Supprimer le clip" onClick={() => removeClip(clip.id)}>×</button></div></div>)}</div>
-          <div className="video-track"><div className="video-track-fill" style={{left:`${trimStart/duration*100}%`,width:`${(trimEnd-trimStart)/duration*100}%`}}/><span>▶</span><b>{file.name}</b></div>
-          <label className="video-range-label">Début <b>{formatTime(trimStart)}</b><input aria-label="Début de la séquence" type="range" min="0" max={Math.max(0,duration-.1)} step="0.1" value={trimStart} onChange={e=>{const v=Math.min(Number(e.target.value),trimEnd-.1);setTrimStart(Math.max(0,v));if(videoRef.current)videoRef.current.currentTime=Math.max(0,v)}}/></label>
-          <label className="video-range-label">Fin <b>{formatTime(trimEnd)}</b><input aria-label="Fin de la séquence" type="range" min={Math.min(duration,trimStart+.1)} max={duration} step="0.1" value={trimEnd} onChange={e=>{const v=Math.max(Number(e.target.value),trimStart+.1);setTrimEnd(Math.min(duration,v));if(videoRef.current)videoRef.current.currentTime=Math.min(duration,v)}}/></label>
-          <button className="button-primary" disabled={exporting || trimEnd-trimStart < .2} onClick={exportTrimmedVideo}>{exporting ? 'Exportation…' : '↓ Exporter la séquence découpée'}</button>
-          <small className="video-engine-note">L’export concerne uniquement le clip actif. L’assemblage de toute la timeline en un seul fichier sera ajouté dans une prochaine étape.</small>
-        </div>}
-        <div className="video-control-divider"/>
-        <h3>Filtres d’aperçu</h3>
-        <label>Préréglage<select value={effect} onChange={e => setEffect(e.target.value as Effect)}><option value="none">Original</option><option value="cinema">Cinématique</option><option value="mono">Noir & blanc</option><option value="warm">Chaleureux</option><option value="vivid">Couleurs vives</option></select></label>
-        <label className="video-range-label">Luminosité <b>{brightness}%</b><input type="range" min="50" max="160" value={brightness} onChange={e => setBrightness(Number(e.target.value))}/></label>
-        <label className="video-range-label">Contraste <b>{contrast}%</b><input type="range" min="50" max="180" value={contrast} onChange={e => setContrast(Number(e.target.value))}/></label>
-        <label className="video-range-label">Saturation <b>{saturation}%</b><input type="range" min="0" max="180" value={saturation} onChange={e => setSaturation(Number(e.target.value))}/></label>
-        <button className="button-quiet" onClick={() => {setEffect('none');setBrightness(100);setContrast(100);setSaturation(100)}}>Réinitialiser les réglages</button>
-      </div>
+  return <section className="video-studio video-studio-pro">
+    <div className="page-heading"><div className="eyebrow">KENNETH AI · CREATIVE WORKSPACE</div><h1>Video Studio</h1><p>Un espace de montage créatif, pensé pour le mobile et évolutif.</p></div>
+    <div className="video-mode-switch"><button className={mode==='edit'?'active':''} onClick={()=>setMode('edit')}>✂ Montage vidéo</button><button className={mode==='generate'?'active':''} onClick={()=>{setMode('generate');setPanel('ai')}}>✧ Génération IA</button></div>
+    <div className="video-pro-layout">
+      <main className="video-pro-main">
+        <div className="panel video-preview-panel">
+          <div className="video-panel-heading"><div><div className="eyebrow">MONITEUR DE PRÉVISUALISATION</div><h2>{file?file.name:'Votre création'}</h2></div><button className="button-primary" onClick={()=>inputRef.current?.click()}>＋ Importer</button></div>
+          <input ref={inputRef} hidden type="file" accept="video/*" multiple onChange={e=>{if(e.target.files)chooseVideos(e.target.files);e.currentTarget.value=''}}/>
+          {url?<div className="video-live-stage"><video ref={videoRef} className="video-preview" src={url} controls playsInline onLoadedMetadata={e=>{const d=e.currentTarget.duration;setDuration(d);setTrimEnd(d);setClips(prev=>prev.map(c=>c.id===activeClipId?{...c,duration:d}:c))}} style={{filter:previewFilter,transform:`scale(${zoomStart/100})`}}/><div className={'video-caption-overlay '+captionPosition}>{caption}</div></div>:<button className="video-empty" onClick={()=>inputRef.current?.click()}><span>▶</span><b>Importer plusieurs clips vidéo</b><small>MP4, WebM, MOV · 150 Mo maximum par clip</small></button>}
+          <div className="video-notice" role="status">{notice}</div>
+          {file&&<div className="video-file-meta"><span>{file.type}</span><span>{(file.size/1048576).toFixed(1)} Mo</span><button className="button-quiet" onClick={()=>{clips.forEach(c=>URL.revokeObjectURL(c.url));setClips([]);setFile(null);setUrl('');setActiveClipId('');setDuration(0);setTrimStart(0);setTrimEnd(0)}}>Vider le projet</button></div>}
+        </div>
+        <div className="panel video-timeline-panel">
+          <div className="video-timeline-head"><div><div className="eyebrow">TIMELINE MULTIPISTE</div><h3>Séquences du projet</h3></div><button className="button-quiet" onClick={()=>inputRef.current?.click()}>＋ Clip</button></div>
+          {clips.length? <div className="video-clip-list">{clips.map((clip,index)=><div className={clip.id===activeClipId?'video-clip-row active':'video-clip-row'} key={clip.id}><button className="video-clip-select" onClick={()=>activateClip(clip)}><span className="video-clip-number">{String(index+1).padStart(2,'0')}</span><span className="video-clip-name">{clip.file.name}</span><small>{clip.duration?formatTime(clip.duration):'Lecture…'}</small></button><div className="video-clip-actions"><button disabled={index===0} onClick={()=>moveClip(index,-1)} aria-label="Déplacer vers le haut">↑</button><button disabled={index===clips.length-1} onClick={()=>moveClip(index,1)} aria-label="Déplacer vers le bas">↓</button><button onClick={()=>removeClip(clip.id)} aria-label="Supprimer">×</button></div></div>)}</div>:<p className="video-engine-note">Ajoutez des clips pour construire votre séquence.</p>}
+          {file&&duration>0&&<div className="video-trim-controls"><div className="video-timeline-head"><span>Découpage du clip actif</span><b>{formatTime(trimEnd-trimStart)}</b></div><label className="video-range-label">Début · {formatTime(trimStart)}<input type="range" min="0" max={Math.max(0,duration-.1)} step=".1" value={trimStart} onChange={e=>{const v=Math.min(+e.target.value,trimEnd-.1);setTrimStart(Math.max(0,v));if(videoRef.current)videoRef.current.currentTime=Math.max(0,v)}}/></label><label className="video-range-label">Fin · {formatTime(trimEnd)}<input type="range" min={Math.min(duration,trimStart+.1)} max={duration} step=".1" value={trimEnd} onChange={e=>{const v=Math.max(+e.target.value,trimStart+.1);setTrimEnd(Math.min(duration,v));if(videoRef.current)videoRef.current.currentTime=Math.min(duration,v)}}/></label></div>}
+        </div>
+      </main>
+      <aside className="panel video-tools-panel">
+        <div className="eyebrow">BOÎTE À OUTILS</div><h2>Modifier</h2>
+        <div className="video-tool-tabs">{panels.map(p=><button key={p.id} className={panel===p.id?'active':''} onClick={()=>setPanel(p.id)}><span>{p.icon}</span>{p.label}</button>)}</div>
+        <div className="video-tool-content">
+          {panel==='color'&&<><h3>Correction colorimétrique</h3><p className="video-engine-note">Les changements sont visibles immédiatement sur le moniteur.</p><label className="video-range-label">Luminosité <b>{brightness}%</b><input type="range" min="40" max="180" value={brightness} onChange={e=>setBrightness(+e.target.value)}/></label><label className="video-range-label">Contraste <b>{contrast}%</b><input type="range" min="50" max="180" value={contrast} onChange={e=>setContrast(+e.target.value)}/></label><label className="video-range-label">Saturation <b>{saturation}%</b><input type="range" min="0" max="200" value={saturation} onChange={e=>setSaturation(+e.target.value)}/></label><label className="video-range-label">Température <b>{temperature}</b><input type="range" min="-100" max="100" value={temperature} onChange={e=>setTemperature(+e.target.value)}/></label><label className="video-range-label">Teinte <b>{hue}°</b><input type="range" min="-180" max="180" value={hue} onChange={e=>setHue(+e.target.value)}/></label><button className="button-quiet" onClick={resetColor}>Réinitialiser les couleurs</button></>}
+          {panel==='effects'&&<><h3>Filtres & effets</h3><div className="video-effect-grid">{(['none','cinema','mono','warm','vivid','dream','vintage'] as Effect[]).map(e=><button key={e} className={effect===e?'active':''} onClick={()=>setEffect(e)}><span className={'video-effect-swatch '+e}/>{({none:'Original',cinema:'Cinéma',mono:'N&B',warm:'Chaud',vivid:'Vif',dream:'Doux',vintage:'Vintage'} as Record<Effect,string>)[e]}</button>)}</div><p className="video-engine-note">Les préréglages sont appliqués à l’aperçu et au rendu WebM du clip actif.</p></>}
+          {panel==='audio'&&<><h3>Audio & musique</h3><button className="button-primary" onClick={()=>audioInputRef.current?.click()}>＋ Ajouter une piste audio</button><input ref={audioInputRef} hidden type="file" accept="audio/*" onChange={e=>chooseAudio(e.target.files?.[0])}/>{audioFile&&<div className="video-audio-track"><b>♫ {audioFile.name}</b><audio ref={audioRef} controls src={audioUrl}/><button className="button-quiet" onClick={()=>{if(audioUrl)URL.revokeObjectURL(audioUrl);setAudioFile(null);setAudioUrl('')}}>Retirer la piste</button></div>}<p className="video-engine-note">Import et préécoute disponibles. Le mixage de cette piste dans le rendu final sera ajouté dans une prochaine version.</p></>}
+          {panel==='captions'&&<><h3>Texte & sous-titres</h3><label>Texte à afficher<textarea rows={4} value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Écrivez votre titre ou sous-titre…"/></label><label>Position<select value={captionPosition} onChange={e=>setCaptionPosition(e.target.value as 'top'|'center'|'bottom')}><option value="top">En haut</option><option value="center">Au centre</option><option value="bottom">En bas</option></select></label><p className="video-engine-note">Le texte est visible sur l’aperçu et intégré à l’export. La transcription automatique par IA reste à connecter.</p></>}
+          {panel==='ai'&&<><h3>Assistant vidéo IA</h3><label>Décrivez le résultat souhaité<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Ex. Crée un rendu cinématique, ajoute des sous-titres et propose une musique douce…"/></label><button className="button-primary" onClick={()=>setNotice('Assistant IA : connecteur de génération non configuré. Votre prompt est conservé dans le projet.')}>✧ Préparer la demande</button><p className="video-engine-note">L'interface est prête. La génération vidéo et les transformations IA nécessitent un fournisseur de modèle compatible ; aucun service payant n'est activé.</p></>}
+          {panel==='motion'&&<><h3>Animation & keyframes</h3><p className="video-engine-note">Réglez le zoom de départ et d'arrivée pour créer un mouvement progressif dans l’export.</p><label className="video-range-label">Zoom de départ <b>{zoomStart}%</b><input type="range" min="100" max="150" value={zoomStart} onChange={e=>setZoomStart(+e.target.value)}/></label><label className="video-range-label">Zoom de fin <b>{zoomEnd}%</b><input type="range" min="100" max="180" value={zoomEnd} onChange={e=>setZoomEnd(+e.target.value)}/></label><button className="button-quiet" onClick={()=>{setZoomStart(100);setZoomEnd(100)}}>Réinitialiser le mouvement</button></>}
+          {panel==='export'&&<><h3>Exporter le clip actif</h3><div className="video-export-summary"><span>Format</span><b>WebM</b><span>Résolution de rendu</span><b>1280 × 720</b><span>Couleurs & texte</span><b>Intégrés</b><span>Audio original</span><b>Selon navigateur</b></div><button className="button-primary video-export-button" disabled={!file||exporting||trimEnd-trimStart<.2} onClick={exportVideo}>{exporting?'Rendu en cours…':'↓ Exporter le clip actif'}</button><p className="video-engine-note">L’export actuel traite le clip sélectionné, avec couleurs, texte et zoom. L’assemblage de toute la timeline et le mixage audio ajouté restent à implémenter. Format et compatibilité dépendent de Chrome.</p></>}
+        </div>
+      </aside>
     </div>
-    <div className="video-tool-strip"><div><b>✂ Découpage & timeline</b><small>Import, sélection, ordre et suppression des clips disponibles.</small></div><div><b>✦ Effets & transitions</b><small>Prévu : transitions, filtres et effets visuels.</small></div><div><b>♫ Audio & export</b><small>Prévu : musique, volume, formats et rendu final.</small></div></div>
+    <div className="video-engine-footer"><b>Architecture gratuite et progressive</b><span>Interface React · Aperçu Canvas/CSS · Export navigateur · FFmpeg à intégrer pour le montage multipiste complet</span></div>
   </section>
 }
