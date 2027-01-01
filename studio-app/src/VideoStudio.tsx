@@ -78,7 +78,7 @@ export default function VideoStudio() {
         <div className="eyebrow">{mode === 'generate' ? 'CRÉATION ASSISTÉE' : 'OUTILS DE MONTAGE'}</div>
         <h2>{mode === 'generate' ? 'Décrivez votre vidéo' : 'Ajuster votre vidéo'}</h2>
         <label>Votre instruction<textarea rows={4} value={prompt} onChange={e => setPrompt(e.target.value)} placeholder={mode === 'generate' ? 'Ex. Une scène cinématographique au coucher du soleil, travelling lent…' : 'Ex. Donne un rendu cinématographique et améliore la luminosité…'}/></label>
-        <p className="video-engine-note">L’espace prépare vos consignes. Le moteur de génération vidéo et les opérations d’export avancées seront connectés dans une prochaine étape : aucune vidéo n’est générée ou exportée pour le moment.</p>
+        <p className="video-engine-note">La génération vidéo par IA n’est pas encore connectée. Le découpage d’un clip et son export WebM sont disponibles dans la timeline ; les filtres restent pour l’instant appliqués à l’aperçu uniquement.</p>
         {file && duration > 0 && <div className="video-timeline panel-subsection">
           <div className="video-timeline-head"><div><div className="eyebrow">TIMELINE · CLIP 01</div><h3>Découper la séquence</h3></div><span>{formatTime(trimEnd-trimStart)} sélectionnés</span></div>
           <div className="video-track"><div className="video-track-fill" style={{left:`${trimStart/duration*100}%`,width:`${(trimEnd-trimStart)/duration*100}%`}}/><span>▶</span><b>{file.name}</b></div>
