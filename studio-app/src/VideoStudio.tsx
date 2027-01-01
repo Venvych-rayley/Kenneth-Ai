@@ -154,6 +154,55 @@ export default function VideoStudio() {
     requestAnimationFrame(tick)
   }
 
+
+  async function exportProjectSequence(){
+    const sequence=clips.filter(c=>c.duration>0)
+    if(!sequence.length){setNotice('Ajoutez des clips et attendez leur chargement avant l’export.');return}
+    if(typeof MediaRecorder==='undefined'){setNotice('Export non pris en charge. Essayez Chrome récent.');return}
+    const canvas=document.createElement('canvas');canvas.width=1280;canvas.height=720
+    const ctx=canvas.getContext('2d');if(!ctx){setNotice('Canvas indisponible.');return}
+    const stream=canvas.captureStream(30)
+    const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))
+    if(!mime){setNotice('Aucun encodeur WebM compatible.');return}
+    const recorder=new MediaRecorder(stream,{mimeType:mime})
+    const chunks:BlobPart[]=[]
+    setExporting(true);setNotice('Assemblage de tous les clips en cours. Gardez cette page ouverte.')
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)}
+    recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Erreur pendant l’assemblage du projet.')}
+    recorder.onstop=()=>{const blob=new Blob(chunks,{type:mime});const out=URL.createObjectURL(blob);const a=document.createElement('a');a.href=out;a.download='kenneth-ai-studio-project.webm';a.click();setTimeout(()=>URL.revokeObjectURL(out),30000);stream.getTracks().forEach(t=>t.stop());setExporting(false);setNotice('Projet complet exporté en une vidéo WebM. Les transitions et pistes audio séparées seront intégrées dans une prochaine étape.')}
+    const renderFrame=(v:HTMLVideoElement)=>{
+      if(!ctx||!v.videoWidth)return
+      const scale=Math.max(canvas.width/v.videoWidth,canvas.height/v.videoHeight)
+      const w=v.videoWidth*scale,h=v.videoHeight*scale
+      ctx.save();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.filter=previewFilter
+      ctx.translate(canvas.width/2,canvas.height/2);ctx.rotate(rotation*Math.PI/180);ctx.scale(mirror?-1:1,1)
+      ctx.drawImage(v,-w/2,-h/2,w,h);ctx.restore();ctx.filter='none'
+      if(caption.trim()){ctx.font='bold 42px Arial';ctx.textAlign='center';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.fillStyle='white';const y=captionPosition==='top'?70:captionPosition==='center'?canvas.height/2:canvas.height-60;ctx.strokeText(caption,canvas.width/2,y,canvas.width-80);ctx.fillText(caption,canvas.width/2,y,canvas.width-80)}
+    }
+    recorder.start(250)
+    try{
+      for(let i=0;i<sequence.length;i++){
+        const clip=sequence[i]
+        const v=document.createElement('video');v.src=clip.url;v.muted=true;v.playsInline=true;v.preload='auto'
+        await new Promise<void>((resolve,reject)=>{v.onloadedmetadata=()=>resolve();v.onerror=()=>reject(new Error('Impossible de lire '+clip.file.name));v.load()})
+        v.currentTime=0
+        await new Promise<void>(resolve=>{if(v.readyState>=2){resolve();return}v.onseeked=()=>resolve()})
+        await v.play()
+        await new Promise<void>((resolve,reject)=>{
+          const paint=()=>{if(v.error){reject(new Error('Erreur de lecture : '+clip.file.name));return}renderFrame(v);if(v.ended){v.pause();resolve()}else requestAnimationFrame(paint)}
+          requestAnimationFrame(paint)
+        })
+        v.pause();v.removeAttribute('src');v.load()
+        setNotice('Assemblage : clip '+(i+1)+' / '+sequence.length)
+      }
+      if(recorder.state!=='inactive')recorder.stop()
+    }catch(error){
+      if(recorder.state!=='inactive')recorder.stop()
+      setNotice('Assemblage interrompu : '+(error instanceof Error?error.message:'erreur inconnue'))
+      setExporting(false)
+    }
+  }
+
   return <section className="video-studio video-studio-pro video-mobile-editor">
     <div className="video-mobile-topbar"><button className="video-back-button" onClick={()=>setNotice('Projet en cours · vos modifications restent dans cette session.')}>‹</button><div><b>KENNETH VIDEO</b><small>{file?file.name:'Nouveau projet'}</small></div><button className="button-primary" onClick={()=>setPanel('export')}>Exporter</button></div>
     <div className="video-mode-switch video-mode-switch-mobile"><button className={mode==='edit'?'active':''} onClick={()=>setMode('edit')}>✂ Montage</button><button className={mode==='generate'?'active':''} onClick={()=>{setMode('generate');setPanel('ai')}}>✧ Génération IA</button></div>
@@ -184,7 +233,7 @@ export default function VideoStudio() {
           {panel==='ai'&&<><h3>Assistant vidéo IA</h3><label>Décrivez le résultat souhaité<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Ex. Crée un rendu cinématique, ajoute des sous-titres et propose une musique douce…"/></label><button className="button-primary" onClick={()=>setNotice('Assistant IA : connecteur de génération non configuré. Votre prompt est conservé dans le projet.')}>✧ Préparer la demande</button><p className="video-engine-note">L'interface est prête. La génération vidéo et les transformations IA nécessitent un fournisseur de modèle compatible ; aucun service payant n'est activé.</p></>}
           {panel==='motion'&&<><h3>Animation & keyframes</h3><p className="video-engine-note">Réglez le zoom de départ et d'arrivée pour créer un mouvement progressif dans l’export.</p><label className="video-range-label">Zoom de départ <b>{zoomStart}%</b><input type="range" min="100" max="150" value={zoomStart} onChange={e=>setZoomStart(+e.target.value)}/></label><label className="video-range-label">Zoom de fin <b>{zoomEnd}%</b><input type="range" min="100" max="180" value={zoomEnd} onChange={e=>setZoomEnd(+e.target.value)}/></label><button className="button-quiet" onClick={()=>{setZoomStart(100);setZoomEnd(100)}}>Réinitialiser le mouvement</button></>}
           {panel==='transitions'&&<><h3>Transitions entre clips</h3><p className="video-engine-note">Choisissez une transition à l’entrée de chaque clip (sauf le premier). La durée est réglable. L’aperçu montre l’animation d’entrée du clip sélectionné ; le rendu final multipiste avec transitions reste à intégrer.</p>{clips.length>1?clips.slice(1).map((clip,index)=><div className="video-transition-setting" key={clip.id}><b>Entre clip {index+1} et {index+2}</b><select value={clip.transitionIn} onChange={e=>updateClipTransition(clip.id,{transitionIn:e.target.value as Transition})}><option value="cut">Coupe directe</option><option value="fade">Fondu</option><option value="fade-black">Fondu au noir</option><option value="slide">Glissement</option><option value="zoom">Zoom</option></select><label>Durée · {clip.transitionDuration.toFixed(1)} s<input type="range" min="0.2" max="2" step="0.1" value={clip.transitionDuration} onChange={e=>updateClipTransition(clip.id,{transitionDuration:+e.target.value})}/></label></div>):<p className="video-engine-note">Ajoutez au moins deux clips pour régler une transition.</p>}</>}
-          {panel==='export'&&<><h3>Exporter le clip actif</h3><div className="video-export-summary"><span>Format</span><b>WebM</b><span>Résolution de rendu</span><b>1280 × 720</b><span>Couleurs & texte</span><b>Intégrés</b><span>Audio original</span><b>Selon navigateur</b></div><button className="button-primary video-export-button" disabled={!file||exporting||trimEnd-trimStart<.2} onClick={exportVideo}>{exporting?'Rendu en cours…':'↓ Exporter le clip actif'}</button><p className="video-engine-note">L’export actuel traite le clip sélectionné, avec couleurs, textures, texte, rotation, miroir et zoom. L’assemblage de toute la timeline et les transitions entre clips restent à implémenter. Les pistes audio ajoutées sont mixées sur l’export du clip actif. Format et compatibilité dépendent de Chrome.</p></>}
+          {panel==='export'&&<><h3>Exporter le clip actif</h3><div className="video-export-summary"><span>Format</span><b>WebM</b><span>Résolution de rendu</span><b>1280 × 720</b><span>Couleurs & texte</span><b>Intégrés</b><span>Audio original</span><b>Selon navigateur</b></div><button className="button-primary video-export-button" disabled={!file||exporting||trimEnd-trimStart<.2} onClick={exportVideo}>{exporting?'Rendu en cours…':'↓ Exporter le clip actif'}</button><button className="button-quiet video-export-button" disabled={!clips.length||exporting||clips.some(c=>!c.duration)} onClick={exportProjectSequence}>{exporting?'Assemblage…':'⇢ Exporter tout le projet ('+clips.length+' clips)'}</button><p className="video-engine-note">L’export actuel traite le clip sélectionné, avec couleurs, textures, texte, rotation, miroir et zoom. L’export complet assemble tous les clips avec des coupes directes et applique les réglages visuels communs. Les transitions configurées et les pistes audio séparées ne sont pas encore intégrées à cet export. Format et compatibilité dépendent de Chrome.</p></>}
         </div>
       </aside>
     </div>
