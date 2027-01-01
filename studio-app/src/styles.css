@@ -822,3 +822,18 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-audio-lane span{position:absolute;top:3px;max-width:95%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 7px;border-radius:5px;background:#1265a8;color:#fff;font-size:9px}
 .video-audio-track .video-range-label{display:block;margin:8px 0;font-size:10px}
 .video-audio-track .video-range-label input{width:100%}
+
+/* Transition controls and preview animations */
+.video-clip-transition,.video-transition-setting{display:grid;gap:7px;padding:8px;margin:5px 0 8px 30px;border-left:2px solid #2b8bd7;background:#101d31;border-radius:7px}
+.video-clip-transition label,.video-transition-setting label{display:grid;gap:4px;font-size:10px;color:#aebdd2}
+.video-clip-transition select,.video-transition-setting select{width:100%;min-height:32px;background:#182943;color:#edf5ff;border:1px solid #38516f;border-radius:7px;padding:5px}
+.video-clip-transition input,.video-transition-setting input{width:100%}
+.video-transition-setting b{font-size:11px;color:#e5efff}
+.transition-preview-fade{animation:kenFadeIn .5s ease both}
+.transition-preview-fade-black{animation:kenFadeBlack .5s ease both}
+.transition-preview-slide{animation:kenSlideIn .5s ease both}
+.transition-preview-zoom{animation:kenZoomIn .5s ease both}
+@keyframes kenFadeIn{from{opacity:0}to{opacity:1}}
+@keyframes kenFadeBlack{0%{opacity:0;filter:brightness(0)}65%{filter:brightness(.45)}100%{opacity:1;filter:brightness(1)}}
+@keyframes kenSlideIn{from{transform:translateX(35%) scale(.96);opacity:.25}to{transform:translateX(0) scale(1);opacity:1}}
+@keyframes kenZoomIn{from{transform:scale(1.18);opacity:.35}to{transform:scale(1);opacity:1}}
