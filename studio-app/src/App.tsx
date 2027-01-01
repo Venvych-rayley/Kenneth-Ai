@@ -6,6 +6,7 @@ import VisualStudio from './VisualStudio'
 import DatasetStudio from './DatasetStudio'
 import Assistant from './Assistant'
 import KnowledgeStudio from './KnowledgeStudio'
+import Academy from './Academy'
 import VideoStudio from './VideoStudio'
 
 type Project = { id: string; title: string; genre: string; format: string; synopsis: string }
@@ -117,7 +118,7 @@ export default function App() {
             <button onClick={() => { setView('overview'); setMenuOpen(false) }}>⌂ <span>Accueil / Tableau de bord</span></button>
             <button onClick={() => { setView('assistant'); setMenuOpen(false) }}>✦ <span>Assistant IA</span><small>Conversation · Aide · Orientation</small></button>
             <button onClick={() => { setView('knowledge'); setMenuOpen(false) }}>▤ <span>Recherche Web</span><small>Sources · Analyse · Informations</small></button>
-            <button onClick={() => { setView('study'); setMenuOpen(false) }}>🎓 <span>Apprendre & étudier</span><small>Cours · Questions · Exercices</small></button>
+            <button onClick={() => { setView('study'); setMenuOpen(false) }}>🎓 <span>KENNETH AI ACADEMY</span><small>Parcours · Modules · Examens · Certificats</small></button>
             <button onClick={() => { setView('video'); setMenuOpen(false) }}>▶ <span>Video Studio</span><small>Génération · Montage vidéo</small></button>
             <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Character Studio</span></button>
@@ -135,7 +136,7 @@ export default function App() {
           <button className={view === 'overview' ? 'nav-active' : ''} onClick={() => setView('overview')}>⌂ <span>Vue d'ensemble</span></button>
           <button className={view === 'assistant' ? 'nav-active' : ''} onClick={() => setView('assistant')}>✦ <span>Assistant IA</span></button>
           <button className={view === 'knowledge' ? 'nav-active' : ''} onClick={() => setView('knowledge')}>▤ <span>Recherche Web</span></button>
-          <button className={view === 'study' ? 'nav-active' : ''} onClick={() => setView('study')}>🎓 <span>Apprendre & étudier</span></button>
+          <button className={view === 'study' ? 'nav-active' : ''} onClick={() => setView('study')}>🎓 <span>KENNETH AI ACADEMY</span></button>
           <button className={view === 'video' ? 'nav-active' : ''} onClick={() => setView('video')}>▶ <span>Video Studio</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Character Studio</span></button>
@@ -241,7 +242,7 @@ export default function App() {
         {view === 'core' && <KennethCore />}
         {view === 'visual' && <VisualStudio />}
         {view === 'video' && <VideoStudio />}
-        {view === 'study' && <section><div className="page-heading"><div className="eyebrow">LEARNING STUDIO</div><h1>Apprendre & étudier</h1><p>Posez vos questions, demandez des explications détaillées et travaillez avec votre assistant IA.</p></div><div className="study-shortcuts"><button onClick={() => setView('assistant')}>✦ Poser une question</button><button onClick={() => setView('assistant')}>✎ Demander un cours</button><button onClick={() => setView('assistant')}>▤ Préparer des exercices</button></div><Assistant onOpenModule={module => setView(module)} /></section>}
+        {view === 'study' && <Academy />}
         {view === 'dataset' && <DatasetStudio />}
         {view === 'knowledge' && <KnowledgeStudio />}
         {view === 'characters' && <section>
