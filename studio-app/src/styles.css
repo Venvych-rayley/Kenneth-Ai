@@ -1060,3 +1060,23 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-history-actions{display:flex;justify-content:flex-end;gap:7px;margin:0 0 8px}.video-history-actions button{min-height:30px;padding:4px 10px;border:1px solid #344765;border-radius:8px;background:#142138;color:#dce8ff;font-size:10px}.video-history-actions button:disabled{opacity:.35}@media(max-width:980px){.video-history-actions{justify-content:flex-end;margin:4px 8px 7px}.video-history-actions button{min-width:82px}}
 
 .video-curve-channel-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.video-curve-channel-tabs button{padding:7px 12px;border:1px solid #344765;border-radius:8px;background:#142138;color:#c6d5ec;font-size:11px}.video-curve-channel-tabs button.active{background:#263b70;border-color:#8b9cff;color:#fff}@media(max-width:980px){.video-mobile-editor .video-curve-channel-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.video-mobile-editor .video-curve-channel-tabs button{padding:8px 3px;font-size:10px}}
+
+
+/* Tools occupy the former sequence/timeline area, directly under the unchanged preview */
+@media(max-width:980px){
+ .video-mobile-editor{padding-bottom:20px!important}
+ .video-mobile-editor .video-pro-layout{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ .video-mobile-editor .video-pro-main{display:grid!important;width:100%!important;min-width:0!important;padding:0 8px 12px!important;gap:10px!important}
+ .video-mobile-editor .video-tools-panel{position:static!important;inset:auto!important;width:100%!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:12px!important;border:1px solid #293b56!important;border-radius:13px!important;background:#0b1423!important;box-shadow:none!important}
+ .video-mobile-editor .video-tool-panel-heading{display:block!important}
+ .video-mobile-editor .video-tool-tabs{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;overflow-x:auto!important;overflow-y:hidden!important;margin:8px 0!important;padding:4px 0 8px!important}
+ .video-mobile-editor .video-tool-tabs button{flex:0 0 68px!important;min-width:68px!important;min-height:54px!important}
+ .video-mobile-editor .video-tool-content{max-height:none!important;overflow:visible!important;padding:8px 2px!important}
+ .video-mobile-editor .video-live-stage{max-height:56vh!important}
+ .video-mobile-editor .video-live-stage .video-preview{max-height:56vh!important}
+ .video-mobile-editor .video-engine-footer{margin-bottom:12px!important}
+}
+@media(max-width:420px){
+ .video-mobile-editor .video-tools-panel{padding:9px!important}
+ .video-mobile-editor .video-tool-tabs button{flex-basis:60px!important;min-width:60px!important}
+}
