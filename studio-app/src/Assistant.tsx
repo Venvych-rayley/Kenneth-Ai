@@ -520,11 +520,27 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   }
 
   return <section className="assistant-page">
-    <div className="page-heading">
-      <div className="eyebrow">KENNETH AI · CONVERSATIONAL INTERFACE</div>
-      <h1>Assistant IA</h1>
-      <p>Un point d’accès unique pour comprendre et utiliser les outils de KENNETH AI STUDIO.</p>
-    </div>
+    <section className="assistant-welcome">
+      <div className="assistant-welcome-mark">K<span>✦</span></div>
+      <div className="eyebrow">KENNETH AI STUDIO · VOTRE ASSISTANT INTELLIGENT</div>
+      <h1>Que souhaitez-vous faire aujourd’hui ?</h1>
+      <p>Posez une question, explorez une idée ou commencez un projet. KENNETH AI vous accompagne.</p>
+      <button className="assistant-welcome-new" type="button" onClick={startConversation}>＋ Démarrer une nouvelle conversation</button>
+      <div className="assistant-home-prompts">
+        <button type="button" onClick={() => send('Explique-moi un sujet complexe simplement, avec des exemples.')}>
+          <span>✧</span><b>Apprendre et comprendre</b><small>Explications, cours et exemples</small>
+        </button>
+        <button type="button" onClick={() => send('Aide-moi à trouver des idées et à construire un plan détaillé.')}>
+          <span>◈</span><b>Réfléchir et créer</b><small>Idées, rédaction et projets</small>
+        </button>
+        <button type="button" onClick={() => send('Fais une recherche approfondie sur un sujet et compare des sources fiables.')}>
+          <span>⌕</span><b>Rechercher en ligne</b><small>Informations et sources</small>
+        </button>
+        <button type="button" onClick={() => onOpenModule('visual')}>
+          <span>▧</span><b>Créer des visuels</b><small>Accéder à Image Studio</small>
+        </button>
+      </div>
+    </section>
     <div className="assistant-status"><span className="assistant-status-dot" /> <b>{NEURAL_ROUTER_URL ? 'Routeur IA multi-fournisseurs configuré' : LANGUAGE_API ? 'API de langage configurée' : modelReady ? 'Modèle conversationnel actif' : 'Assistant de démonstration'}</b><span>{conversationState.conversations.length} conversation(s) · {count} message(s) utilisateur</span><button className="assistant-clear" type="button" onClick={clearHistory}>Effacer cette conversation</button></div>
     <div className="assistant-conversation-bar">
       <button className="button-primary" type="button" onClick={startConversation}>+ Nouvelle conversation</button>
