@@ -103,6 +103,31 @@ export default function VisualStudio(){
  const palette=palettes[paletteIndex]
  const preview=useMemo(()=>makeArtwork(kind,name,description+' · '+gender+' · '+characterStyle,palette.a,palette.b,palette.c,shot,photoData,skinTone,characterStyle,gender,hairStyle,outfit,expression,pose,build,accessory,age,eyeColor,facialHair),[kind,name,description,palette,shot,photoData,skinTone,characterStyle,gender,hairStyle,outfit,expression,pose,build,accessory,age,eyeColor,facialHair])
  const selectedAsset=assets.find(a=>a.id===selected)
+ const [editPrompt,setEditPrompt]=useState('')
+ const [editFile,setEditFile]=useState<File|null>(null)
+ const [editPreview,setEditPreview]=useState('')
+ const [editBusy,setEditBusy]=useState(false)
+ const [editResult,setEditResult]=useState('')
+ async function runImageEdit(){
+  if(!editFile||!editPrompt.trim()||editBusy)return
+  if(editFile.size>5*1024*1024){setStatus('Image trop volumineuse : maximum 5 Mo.');return}
+  setEditBusy(true);setEditResult('');setStatus('Envoi de la photo au moteur de retouche…')
+  try{
+   const form=new FormData()
+   form.append('prompt','Edit the supplied photo according to this instruction: '+editPrompt.trim()+'. Preserve the identity, facial structure, skin tone, and natural facial features of every person. Keep all unrequested parts unchanged.')
+   form.append('image',editFile,'image-reference.jpg')
+   const response=await fetch('https://kenneth-ai-neural-router.amedegbekenneth33.workers.dev/v1/images/edits',{method:'POST',body:form,signal:AbortSignal.timeout(120000)})
+   if(!response.ok){const failure=await response.json().catch(()=>({})) as {error?:string;details?:string};throw new Error([failure.error,failure.details].filter(Boolean).join(' — ')||'Erreur HTTP '+response.status)}
+   const blob=await response.blob()
+   if(!blob.type.startsWith('image/'))throw new Error('Le serveur n’a pas renvoyé une image valide.')
+   const reader=new FileReader()
+   reader.onload=()=>{setEditResult(String(reader.result||''));setStatus('Retouche reçue. Vérifie le résultat avant de le télécharger.')}
+   reader.onerror=()=>setStatus('Impossible de lire le résultat image.')
+   reader.readAsDataURL(blob)
+  }catch(error){setStatus('Retouche impossible : '+(error instanceof Error?error.message:'erreur inconnue')+'. Vérifie le routeur Cloudflare et son quota Workers AI.')}
+  finally{setEditBusy(false)}
+ }
+ function downloadEditedImage(){if(!editResult)return;const a=document.createElement('a');a.href=editResult;a.download='kenneth-ai-image-editee.png';a.click()}
  function loadReference(file?:File){if(!file)return;if(!file.type.startsWith('image/')){setStatus('Choisis un fichier image.');return}if(file.size>1024*1024){setStatus('Image trop volumineuse : maximum 1 Mo.');return}const reader=new FileReader();reader.onerror=()=>setStatus('Impossible de lire cette photo.');reader.onload=()=>{const image=new Image();image.onerror=()=>setStatus('Impossible de décoder cette image.');image.onload=()=>{const scale=Math.min(1,768/Math.max(image.width,image.height));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));const context=canvas.getContext('2d');if(!context){setStatus('Traitement de photo indisponible dans ce navigateur.');return}context.drawImage(image,0,0,canvas.width,canvas.height);setPhotoData(canvas.toDataURL('image/jpeg',0.76));setStatus('Photo de référence optimisée et chargée.')};image.src=String(reader.result||'')};reader.readAsDataURL(file)}
  function save(){const asset:VisualAsset={id:crypto.randomUUID(),name:name.trim()||'Création sans titre',kind,style:palette.name+' · '+characterStyle,primary:palette.a,accent:palette.c,description:description+' · '+[gender,age,skinTone,hairStyle,outfit,expression,pose,build,accessory].join(' · '),createdAt:new Date().toISOString(),svg:preview};const next=[asset,...assets].slice(0,100);try{localStorage.setItem(STORAGE,JSON.stringify(next));setAssets(next);setSelected(asset.id);setStatus('Concept enregistré dans ta bibliothèque locale.')}catch{setStatus('Stockage local saturé : exporte tes créations puis libère de la place dans la bibliothèque.') }}
  function download(svg:string,fileName:string){const blob=new Blob([svg],{type:'image/svg+xml'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName.replace(/[^a-z0-9-_]/gi,'_')+'.svg';a.click();URL.revokeObjectURL(url)}
@@ -110,6 +135,18 @@ export default function VisualStudio(){
  function remove(id:string){const next=assets.filter(a=>a.id!==id);setAssets(next);localStorage.setItem(STORAGE,JSON.stringify(next));if(selected===id)setSelected('');setStatus('Élément supprimé de la bibliothèque.')}
  return <section className="visual-studio">
   <div className="page-heading"><div className="eyebrow">03 / CINEMA VISUAL LAB</div><h1>Image Studio</h1><p>Crée des concepts de personnages, décors, objets et univers avec une composition cinématographique Full HD, puis réutilise-les dans tes scènes vidéo.</p></div>
+  <div className="panel visual-ai-edit">
+   <div className="eyebrow">CREATIVE BELLA · IA IMAGE</div><h2>Retoucher une vraie photo avec l’IA</h2>
+   <p>Importe une image, décris précisément la modification souhaitée, puis lance la retouche. Le résultat dépend de la disponibilité et du quota du moteur IA.</p>
+   <div className="visual-ai-edit-grid">
+    <div><label className="core-label">Photo à modifier<input type="file" accept="image/png,image/jpeg,image/webp" onChange={e=>{const file=e.target.files?.[0]||null;setEditFile(file);setEditResult('');if(file){if(file.size>5*1024*1024){setEditPreview('');setStatus('Image trop volumineuse : maximum 5 Mo.');return}const reader=new FileReader();reader.onload=()=>setEditPreview(String(reader.result||''));reader.readAsDataURL(file)}else setEditPreview('')}}/><small>PNG, JPG ou WebP · 5 Mo maximum.</small></label>
+     <label className="core-label">Que veux-tu modifier ?<textarea rows={4} value={editPrompt} onChange={e=>setEditPrompt(e.target.value)} placeholder="Ex. Remplace l’arrière-plan par un studio professionnel sombre, avec une lumière douce…"/></label>
+     <button className="button-primary" type="button" disabled={!editFile||!editPrompt.trim()||editBusy} onClick={()=>void runImageEdit()}>{editBusy?'Retouche en cours…':'✦ Lancer la retouche IA'}</button>
+    </div>
+    <div className="visual-ai-result">{editResult?<><img src={editResult} alt="Résultat de la retouche IA"/><button className="button-primary" type="button" onClick={downloadEditedImage}>Télécharger le résultat</button></>:editPreview?<><img src={editPreview} alt="Photo source à modifier"/><small>Aperçu de la photo importée. Le résultat IA apparaîtra ici.</small></>:<div className="empty-state compact"><h3>Aucune photo sélectionnée</h3><p>Importe une photo pour commencer une retouche.</p></div>}</div>
+   </div>
+   <p className="core-footnote">La retouche photo est connectée au routeur Cloudflare existant. La génération d’une image entièrement nouvelle à partir d’un simple texte n’est pas encore activée dans cet espace.</p>
+  </div>
   <div className="visual-grid">
    <div className="panel visual-controls"><h2>Direction artistique</h2>
     <label className="core-label">Type de création<select value={kind} onChange={e=>setKind(e.target.value as AssetKind)}><option value="person">Personnage / personne</option><option value="place">Lieu / espace public</option><option value="fantasy">Univers imaginaire</option><option value="object">Objet / accessoire</option></select></label>
