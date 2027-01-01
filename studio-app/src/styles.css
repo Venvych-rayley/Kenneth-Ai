@@ -796,3 +796,14 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
  .video-mobile-editor .video-live-stage .video-preview{max-height:65vh}
 }
 @media(max-width:390px){.video-mobile-editor .video-tool-tabs button{flex-basis:58px}.video-mobile-editor .video-live-stage{min-height:185px}}
+
+
+@media(max-width:759px){
+ .video-mobile-editor{padding-bottom:44dvh!important}
+ .video-mobile-editor .video-tools-panel{position:fixed!important;left:0;right:0;bottom:0;z-index:1200;margin:0!important;padding:9px 12px calc(10px + env(safe-area-inset-bottom))!important;max-height:43dvh;overflow:hidden;border-radius:16px 16px 0 0!important;border-bottom:0!important;box-shadow:0 -12px 38px #000a;background:#0b1423}
+ .video-mobile-editor .video-tool-panel-heading{min-height:22px}
+ .video-mobile-editor .video-tool-tabs{position:relative;top:auto;flex-shrink:0;padding:5px 0 8px}
+ .video-mobile-editor .video-tool-content{max-height:19dvh;overflow-y:auto;padding-bottom:10px}
+ .video-mobile-editor .video-pro-main{padding-bottom:5px}
+ .video-mobile-editor .video-engine-footer{margin-bottom:44dvh}
+}
