@@ -751,3 +751,48 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .texture-scanlines{background:repeating-linear-gradient(0deg,#9aa 0 1px,#101827 2px 4px)}
 .texture-lightleak{background:linear-gradient(120deg,#f80,#31233b,#18243a)}
 @media(max-width:560px){.video-effect-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Android-first editing workspace: preview, timeline, contextual bottom tools */
+.video-mobile-topbar{display:flex;align-items:center;gap:10px;justify-content:space-between;position:sticky;top:0;z-index:20;padding:9px 12px;background:#080e1b;border-bottom:1px solid #26364e}
+.video-mobile-topbar>div{display:grid;min-width:0;flex:1}.video-mobile-topbar b{font-size:12px;letter-spacing:.1em}.video-mobile-topbar small{font-size:10px;color:#91a0b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.video-back-button{width:38px;height:38px;border:1px solid #30415b;border-radius:10px;background:#111d30;color:#fff;font-size:25px}
+.video-mode-switch-mobile{margin:0 12px}
+.video-mobile-editor .video-pro-layout{display:flex;flex-direction:column;gap:10px}
+.video-mobile-editor .video-pro-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+.video-mobile-editor .video-preview-panel{padding:10px!important;margin:0;border-radius:0;background:#050914;border-left:0;border-right:0}
+.video-mobile-editor .video-preview-heading{align-items:center;margin-bottom:8px}
+.video-mobile-editor .video-preview-heading h2{max-width:68vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.video-mobile-editor .video-live-stage{width:100%;min-height:210px;max-height:42dvh;display:grid;place-items:center;background:#02050b;border-radius:9px}
+.video-mobile-editor .video-live-stage .video-preview{width:100%;height:100%;max-height:42dvh;object-fit:contain;background:#02050b}
+.video-mobile-editor .video-empty{min-height:34dvh}
+.video-mobile-editor .video-notice{font-size:10px;margin-top:7px}
+.video-mobile-editor .video-file-meta{font-size:9px}
+.video-mobile-editor .video-timeline-panel{margin:0 10px;padding:11px!important;gap:9px}
+.video-mobile-editor .video-timeline-head h3{font-size:12px;margin:2px 0}
+.video-mobile-editor .video-clip-list{max-height:100px;overflow:auto}
+.video-mobile-editor .video-tools-panel{position:relative;z-index:25;margin:0 10px 12px;padding:10px!important;min-width:0}
+.video-mobile-editor .video-tool-panel-heading{display:flex;justify-content:space-between;align-items:center}
+.video-mobile-editor .video-tool-panel-heading h2{font-size:13px;margin:0}
+.video-mobile-editor .video-tool-tabs{display:flex;gap:6px;overflow-x:auto;padding:8px 0;scrollbar-width:thin;position:sticky;top:55px;background:#0c1525;z-index:2}
+.video-mobile-editor .video-tool-tabs button{flex:0 0 66px;min-height:58px;padding:6px 4px;font-size:9px;display:grid;justify-items:center;align-content:center;gap:4px}
+.video-mobile-editor .video-tool-tabs button span{font-size:17px}
+.video-mobile-editor .video-tool-content{max-height:28dvh;overflow-y:auto;overscroll-behavior:contain;padding:4px 2px 12px}
+.video-mobile-editor .video-tool-content h3{font-size:13px;margin:4px 0 9px}
+.video-mobile-editor .video-tool-content .video-range-label{margin:8px 0;font-size:11px}
+.video-mobile-editor .video-tool-content textarea,.video-mobile-editor .video-tool-content select{width:100%;max-width:100%}
+.video-quick-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.video-quick-buttons button{min-height:38px;border:1px solid #30415b;border-radius:9px;background:#132139;color:#dce8ff;font-size:11px}
+.video-quick-buttons button.active{border-color:#299cff;background:#163a64}
+.video-mobile-editor .video-engine-footer{margin:10px}
+@media(min-width:760px){
+ .video-mobile-editor .video-pro-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(310px,.8fr);align-items:start}
+ .video-mobile-editor .video-pro-main{min-width:0}
+ .video-mobile-editor .video-tools-panel{position:sticky;top:16px;margin:0;max-height:calc(100vh - 32px);overflow:auto}
+ .video-mobile-editor .video-tool-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:static}
+ .video-mobile-editor .video-tool-content{max-height:none;overflow:visible}
+ .video-mobile-editor .video-preview-panel,.video-mobile-editor .video-timeline-panel{border-radius:14px;margin:0}
+ .video-mobile-editor .video-live-stage{max-height:65vh}
+ .video-mobile-editor .video-live-stage .video-preview{max-height:65vh}
+}
+@media(max-width:390px){.video-mobile-editor .video-tool-tabs button{flex-basis:58px}.video-mobile-editor .video-live-stage{min-height:185px}}
