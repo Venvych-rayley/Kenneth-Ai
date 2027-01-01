@@ -1,146 +1,128 @@
-
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>KENNETH AI</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#061126">
+<meta name="description" content="KENNETH AI — votre compagnon intelligent pour apprendre, créer, rechercher et explorer.">
+<title>KENNETH AI — Your Intelligent Companion</title>
+<link rel="preconnect" href="https://images.pexels.com">
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #081426;
-  color: white;
-}
-header {
-  padding: 22px;
-  border-bottom: 1px solid #24364f;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.logo {
-  background: #2866d7;
-  padding: 12px;
-  border-radius: 14px;
-  font-size: 24px;
-}
-h1 { font-size: 21px; margin: 0; }
-header p { color: #91a8c8; margin: 5px 0 0; font-size: 12px; }
-main {
-  max-width: 700px;
-  margin: auto;
-  padding: 30px 18px;
-}
-.welcome { text-align: center; margin: 55px 0 35px; }
-.welcome h2 { font-size: 29px; }
-.welcome p { color: #a5b5cc; line-height: 1.6; }
-.modules {
-  display: grid;
-  grid-template-columns: repeat(2,1fr);
-  gap: 12px;
-}
-.module {
-  background: #14243b;
-  border: 1px solid #263d5c;
-  padding: 20px;
-  border-radius: 15px;
-}
-.module span { font-size: 25px; }
-.module h3 { margin-bottom: 5px; }
-.module p { color: #9aacc5; font-size: 12px; }
-.chat {
-  margin-top: 30px;
-  background: #14243b;
-  border-radius: 17px;
-  padding: 15px;
-}
-textarea {
-  width: 100%;
-  background: #0b192d;
-  color: white;
-  border: 1px solid #344967;
-  border-radius: 10px;
-  padding: 13px;
-  resize: vertical;
-  font-size: 15px;
-}
-button {
-  background: #3478ed;
-  color: white;
-  border: 0;
-  border-radius: 10px;
-  padding: 13px 20px;
-  margin-top: 10px;
-  font-weight: bold;
-}
-footer {
-  text-align: center;
-  padding: 25px;
-  color: #7288a5;
-  font-size: 12px;
-}
+:root{color-scheme:dark;--bg:#061126;--panel:#0d1b34;--line:#263d64;--muted:#a8b8d2;--white:#f8fbff;--blue:#0878ff;--cyan:#28c7ff;--gold:#ffd229}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:radial-gradient(ellipse at 75% 0%,#182b52 0,transparent 35%),var(--bg);color:var(--white);font:15px/1.45 Inter,Arial,sans-serif}
+button,a{font:inherit}a{color:inherit;text-decoration:none}button{cursor:pointer}
+.app{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
+.sidebar{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:22px 14px 18px;background:linear-gradient(180deg,#061126 0%,#08172e 100%);border-right:1px solid #263b60;z-index:5}
+.brand{display:flex;align-items:center;gap:12px;padding:8px 7px 23px;border-bottom:1px solid #263b60}
+.brand-mark{position:relative;width:56px;height:56px;display:grid;place-items:center;flex:none;font-size:39px;font-weight:900;font-style:italic;color:#fff}
+.brand-mark:after{content:"";position:absolute;width:54px;height:18px;border:3px solid #f4c829;border-right-color:transparent;border-radius:50%;transform:rotate(-24deg);top:24px;left:-2px}
+.brand-mark:before{content:"✦";position:absolute;right:-5px;top:-3px;color:#ffd42e;font-size:20px}
+.brand h1{margin:0;font-size:20px;letter-spacing:-.04em}.brand small{display:block;margin-top:3px;color:#c4d0e3;font-size:10px}
+.nav-label{margin:27px 10px 10px;color:#7e91b2;font-size:10px;font-weight:800;letter-spacing:.16em}
+.nav{display:grid;gap:6px}.nav a{display:flex;align-items:center;gap:13px;padding:12px 13px;border-radius:13px;color:#d6e0f0;font-size:14px;transition:.2s}.nav a:hover,.nav a.active{background:linear-gradient(90deg,#1268df,#0847a9);color:white;box-shadow:0 8px 22px #005de344}.nav .ico{width:20px;text-align:center;font-size:18px}
+.profile{margin-top:auto;padding:12px;border:1px solid #2a4168;border-radius:18px;background:#10213d}.profile-top{display:flex;align-items:center;gap:10px}.profile-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#3f9bff,#152b54);border:2px solid #4ca9ff;font-weight:900}.profile b{display:block;font-size:12px}.online{color:#61e28b;font-size:10px}.logout{display:block;margin-top:13px;padding:9px;border:1px solid #40577d;border-radius:22px;text-align:center;font-size:11px;color:#e0eaff}
+.side-slogan{padding:17px 8px 0;color:#f0f4fc;font-size:12px;font-style:italic;line-height:1.6}.side-slogan span{display:block;color:#f2cb36;font-size:22px;letter-spacing:.12em}
+main{min-width:0;padding:26px clamp(18px,3vw,44px) 26px;max-width:1800px;width:100%;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:flex-end;margin-bottom:10px}
+.live-pill{display:flex;align-items:center;gap:9px;padding:9px 16px;border:1px solid #344d78;border-radius:99px;background:#09172d;font-size:11px;color:#e7efff;box-shadow:0 5px 20px #0003}
+.live-pill i{width:10px;height:10px;border-radius:50%;background:#57ec54;box-shadow:0 0 12px #57ec54}
+.hero{text-align:center;padding:3px 10px 22px;position:relative}.eyebrow{color:#8ba5d2;font-size:10px;letter-spacing:.18em;font-weight:800}.hero h2{margin:2px 0 5px;font-size:clamp(28px,3.2vw,46px);letter-spacing:-.045em;line-height:1.12}.hero h2 em{font-style:normal;color:var(--gold)}.hero p{margin:0;color:#d0d9e9;font-size:clamp(14px,1.5vw,19px)}.hero-rule{width:180px;height:3px;margin:17px auto 0;background:linear-gradient(90deg,transparent,#f7d12d,transparent);border-radius:50%}
+.cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:stretch;padding-top:2px}
+.assistant-card{position:relative;display:flex;flex-direction:column;min-width:0;overflow:visible;border:1px solid #3a4d73;border-radius:24px;background:linear-gradient(180deg,#152541 0%,#0a1427 100%);box-shadow:0 12px 28px #0005;transition:transform .2s,border-color .2s,box-shadow .2s}
+.assistant-card:hover{transform:translateY(-5px);border-color:#7e9cff;box-shadow:0 18px 35px #001c4c99}
+.assistant-card.recommended{border:2px solid #24aaff;box-shadow:0 0 0 2px #138eff33,0 0 28px #168eff66}
+.photo{height:clamp(190px,22vw,310px);overflow:hidden;border-radius:22px 22px 0 0;background:#1a2d4c}
+.photo img{width:100%;height:100%;display:block;object-fit:cover;object-position:center 25%;transition:transform .4s}.assistant-card:hover .photo img{transform:scale(1.035)}
+.persona-icon{position:relative;z-index:1;display:grid;place-items:center;width:48px;height:48px;margin:-23px auto 0;border:3px solid #0b1730;border-radius:50%;background:#0872ec;font-size:22px;box-shadow:0 5px 15px #0005}
+.creative .persona-icon{background:#7b35c7}.science .persona-icon{background:#24a84c}.gamer .persona-icon{background:#d92776}
+.assistant-card h3{text-align:center;margin:8px 5px 3px;font-size:clamp(14px,1.25vw,18px);line-height:1.25}
+.assistant-card .tagline{min-height:28px;padding:0 7px;text-align:center;color:#50b7ff;font-size:clamp(9px,.95vw,12px);font-weight:800}
+.creative .tagline{color:#d18aff}.science .tagline{color:#6fe28a}.gamer .tagline{color:#ff7bb2}
+.assistant-card .description{min-height:48px;margin:7px 10px 14px;text-align:center;color:#d9e2f1;font-size:clamp(10px,.95vw,12px);line-height:1.5}
+.select-btn{display:flex;align-items:center;justify-content:center;gap:13px;width:calc(100% - 24px);min-height:43px;margin:auto 12px 13px;padding:8px 10px;border:0;border-radius:99px;background:linear-gradient(100deg,#0879ff,#0757d2);color:#fff;font-weight:800;font-size:13px;box-shadow:0 7px 16px #005be344}
+.creative .select-btn{background:linear-gradient(100deg,#912de0,#6414bc)}.science .select-btn{background:linear-gradient(100deg,#39c64b,#16883c)}.gamer .select-btn{background:linear-gradient(100deg,#f22c85,#c20c65)}
+.select-btn span{font-size:22px;line-height:12px}
+.recommended-label{position:absolute;z-index:2;left:50%;top:-19px;transform:translateX(-50%);white-space:nowrap;padding:8px 17px;border-radius:99px;background:var(--gold);color:#1b1a11;font-size:11px;font-weight:900;box-shadow:0 5px 14px #0005}
+.feature-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin:23px 0 0;padding:13px 8px;border:1px solid #354c75;border-radius:24px;background:linear-gradient(100deg,#0c1b35,#101d37);box-shadow:0 10px 28px #0004}
+.feature{display:flex;align-items:center;justify-content:center;gap:12px;padding:4px 10px}.feature+.feature{border-left:1px solid #425273}.feature-icon{font-size:26px}.feature b{display:block;font-size:12px}.feature small{display:block;margin-top:2px;color:#aebbd2;font-size:10px}
+.modal-backdrop{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:18px;background:#020817d9;backdrop-filter:blur(8px)}.modal-backdrop.open{display:flex}.modal{width:min(420px,100%);padding:24px;border:1px solid #3b5d91;border-radius:22px;background:#0d1c35;box-shadow:0 20px 80px #0009;text-align:center}.modal h3{margin:8px 0;font-size:23px}.modal p{color:#b8c7dd;font-size:13px}.modal .modal-actions{display:flex;gap:9px;margin-top:18px}.modal button,.modal a{flex:1;padding:11px;border:0;border-radius:12px;background:#096be5;color:#fff;font-weight:800}.modal .close{background:#1b2b48;border:1px solid #3b4d6b}
+footer{text-align:center;padding:14px;color:#6f83a4;font-size:10px}
+.mobile-menu{display:none}
+@media(max-width:1120px){.app{grid-template-columns:205px minmax(0,1fr)}.cards{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:24px}.photo{height:250px}}
+@media(max-width:720px){.app{display:block}.sidebar{position:relative;width:100%;height:auto;padding:13px 15px 10px;border-right:0;border-bottom:1px solid #263b60}.brand{padding:0 0 10px;border:0}.brand-mark{width:45px;height:45px;font-size:32px}.brand-mark:after{width:45px;top:20px}.brand h1{font-size:18px}.nav-label,.profile,.side-slogan{display:none}.nav{display:flex;overflow-x:auto;gap:6px;padding:5px 0 0;scrollbar-width:none}.nav::-webkit-scrollbar{display:none}.nav a{flex:none;gap:6px;padding:8px 10px;font-size:11px;white-space:nowrap}.nav .ico{font-size:15px;width:auto}.app main{padding:14px 12px 20px}.topbar{justify-content:center;margin-bottom:8px}.live-pill{font-size:10px;padding:7px 12px}.hero{padding:8px 4px 20px}.hero h2{font-size:29px}.hero p{font-size:13px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 0 0}.photo{height:210px}.assistant-card{border-radius:17px}.photo{border-radius:16px 16px 0 0}.assistant-card h3{font-size:14px}.assistant-card .tagline{font-size:9px;min-height:25px}.assistant-card .description{font-size:10px;min-height:45px;margin:5px 8px 10px}.select-btn{width:calc(100% - 16px);margin:0 8px 9px;min-height:38px;font-size:11px}.persona-icon{width:42px;height:42px;font-size:19px}.recommended-label{top:-14px;padding:6px 11px;font-size:9px}.feature-bar{grid-template-columns:repeat(2,1fr);margin-top:16px;padding:8px;border-radius:17px}.feature{justify-content:flex-start;padding:9px 7px;gap:8px}.feature:nth-child(3){border-left:0;border-top:1px solid #425273}.feature:nth-child(4){border-top:1px solid #425273}.feature-icon{font-size:21px}.feature b{font-size:10px}.feature small{font-size:9px}}
+@media(max-width:380px){.cards{grid-template-columns:1fr}.photo{height:250px}.assistant-card .description{min-height:0}.feature-bar{grid-template-columns:1fr}.feature+.feature{border-left:0;border-top:1px solid #425273}.feature:nth-child(3){border-top:1px solid #425273}}
 </style>
 </head>
 <body>
-<header>
-  <div class="logo">✦</div>
-  <div>
-    <h1>KENNETH AI</h1>
-    <p>YOUR INTELLIGENCE. YOUR FUTURE.</p>
-  </div>
-</header>
-
-<main>
-  <section class="welcome">
-    <h2>Welcome to KENNETH AI</h2>
-    <p>Your intelligent assistant for creativity,
-    learning, communication and innovation created by KENTECH.</p>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">K</div><div><h1>KENNETH AI</h1><small>Your Intelligent Companion</small></div></div>
+  <div class="nav-label">MENU PRINCIPAL</div>
+  <nav class="nav" aria-label="Navigation principale">
+    <a class="active" href="#home"><span class="ico">⌂</span>Accueil</a>
+    <a href="?view=test"><span class="ico">☷</span>Conversations</a>
+    <a href="?view=test"><span class="ico">▦</span>Outils</a>
+    <a href="?view=test"><span class="ico">▧</span>Image Studio</a>
+    <a href="?view=test"><span class="ico">▱</span>Fichiers</a>
+    <a href="?view=test"><span class="ico">⚙</span>Paramètres</a>
+    <a href="?view=test"><span class="ico">?</span>Aide</a>
+  </nav>
+  <div class="profile"><div class="profile-top"><div class="profile-avatar">K</div><div><b>Kenneth Amedegbe</b><span class="online">● En ligne</span></div></div><a class="logout" href="?view=test">↪ Accéder à mon espace</a></div>
+  <div class="side-slogan">Dream · Learn · Create<br>with KENNETH AI<span>━━━━━━</span></div>
+</aside>
+<main id="home">
+  <div class="topbar"><div class="live-pill"><i></i> Propulsé par KENNETH AI STUDIO ⚡</div></div>
+  <section class="hero">
+    <div class="eyebrow">YOUR INTELLIGENT COMPANION</div>
+    <h2>Choisissez votre <em>Assistant IA</em></h2>
+    <p>Un compagnon différent pour chaque besoin.</p>
+    <div class="hero-rule"></div>
   </section>
-
-  <section class="modules">
-    <div class="module">
-      <span>💬</span>
-      <h3>AI Chat</h3>
-      <p>Ask anything and explore ideas.</p>
-    </div>
-    <div class="module">
-      <span>🎨</span>
-      <h3>AI Images</h3>
-      <p>Create images from your imagination.</p>
-    </div>
-    <div class="module">
-      <span>🎬</span>
-      <h3>AI Videos</h3>
-      <p>Bring your stories to life.</p>
-    </div>
-    <div class="module">
-      <span>🎙️</span>
-      <h3>AI Voice</h3>
-      <p>Discover voice-powered AI.</p>
-    </div>
+  <section class="cards" aria-label="Choisir un assistant">
+    <article class="assistant-card professor">
+      <div class="photo"><img loading="lazy" src="https://images.pexels.com/photos/30496625/pexels-photo-30496625.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Jeune homme africain en costume et lunettes, Professor Ken"></div>
+      <div class="persona-icon">🎓</div><h3>Professor Ken</h3><div class="tagline">Apprendre · Étudier · Réussir</div><p class="description">Votre tuteur personnel<br>en toutes matières.</p>
+      <button class="select-btn" onclick="chooseAssistant('Professor Ken','Votre tuteur personnel pour apprendre, étudier et progresser.')">Sélectionner <span>›</span></button>
+    </article>
+    <article class="assistant-card creative">
+      <div class="photo"><img loading="lazy" src="https://images.pexels.com/photos/12403526/pexels-photo-12403526.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Jeune femme africaine souriante avec des tresses, Creative Kenna"></div>
+      <div class="persona-icon">🎨</div><h3>Creative Kenna</h3><div class="tagline">Créer · Concevoir · Inspirer</div><p class="description">Transformez vos idées<br>en créations uniques.</p>
+      <button class="select-btn" onclick="chooseAssistant('Creative Kenna','Votre partenaire créative pour concevoir et donner forme à vos idées.')">Sélectionner <span>›</span></button>
+    </article>
+    <article class="assistant-card recommended">
+      <div class="recommended-label">★ Recommandé</div>
+      <div class="photo"><img loading="lazy" src="https://images.pexels.com/photos/6311502/pexels-photo-6311502.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Jeune homme africain en sweat noir, Ken AI Assistant"></div>
+      <div class="persona-icon">🤖</div><h3>Ken AI Assistant</h3><div class="tagline" style="color:#35d6e9">Chat · Aider · Résoudre</div><p class="description">Votre assistant IA<br>tout-en-un.</p>
+      <button class="select-btn" onclick="chooseAssistant('Ken AI Assistant','Votre assistant intelligent pour discuter, rechercher, analyser et résoudre des problèmes.')">Sélectionner <span>›</span></button>
+    </article>
+    <article class="assistant-card science">
+      <div class="photo"><img loading="lazy" src="https://images.pexels.com/photos/19596247/pexels-photo-19596247.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Médecin africaine en blouse blanche avec stéthoscope, Dr. Science"></div>
+      <div class="persona-icon">⚗️</div><h3>Dr. Science</h3><div class="tagline">Rechercher · Analyser · Expliquer</div><p class="description">Explorez la science<br>en toute confiance.</p>
+      <button class="select-btn" onclick="chooseAssistant('Dr. Science','Une assistante spécialisée dans les sciences, les explications et l’analyse.')">Sélectionner <span>›</span></button>
+    </article>
+    <article class="assistant-card gamer">
+      <div class="photo"><img loading="lazy" src="https://images.pexels.com/photos/7862373/pexels-photo-7862373.jpeg?auto=compress&cs=tinysrgb&w=900" alt="Jeune homme africain jouant avec une manette dans un décor lumineux, Game Master"></div>
+      <div class="persona-icon">🎮</div><h3>Game Master</h3><div class="tagline">Jouer · Explorer · S'amuser</div><p class="description">Plongez dans les jeux<br>et le divertissement.</p>
+      <button class="select-btn" onclick="chooseAssistant('Game Master','Votre compagnon pour les jeux, les défis et le divertissement.')">Sélectionner <span>›</span></button>
+    </article>
   </section>
-
-  <section class="chat">
-    <h3>Start a conversation</h3>
-    <textarea rows="3"
-      placeholder="Ask KENNETH AI anything..."></textarea>
-    <button onclick="alert('Your AI assistant is coming soon!')">
-      Send message →
-    </button>
+  <section class="feature-bar" aria-label="Fonctionnalités KENNETH AI">
+    <div class="feature"><span class="feature-icon">⚡</span><div><b>IA Multimodale</b><small>Texte · Image · Vidéo · Audio</small></div></div>
+    <div class="feature"><span class="feature-icon">🌐</span><div><b>Recherche en Temps Réel</b><small>Accédez aux dernières infos</small></div></div>
+    <div class="feature"><span class="feature-icon">💎</span><div><b>Outils Puissants</b><small>Éditer · Analyser · Créer</small></div></div>
+    <div class="feature"><span class="feature-icon">🚀</span><div><b>Toujours avec vous</b><small>Web & Mobile</small></div></div>
   </section>
-
-  <section class="chat" style="text-align:center; margin-top:22px;">
-    <h3>KENNETH AI — Espace de développement</h3>
-    <p style="color:#9aacc5; line-height:1.6;">Accédez au laboratoire privé pour tester les moteurs, les calculs, le code, les réseaux neuronaux, les images, l'audio et les autres fonctionnalités de KENNETH AI.</p>
-    <a href="?view=test" style="display:inline-block;background:#3478ed;color:#fff;text-decoration:none;border-radius:10px;padding:14px 22px;margin-top:8px;font-weight:bold;">⚙ Accéder à la phase de test →</a>
-  </section>
+  <footer>KENNETH AI · Dream · Learn · Create · Une création de KENNETH AI STUDIO</footer>
 </main>
-
-<footer>
-  © 2026 KENNETH AI — All rights reserved.
-</footer>
+</div>
+<div class="modal-backdrop" id="assistant-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal"><div class="persona-icon" id="modal-icon">✦</div><h3 id="modal-title">Assistant sélectionné</h3><p id="modal-description"></p><p>Cette sélection est prête pour le raccordement à l'espace conversationnel correspondant.</p><div class="modal-actions"><button class="close" onclick="closeAssistant()">Retour</button><a href="?view=test">Ouvrir l'espace de test →</a></div></div>
+</div>
+<script>
+function chooseAssistant(name,description){document.getElementById('modal-title').textContent=name;document.getElementById('modal-description').textContent=description;document.getElementById('assistant-modal').classList.add('open')}
+function closeAssistant(){document.getElementById('assistant-modal').classList.remove('open')}
+document.getElementById('assistant-modal').addEventListener('click',e=>{if(e.target.id==='assistant-modal')closeAssistant()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAssistant()});
+</script>
 </body>
 </html>
