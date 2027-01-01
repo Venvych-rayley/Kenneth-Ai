@@ -847,3 +847,11 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-safe-guides:after{background:linear-gradient(to bottom,transparent 33.15%,rgba(255,255,255,.55) 33.33%,transparent 33.5%,transparent 66.5%,rgba(255,255,255,.55) 66.67%,transparent 66.85%)}
 .video-safe-guides span{position:absolute;inset:8%;border:1px dashed rgba(255,255,255,.55)}
 .video-safe-guides i{position:absolute;width:9px;height:9px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.8);border-radius:50%}
+
+
+/* Image/logo overlay layers for compositing */
+.video-live-stage{position:relative;overflow:hidden}
+.video-composite-preview-layer{position:absolute;z-index:4;transform:translate(-50%,-50%);height:auto;max-width:none;pointer-events:none;object-fit:contain}
+.video-layer-heading{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-width:0}
+.video-layer-heading img{width:52px;height:42px;object-fit:contain;background:#171b24;border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:3px}
+.video-layer-heading b{overflow-wrap:anywhere;font-size:12px}
