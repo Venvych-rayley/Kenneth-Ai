@@ -2,8 +2,9 @@ import { useMemo, useRef, useState } from 'react'
 
 type Effect = 'none' | 'cinema' | 'mono' | 'warm' | 'vivid' | 'dream' | 'vintage' | 'noir' | 'cyber' | 'sunset' | 'cold' | 'matte' | 'bleach' | 'soft' | 'crisp'
 type OverlayEffect = 'none' | 'vhs' | 'glitch' | 'vignette' | 'grain' | 'scanlines' | 'lightleak'
-type Panel = 'edit' | 'color' | 'effects' | 'audio' | 'captions' | 'ai' | 'motion' | 'export'
-type VideoClip = { id: string; file: File; url: string; duration: number }
+type Panel = 'edit' | 'color' | 'effects' | 'audio' | 'captions' | 'ai' | 'motion' | 'transitions' | 'export'
+type Transition = 'cut' | 'fade' | 'fade-black' | 'slide' | 'zoom'
+type VideoClip = { id: string; file: File; url: string; duration: number; transitionIn: Transition; transitionDuration: number }
 type AudioTrack = { id: string; file: File; url: string; offset: number; volume: number }
 const effects: Record<Effect, string> = {
   none: 'none',
@@ -25,7 +26,7 @@ const effects: Record<Effect, string> = {
 const panels: {id:Panel; label:string; icon:string}[] = [
   {id:'edit',label:'Éditer',icon:'✂'}, {id:'color',label:'Couleurs',icon:'◐'}, {id:'effects',label:'Effets',icon:'✦'},
   {id:'audio',label:'Audio',icon:'♫'}, {id:'captions',label:'Textes',icon:'T'},
-  {id:'ai',label:'IA',icon:'✧'}, {id:'motion',label:'Keyframes',icon:'◇'},
+  {id:'ai',label:'IA',icon:'✧'}, {id:'motion',label:'Keyframes',icon:'◇'}, {id:'transitions',label:'Transitions',icon:'⇢'},
   {id:'export',label:'Exporter',icon:'↓'},
 ]
 
@@ -33,6 +34,8 @@ export default function VideoStudio() {
   const [file, setFile] = useState<File | null>(null)
   const [clips, setClips] = useState<VideoClip[]>([])
   const [activeClipId, setActiveClipId] = useState('')
+  const [activeTransition,setActiveTransition]=useState<Transition>('cut')
+  const [transitionPreviewKey,setTransitionPreviewKey]=useState(0)
   const [url, setUrl] = useState('')
   const [effect, setEffect] = useState<Effect>('none')
   const [overlayEffect, setOverlayEffect] = useState<OverlayEffect>('none')
@@ -65,16 +68,17 @@ export default function VideoStudio() {
 
   function formatTime(value:number){if(!Number.isFinite(value))return '00:00';const m=Math.floor(value/60);const s=Math.floor(value%60);return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`}
   function activateClip(clip:VideoClip){
-    setActiveClipId(clip.id);setFile(clip.file);setUrl(clip.url);setDuration(clip.duration)
+    setActiveClipId(clip.id);setFile(clip.file);setUrl(clip.url);setDuration(clip.duration);setActiveTransition(clip.transitionIn);setTransitionPreviewKey(v=>v+1)
     setTrimStart(0);setTrimEnd(clip.duration);setNotice('Clip sélectionné dans la timeline.')
   }
   function chooseVideos(files:FileList|File[]){
     const accepted=Array.from(files).filter(f=>{if(!f.type.startsWith('video/')){setNotice('Un fichier non vidéo a été ignoré.');return false}if(f.size>150*1024*1024){setNotice('Un fichier dépasse 150 Mo et a été ignoré.');return false}return true})
     if(!accepted.length)return
-    const added=accepted.map((f,i)=>({id:Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7),file:f,url:URL.createObjectURL(f),duration:0}))
+    const added=accepted.map((f,i)=>({id:Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7),file:f,url:URL.createObjectURL(f),duration:0,transitionIn:'cut' as Transition,transitionDuration:0.5}))
     setClips(prev=>{const all=[...prev,...added];if(!prev.length){setActiveClipId(all[0].id);setFile(all[0].file);setUrl(all[0].url)}return all})
     setNotice(added.length+' clip(s) ajouté(s).')
   }
+  function updateClipTransition(id:string,patch:Partial<Pick<VideoClip,'transitionIn'|'transitionDuration'>>){setClips(prev=>prev.map(c=>c.id===id?{...c,...patch}:c));if(id===activeClipId&&patch.transitionIn)setActiveTransition(patch.transitionIn)}
   function moveClip(index:number,delta:-1|1){setClips(prev=>{const next=[...prev],to=index+delta;if(to<0||to>=next.length)return prev;[next[index],next[to]]=[next[to],next[index]];return next})}
   function removeClip(id:string){
     const target=clips.find(c=>c.id===id);if(target)URL.revokeObjectURL(target.url)
@@ -83,7 +87,8 @@ export default function VideoStudio() {
     setNotice('Clip retiré.')
   }
   function chooseAudio(files:FileList|File[]){const accepted=Array.from(files).filter(f=>f.type.startsWith('audio/'));if(!accepted.length){setNotice('Sélectionnez un fichier audio valide.');return}const added=accepted.map((f,i)=>({id:Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7),file:f,url:URL.createObjectURL(f),offset:0,volume:100}));setAudioTracks(prev=>[...prev,...added]);setNotice(added.length+' piste(s) audio ajoutée(s) au projet.')}
-  function updateAudioTrack(id:string,patch:Partial<Pick<AudioTrack,'offset'|'volume'>>){setAudioTracks(prev=>prev.map(t=>t.id===id?{...t,...patch}:t));if(patch.volume!==undefined){const el=document.getElementById('audio-'+id) as HTMLAudioElement|null;if(el)el.volume=patch.volume/100}}\n  function removeAudioTrack(id:string){const track=audioTracks.find(t=>t.id===id);if(track)URL.revokeObjectURL(track.url);setAudioTracks(prev=>prev.filter(t=>t.id!==id))}
+  function updateAudioTrack(id:string,patch:Partial<Pick<AudioTrack,'offset'|'volume'>>){setAudioTracks(prev=>prev.map(t=>t.id===id?{...t,...patch}:t));if(patch.volume!==undefined){const el=document.getElementById('audio-'+id) as HTMLAudioElement|null;if(el)el.volume=patch.volume/100}}
+  function removeAudioTrack(id:string){const track=audioTracks.find(t=>t.id===id);if(track)URL.revokeObjectURL(track.url);setAudioTracks(prev=>prev.filter(t=>t.id!==id))}
   function resetColor(){setEffect('none');setOverlayEffect('none');setBrightness(100);setContrast(100);setSaturation(100);setTemperature(0);setHue(0)}
 
   async function exportVideo(){
@@ -157,13 +162,13 @@ export default function VideoStudio() {
         <div className="panel video-preview-panel">
           <div className="video-panel-heading video-preview-heading"><div><div className="eyebrow">APERÇU EN DIRECT</div><h2>{file?file.name:'Votre création'}</h2></div><button className="button-primary" onClick={()=>inputRef.current?.click()}>＋ Vidéo</button></div>
           <input ref={inputRef} hidden type="file" accept="video/*" multiple onChange={e=>{if(e.target.files)chooseVideos(e.target.files);e.currentTarget.value=''}}/>
-          {url?<div className={'video-live-stage overlay-'+overlayEffect}><video ref={videoRef} className="video-preview" src={url} controls playsInline onLoadedMetadata={e=>{const d=e.currentTarget.duration;setDuration(d);setTrimEnd(d);e.currentTarget.playbackRate=playbackSpeed;setClips(prev=>prev.map(c=>c.id===activeClipId?{...c,duration:d}:c))}} style={{filter:previewFilter,transform:`scale(${zoomStart/100}) rotate(${rotation}deg) scaleX(${mirror?-1:1})`,aspectRatio:aspect==='16:9'?'16/9':aspect==='9:16'?'9/16':aspect==='1:1'?'1/1':'4/5'}} onRateChange={e=>setPlaybackSpeed(e.currentTarget.playbackRate)}/><div className={'video-caption-overlay '+captionPosition}>{caption}</div></div>:<button className="video-empty" onClick={()=>inputRef.current?.click()}><span>▶</span><b>Importer plusieurs clips vidéo</b><small>MP4, WebM, MOV · 150 Mo maximum par clip</small></button>}
+          {url?<div className={'video-live-stage overlay-'+overlayEffect}><video key={transitionPreviewKey} ref={videoRef} className={'video-preview transition-preview-'+activeTransition} className="video-preview" src={url} controls playsInline onLoadedMetadata={e=>{const d=e.currentTarget.duration;setDuration(d);setTrimEnd(d);e.currentTarget.playbackRate=playbackSpeed;setClips(prev=>prev.map(c=>c.id===activeClipId?{...c,duration:d}:c))}} style={{filter:previewFilter,transform:`scale(${zoomStart/100}) rotate(${rotation}deg) scaleX(${mirror?-1:1})`,aspectRatio:aspect==='16:9'?'16/9':aspect==='9:16'?'9/16':aspect==='1:1'?'1/1':'4/5'}} onRateChange={e=>setPlaybackSpeed(e.currentTarget.playbackRate)}/><div className={'video-caption-overlay '+captionPosition}>{caption}</div></div>:<button className="video-empty" onClick={()=>inputRef.current?.click()}><span>▶</span><b>Importer plusieurs clips vidéo</b><small>MP4, WebM, MOV · 150 Mo maximum par clip</small></button>}
           <div className="video-notice" role="status">{notice}</div>
           {file&&<div className="video-file-meta"><span>{file.type}</span><span>{(file.size/1048576).toFixed(1)} Mo</span><button className="button-quiet" onClick={()=>{clips.forEach(c=>URL.revokeObjectURL(c.url));setClips([]);setFile(null);setUrl('');setActiveClipId('');setDuration(0);setTrimStart(0);setTrimEnd(0)}}>Vider le projet</button></div>}
         </div>
         <div className="panel video-timeline-panel">
           <div className="video-timeline-head"><div><div className="eyebrow">TIMELINE</div><h3>Séquences du projet</h3></div><button className="button-quiet" onClick={()=>inputRef.current?.click()}>＋ Clip</button></div>
-          {clips.length? <div className="video-clip-list">{clips.map((clip,index)=><div className={clip.id===activeClipId?'video-clip-row active':'video-clip-row'} key={clip.id}><button className="video-clip-select" onClick={()=>activateClip(clip)}><span className="video-clip-number">{String(index+1).padStart(2,'0')}</span><span className="video-clip-name">{clip.file.name}</span><small>{clip.duration?formatTime(clip.duration):'Lecture…'}</small></button><div className="video-clip-actions"><button disabled={index===0} onClick={()=>moveClip(index,-1)} aria-label="Déplacer vers le haut">↑</button><button disabled={index===clips.length-1} onClick={()=>moveClip(index,1)} aria-label="Déplacer vers le bas">↓</button><button onClick={()=>removeClip(clip.id)} aria-label="Supprimer">×</button></div></div>)}</div>:<p className="video-engine-note">Ajoutez des clips pour construire votre séquence.</p>}
+          {clips.length? <div className="video-clip-list">{clips.map((clip,index)=><div className={clip.id===activeClipId?'video-clip-row active':'video-clip-row'} key={clip.id}><button className="video-clip-select" onClick={()=>activateClip(clip)}><span className="video-clip-number">{String(index+1).padStart(2,'0')}</span><span className="video-clip-name">{clip.file.name}</span><small>{clip.duration?formatTime(clip.duration):'Lecture…'}</small></button><div className="video-clip-actions"><button disabled={index===0} onClick={()=>moveClip(index,-1)} aria-label="Déplacer vers le haut">↑</button><button disabled={index===clips.length-1} onClick={()=>moveClip(index,1)} aria-label="Déplacer vers le bas">↓</button><button onClick={()=>removeClip(clip.id)} aria-label="Supprimer">×</button></div>{index>0&&<div className="video-clip-transition"><label>Transition vers ce clip<select value={clip.transitionIn} onChange={e=>updateClipTransition(clip.id,{transitionIn:e.target.value as Transition})}><option value="cut">Aucune · coupe</option><option value="fade">Fondu</option><option value="fade-black">Fondu noir</option><option value="slide">Glissement</option><option value="zoom">Zoom</option></select></label><label>Durée <b>{clip.transitionDuration.toFixed(1)} s</b><input type="range" min="0.2" max="2" step="0.1" value={clip.transitionDuration} onChange={e=>updateClipTransition(clip.id,{transitionDuration:+e.target.value})}/></label></div>}</div>)}</div>:<p className="video-engine-note">Ajoutez des clips pour construire votre séquence.</p>}
           {file&&duration>0&&<div className="video-trim-controls"><div className="video-timeline-head"><span>Découpage du clip actif</span><b>{formatTime(trimEnd-trimStart)}</b></div><label className="video-range-label">Début · {formatTime(trimStart)}<input type="range" min="0" max={Math.max(0,duration-.1)} step=".1" value={trimStart} onChange={e=>{const v=Math.min(+e.target.value,trimEnd-.1);setTrimStart(Math.max(0,v));if(videoRef.current)videoRef.current.currentTime=Math.max(0,v)}}/></label><label className="video-range-label">Fin · {formatTime(trimEnd)}<input type="range" min={Math.min(duration,trimStart+.1)} max={duration} step=".1" value={trimEnd} onChange={e=>{const v=Math.max(+e.target.value,trimStart+.1);setTrimEnd(Math.min(duration,v));if(videoRef.current)videoRef.current.currentTime=Math.min(duration,v)}}/></label></div>}
         </div>
       </main>
@@ -178,6 +183,7 @@ export default function VideoStudio() {
           {panel==='captions'&&<><h3>Texte & sous-titres</h3><label>Texte à afficher<textarea rows={4} value={caption} onChange={e=>setCaption(e.target.value)} placeholder="Écrivez votre titre ou sous-titre…"/></label><label>Position<select value={captionPosition} onChange={e=>setCaptionPosition(e.target.value as 'top'|'center'|'bottom')}><option value="top">En haut</option><option value="center">Au centre</option><option value="bottom">En bas</option></select></label><p className="video-engine-note">Le texte est visible sur l’aperçu et intégré à l’export. La transcription automatique par IA reste à connecter.</p></>}
           {panel==='ai'&&<><h3>Assistant vidéo IA</h3><label>Décrivez le résultat souhaité<textarea rows={5} value={prompt} onChange={e=>setPrompt(e.target.value)} placeholder="Ex. Crée un rendu cinématique, ajoute des sous-titres et propose une musique douce…"/></label><button className="button-primary" onClick={()=>setNotice('Assistant IA : connecteur de génération non configuré. Votre prompt est conservé dans le projet.')}>✧ Préparer la demande</button><p className="video-engine-note">L'interface est prête. La génération vidéo et les transformations IA nécessitent un fournisseur de modèle compatible ; aucun service payant n'est activé.</p></>}
           {panel==='motion'&&<><h3>Animation & keyframes</h3><p className="video-engine-note">Réglez le zoom de départ et d'arrivée pour créer un mouvement progressif dans l’export.</p><label className="video-range-label">Zoom de départ <b>{zoomStart}%</b><input type="range" min="100" max="150" value={zoomStart} onChange={e=>setZoomStart(+e.target.value)}/></label><label className="video-range-label">Zoom de fin <b>{zoomEnd}%</b><input type="range" min="100" max="180" value={zoomEnd} onChange={e=>setZoomEnd(+e.target.value)}/></label><button className="button-quiet" onClick={()=>{setZoomStart(100);setZoomEnd(100)}}>Réinitialiser le mouvement</button></>}
+          {panel==='transitions'&&<><h3>Transitions entre clips</h3><p className="video-engine-note">Choisissez une transition à l’entrée de chaque clip (sauf le premier). La durée est réglable. L’aperçu montre l’animation d’entrée du clip sélectionné ; le rendu final multipiste avec transitions reste à intégrer.</p>{clips.length>1?clips.slice(1).map((clip,index)=><div className="video-transition-setting" key={clip.id}><b>Entre clip {index+1} et {index+2}</b><select value={clip.transitionIn} onChange={e=>updateClipTransition(clip.id,{transitionIn:e.target.value as Transition})}><option value="cut">Coupe directe</option><option value="fade">Fondu</option><option value="fade-black">Fondu au noir</option><option value="slide">Glissement</option><option value="zoom">Zoom</option></select><label>Durée · {clip.transitionDuration.toFixed(1)} s<input type="range" min="0.2" max="2" step="0.1" value={clip.transitionDuration} onChange={e=>updateClipTransition(clip.id,{transitionDuration:+e.target.value})}/></label></div>):<p className="video-engine-note">Ajoutez au moins deux clips pour régler une transition.</p>}</>}
           {panel==='export'&&<><h3>Exporter le clip actif</h3><div className="video-export-summary"><span>Format</span><b>WebM</b><span>Résolution de rendu</span><b>1280 × 720</b><span>Couleurs & texte</span><b>Intégrés</b><span>Audio original</span><b>Selon navigateur</b></div><button className="button-primary video-export-button" disabled={!file||exporting||trimEnd-trimStart<.2} onClick={exportVideo}>{exporting?'Rendu en cours…':'↓ Exporter le clip actif'}</button><p className="video-engine-note">L’export actuel traite le clip sélectionné, avec couleurs, textures, texte, rotation, miroir et zoom. L’assemblage de toute la timeline et le mixage audio ajouté restent à implémenter. Format et compatibilité dépendent de Chrome.</p></>}
         </div>
       </aside>
