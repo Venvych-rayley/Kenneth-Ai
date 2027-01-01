@@ -1008,3 +1008,10 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-subtitle-list{display:grid;gap:6px;margin:10px 0}.video-subtitle-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;padding:7px;border:1px solid rgba(125,160,210,.2);border-radius:9px;background:rgba(100,130,170,.07)}
 .video-subtitle-item button{border:0;background:transparent;color:inherit;text-align:left;padding:5px}.video-subtitle-item button:first-child{display:grid;gap:4px;min-width:0}.video-subtitle-item b{font-size:10px;color:#9fc7ff}.video-subtitle-item span{font-size:12px;overflow-wrap:anywhere}.video-subtitle-item button:last-child{font-size:18px;color:#ffaaaa}
 @media(max-width:420px){.video-subtitle-times{grid-template-columns:1fr 1fr}.video-subtitle-editor{padding:10px}}
+
+
+/* Subtitle SRT import/export controls */
+.video-subtitle-file-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.video-subtitle-file-actions button,.video-subtitle-import{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:8px 11px;border:1px solid rgba(125,160,210,.3);border-radius:8px;background:rgba(90,130,190,.16);color:inherit;font-size:11px;cursor:pointer}
+.video-subtitle-import input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media(max-width:420px){.video-subtitle-file-actions>*{flex:1 1 100%;width:100%}}
