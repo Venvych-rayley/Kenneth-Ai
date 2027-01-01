@@ -14,6 +14,7 @@ type Message = { id: string; role: 'assistant' | 'user'; text: string; action?: 
 const MEMORY_KEY = 'kenneth-ai-conversations-v1'
 const LEGACY_MEMORY_KEY = 'kenneth-ai-assistant-history-v1'
 const MAX_MESSAGES = 100
+const MESSAGE_PAGE_SIZE = 30
 const MAX_CONVERSATIONS = 30
 const LONG_MEMORY_KEY = 'kenneth-ai-long-memory-v1'
 type Conversation = { id: string; title: string; updatedAt: number; messages: Message[]; summary?: string }
@@ -149,6 +150,9 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
   const [editingMemoryContent, setEditingMemoryContent] = useState('')
   const [busy, setBusy] = useState(false)
   const [responseMode, setResponseMode] = useState<'quick' | 'deep'>('quick')
+  const [messagePage, setMessagePage] = useState(0)
+  const messagePageCount = Math.max(1, Math.ceil(messages.length / MESSAGE_PAGE_SIZE))
+  const visibleMessages = messages.slice(messagePage * MESSAGE_PAGE_SIZE, (messagePage + 1) * MESSAGE_PAGE_SIZE)
   const [modelReady, setModelReady] = useState(isLocalLanguageModelLoaded())
   const [modelLoading, setModelLoading] = useState(false)
   const [modelStatus, setModelStatus] = useState('Modèle conversationnel non chargé')
@@ -234,6 +238,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     const conversation = createConversation()
     setConversationState(current => ({ conversations: [conversation, ...current.conversations].slice(0, MAX_CONVERSATIONS), activeId: conversation.id }))
     setMessages([welcome])
+    setMessagePage(0)
     setDraft('')
   }
 
@@ -245,6 +250,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     setBusy(false)
     setConversationState(current => ({ ...current, activeId: id }))
     setMessages(conversation.messages)
+    setMessagePage(Math.max(0, Math.ceil(conversation.messages.length / MESSAGE_PAGE_SIZE) - 1))
     setDraft('')
   }
 
@@ -506,6 +512,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     requestSequence.current += 1
     setBusy(false)
     setMessages([welcome])
+    setMessagePage(0)
   }
 
   return <section className="assistant-page">
@@ -545,7 +552,7 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
     </div>
     <div className="assistant-chat">
       <div className="assistant-messages" aria-live="polite">
-        {messages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
+        {visibleMessages.map(message => <article className={'assistant-message ' + message.role} key={message.id}>
           <div className="assistant-avatar">{message.role === 'assistant' ? 'K' : 'VOUS'}</div>
           <div className="assistant-bubble"><small>{message.role === 'assistant' ? 'KENNETH AI' : 'VOUS'}</small><p>{message.text}</p>
             {message.diagram&&<div className="science-graph assistant-inline-graph"><h4>{message.diagram.title}</h4><svg viewBox="0 0 520 300" role="img" aria-label={message.diagram.title} className="science-graph-svg">{message.diagram.kind==='right_triangle'?<g><path d="M100 235 L100 55 L390 235 Z" fill="rgba(120,145,255,.12)" stroke="currentColor" strokeWidth="3"/><path d="M100 205 L130 205 L130 235" fill="none" stroke="currentColor" strokeWidth="2"/><text x="82" y="250" fill="currentColor" fontSize="17">A</text><text x="82" y="45" fill="currentColor" fontSize="17">B</text><text x="400" y="250" fill="currentColor" fontSize="17">C</text><text x="112" y="145" fill="currentColor" fontSize="14">côté</text><text x="230" y="255" fill="currentColor" fontSize="14">base</text><text x="238" y="130" fill="currentColor" fontSize="14">hypoténuse</text></g>:<g><circle cx="250" cy="145" r="100" fill="rgba(120,145,255,.12)" stroke="currentColor" strokeWidth="3"/><circle cx="250" cy="145" r="4" fill="currentColor"/><path d="M250 145 L350 145" stroke="currentColor" strokeWidth="2.5"/><text x="235" y="165" fill="currentColor" fontSize="17">O</text><text x="295" y="133" fill="currentColor" fontSize="16">r</text></g>}</svg><small>Schéma simplifié, non réalisé à l’échelle.</small></div>}
@@ -557,6 +564,11 @@ export default function Assistant({ onOpenModule }: { onOpenModule: (module: Mod
         </article>)}
         {busy && <div className="assistant-typing"><span /><span /><span /> KENNETH AI prépare une réponse…</div>}
       </div>
+      {messagePageCount > 1 && <nav className="assistant-message-pagination" aria-label="Pages de messages">
+        <button type="button" onClick={() => setMessagePage(page => Math.max(0, page - 1))} disabled={messagePage === 0}>← Précédent</button>
+        <span>Page {messagePage + 1} / {messagePageCount} · {MESSAGE_PAGE_SIZE} messages maximum par page</span>
+        <button type="button" onClick={() => setMessagePage(page => Math.min(messagePageCount - 1, page + 1))} disabled={messagePage >= messagePageCount - 1}>Suivant →</button>
+      </nav>}
       <div className="assistant-suggestions"><small>ESSAYER UNE DEMANDE</small><div>{suggestions.map(item => <button key={item} onClick={() => send(item)}>{item}</button>)}</div></div>
       <div className="assistant-mode-selector" role="group" aria-label="Mode de réponse">
         <button type="button" className={responseMode === 'quick' ? 'button-primary' : 'button-quiet'} aria-pressed={responseMode === 'quick'} onClick={() => setResponseMode('quick')}>⚡ Réponse rapide</button>
