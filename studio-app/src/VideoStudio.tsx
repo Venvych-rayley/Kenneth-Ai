@@ -80,6 +80,16 @@ export default function VideoStudio() {
   const lutInputRef=useRef<HTMLInputElement>(null)
   const [panel, setPanel] = useState<Panel>('color')
   const [colorSection,setColorSection]=useState<'looks'|'auto'|'basic'|'curves'|'wheels'|'lut'>('looks')
+  type EditorHistorySnapshot={effect:Effect;overlayEffect:OverlayEffect;brightness:number;contrast:number;saturation:number;temperature:number;hue:number;exposure:number;vibrance:number;frameZoom:number;frameX:number;frameY:number;rotation:number;mirror:boolean;playbackSpeed:number;curvePoints:Record<CurveChannel,CurvePoint[]>}
+  const [undoStack,setUndoStack]=useState<EditorHistorySnapshot[]>([])
+  const [redoStack,setRedoStack]=useState<EditorHistorySnapshot[]>([])
+  const historyApplyingRef=useRef(false)
+  const historySnapshot:EditorHistorySnapshot={effect,overlayEffect,brightness,contrast,saturation,temperature,hue,exposure,vibrance,frameZoom,frameX,frameY,rotation,mirror,playbackSpeed,curvePoints}
+  const historySnapshotRef=useRef<EditorHistorySnapshot|null>(null)
+  useEffect(()=>{const previous=historySnapshotRef.current;if(previous&&!historyApplyingRef.current&&JSON.stringify(previous)!==JSON.stringify(historySnapshot)){setUndoStack(stack=>[...stack.slice(-39),previous]);setRedoStack([])}historySnapshotRef.current=historySnapshot;historyApplyingRef.current=false},[effect,overlayEffect,brightness,contrast,saturation,temperature,hue,exposure,vibrance,frameZoom,frameX,frameY,rotation,mirror,playbackSpeed,curvePoints])
+  function restoreEditorSnapshot(snapshot:EditorHistorySnapshot){historyApplyingRef.current=true;setEffect(snapshot.effect);setOverlayEffect(snapshot.overlayEffect);setBrightness(snapshot.brightness);setContrast(snapshot.contrast);setSaturation(snapshot.saturation);setTemperature(snapshot.temperature);setHue(snapshot.hue);setExposure(snapshot.exposure);setVibrance(snapshot.vibrance);setFrameZoom(snapshot.frameZoom);setFrameX(snapshot.frameX);setFrameY(snapshot.frameY);setRotation(snapshot.rotation);setMirror(snapshot.mirror);setPlaybackSpeed(snapshot.playbackSpeed);setCurvePoints(snapshot.curvePoints);historySnapshotRef.current=snapshot}
+  function undoEditorChange(){if(!undoStack.length){setNotice('Aucune modification à annuler.');return}const previous=undoStack[undoStack.length-1];setUndoStack(stack=>stack.slice(0,-1));setRedoStack(stack=>[...stack,historySnapshot]);restoreEditorSnapshot(previous);setNotice('Dernière modification annulée.')}
+  function redoEditorChange(){if(!redoStack.length){setNotice('Aucune modification à rétablir.');return}const next=redoStack[redoStack.length-1];setRedoStack(stack=>stack.slice(0,-1));setUndoStack(stack=>[...stack,historySnapshot]);restoreEditorSnapshot(next);setNotice('Modification rétablie.')}
   const [prompt, setPrompt] = useState('')
   const [mode, setMode] = useState<'generate' | 'edit'>('edit')
   const [duration, setDuration] = useState(0)
@@ -639,6 +649,7 @@ export default function VideoStudio() {
 
   return <section className="video-studio video-studio-pro video-mobile-editor">
     <div className="video-mobile-topbar"><button className="video-back-button" onClick={()=>setNotice('Projet en cours · vos modifications restent dans cette session.')}>‹</button><div><b>KENNETH VIDEO</b><small>{file?file.name:'Nouveau projet'}</small></div><button className="button-primary" onClick={()=>setPanel('export')}>Exporter</button></div>
+    <div className="video-history-actions"><button type="button" onClick={undoEditorChange} disabled={!undoStack.length}>↶ Annuler</button><button type="button" onClick={redoEditorChange} disabled={!redoStack.length}>↷ Rétablir</button></div>
     <div className="video-mode-switch video-mode-switch-mobile"><button className={mode==='edit'?'active':''} onClick={()=>setMode('edit')}>✂ Montage</button><button className={mode==='generate'?'active':''} onClick={()=>{setMode('generate');setPanel('ai')}}>✧ Génération IA</button></div>
     <div className="video-pro-layout">
       <main className="video-pro-main">
