@@ -5,7 +5,7 @@ import UniversalSceneViewport, { type SceneAsset, type TransformMode, type Trans
 type Scene = { id: string; name: string; duration: number }
 type StudioAsset = SceneAsset & { localBlobId?: string }
 type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]>; paths?: Record<string, {time:number;x:number;y:number;z:number}[]> }
-type EditorSnapshot = { assets: StudioAsset[]; keyframes: Record<string, TransformKeyframe[]>; paths: Record<string, BezierPathPoint[]>; sceneSettings: typeof defaultSceneSettings }
+type EditorSnapshot = { activeAsset: string; assets: StudioAsset[]; keyframes: Record<string, TransformKeyframe[]>; paths: Record<string, BezierPathPoint[]>; sceneSettings: typeof defaultSceneSettings }
 const defaultSceneSettings = {background:'#0a1220',backgroundImage:'',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark'|'asphalt',showGround:true,showGrid:true,showStairs:false}
 const MODEL_DB = 'kenneth-ai-local-3d-assets'
 function openModelDB(): Promise<IDBDatabase> {
@@ -73,10 +73,10 @@ export default function VideoCreationStudio() {
   const redoStackRef = useRef<EditorSnapshot[]>([])
   const lastTransformHistoryRef = useRef(0)
   const [, setHistoryVersion] = useState(0)
-  const captureSnapshot = (): EditorSnapshot => ({ assets: assets.map(item=>({...item})), keyframes: JSON.parse(JSON.stringify(keyframes)), paths: JSON.parse(JSON.stringify(paths)), sceneSettings: {...sceneSettings} })
+  const captureSnapshot = (): EditorSnapshot => ({ activeAsset, assets: assets.map(item=>({...item})), keyframes: JSON.parse(JSON.stringify(keyframes)), paths: JSON.parse(JSON.stringify(paths)), sceneSettings: {...sceneSettings} })
   const recordHistory = () => { undoStackRef.current.push(captureSnapshot()); if(undoStackRef.current.length>60) undoStackRef.current.shift(); redoStackRef.current=[]; setHistoryVersion(v=>v+1) }
   const recordTransformHistory = () => { const now=Date.now(); if(now-lastTransformHistoryRef.current>350){recordHistory();lastTransformHistoryRef.current=now} }
-  const applySnapshot = (snapshot: EditorSnapshot) => { setAssets(snapshot.assets);setKeyframes(snapshot.keyframes);setPaths(snapshot.paths);setSceneSettings(snapshot.sceneSettings);setHistoryVersion(v=>v+1) }
+  const applySnapshot = (snapshot: EditorSnapshot) => { setAssets(snapshot.assets);setActiveAsset(snapshot.activeAsset);setKeyframes(snapshot.keyframes);setPaths(snapshot.paths);setSceneSettings(snapshot.sceneSettings);setHistoryVersion(v=>v+1) }
   const undo = () => { const previous=undoStackRef.current.pop(); if(!previous)return;redoStackRef.current.push(captureSnapshot());applySnapshot(previous);setStatus('Dernière modification annulée.') }
   const redo = () => { const next=redoStackRef.current.pop(); if(!next)return;undoStackRef.current.push(captureSnapshot());applySnapshot(next);setStatus('Modification rétablie.') }
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
