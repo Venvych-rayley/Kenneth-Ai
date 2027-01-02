@@ -1322,3 +1322,7 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .creation-keyframe-dots button{position:absolute;bottom:-6px;transform:translateX(-50%) rotate(45deg);width:10px;height:10px;padding:0;border:1px solid #fff2a6;background:#f5c84b;border-radius:2px}
 .creation-keyframe-bar small{color:#91a0b8;font-size:10px;line-height:1.5}
 @media(max-width:650px){.creation-keyframe-actions{display:grid;grid-template-columns:1fr}.creation-keyframe-actions button{width:100%}}
+
+
+.creation-easing-control{display:grid;gap:5px;color:#aab9d0;font-size:10px;max-width:340px}
+.creation-easing-control select{width:100%;min-height:34px;padding:7px 9px;border:1px solid #344966;border-radius:8px;background:#0b1728;color:#e8efff;font:inherit}
