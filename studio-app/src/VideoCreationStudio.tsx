@@ -24,9 +24,14 @@ export default function VideoCreationStudio() {
   const [showCharacterWorkshop, setShowCharacterWorkshop] = useState(false)
   const [playhead, setPlayhead] = useState(0)
   const [transformMode, setTransformMode] = useState<TransformMode>('translate')
+  const [animationCatalog, setAnimationCatalog] = useState<Record<string, string[]>>({})
+  const [animationName, setAnimationName] = useState('—')
+  const [animationPlaying, setAnimationPlaying] = useState(false)
+  const [animationSpeed, setAnimationSpeed] = useState(1)
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const selected = assets.find(asset => asset.id === activeAsset)
+  const selectedAnimations = animationCatalog[activeAsset] || []
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, assets, scenes, activeScene })) }
@@ -150,10 +155,32 @@ export default function VideoCreationStudio() {
         </div>
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
-            <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={setActiveAsset}
+            <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={id => { setActiveAsset(id); setAnimationName('—'); setAnimationPlaying(false) }}
+              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed}
+              onAnimationsLoaded={(id, names) => setAnimationCatalog(current => ({ ...current, [id]: names }))}
               onTransform={(id, values) => setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset))}
               onLoadError={name => setStatus('Impossible de charger ' + name + '. Vérifiez le lien GLB et son accès CORS.')}/>}
         </div>
+        {selected && <div className="creation-motion-panel">
+          <div className="creation-motion-heading"><span className="eyebrow">KENNETH MOTION ENGINE</span><b>Contrôle des animations</b></div>
+          {selectedAnimations.length ? <>
+            <label>Action intégrée
+              <select value={animationName} onChange={event => { setAnimationName(event.target.value); setAnimationPlaying(false) }}>
+                <option value="—">Choisir une animation…</option>
+                {selectedAnimations.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </label>
+            <div className="creation-motion-actions">
+              <button className="button-primary" disabled={animationName === '—'} onClick={() => setAnimationPlaying(true)}>▶ Lire</button>
+              <button className="button-quiet" disabled={animationName === '—'} onClick={() => setAnimationPlaying(false)}>Ⅱ Pause</button>
+              <button className="button-quiet" disabled={animationName === '—'} onClick={() => { setAnimationPlaying(false); setAnimationName('—') }}>■ Arrêter</button>
+            </div>
+            <label>Vitesse <strong>{animationSpeed.toFixed(1)}×</strong>
+              <input type="range" min="0.25" max="2" step="0.05" value={animationSpeed} onChange={event => setAnimationSpeed(Number(event.target.value))}/>
+            </label>
+            <small>{selectedAnimations.length} animation(s) détectée(s) dans ce modèle 3D.</small>
+          </> : <p className="muted">Aucune animation intégrée détectée pour cet élément. Choisissez un personnage GLB riggé et animé pour tester les mouvements.</p>}
+        </div>}
         <div className="creation-stage-footer"><span>{assets.length} élément(s) dans la scène</span><span>{selected ? 'Sélection : ' + selected.name : 'Aucun élément sélectionné'}</span></div>
       </div>
 
@@ -191,7 +218,7 @@ export default function VideoCreationStudio() {
       <div className="creation-track"><b>Personnages</b><div><span style={{width: assets.length ? '55%' : '0%'}}/></div></div>
       <div className="creation-track"><b>Caméra & actions</b><div><span/></div></div>
       <div className="creation-track"><b>Audio & dialogues</b><div><span/></div></div>
-      <p className="creation-timeline-foot">Les données de scène et les transformations sont sauvegardées. Les pistes de cette chronologie ne pilotent pas encore l'animation finale ni le rendu vidéo.</p>
+      <p className="creation-timeline-foot">Les animations intégrées des modèles GLB peuvent être lues dans le plateau 3D. Les pistes de la chronologie ne pilotent pas encore les mouvements ni le rendu vidéo.</p>
     </div>
   </section>
 }
