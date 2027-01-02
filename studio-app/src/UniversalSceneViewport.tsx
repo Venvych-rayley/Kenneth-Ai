@@ -26,7 +26,7 @@ type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMix
 type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
 export type TransformKeyframe = { easing?: 'linear'|'smooth'|'ease-in'|'ease-out'; time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
 export type BezierPathPoint = { time: number; x: number; y: number; z: number }
-type SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
+type SceneSettings = { background: string; backgroundImage?: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
 type Props = {
   assets: SceneAsset[]
   selectedId: string
@@ -63,6 +63,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   const playheadRef = useRef(playhead)
   const pathLinesRef = useRef(new Map<string, THREE.Line>())
   const floorRef = useRef<THREE.Mesh | null>(null)
+  const backdropRef = useRef<THREE.Mesh | null>(null)
   const gridRef = useRef<THREE.GridHelper | null>(null)
   const stairsRef = useRef<THREE.Group | null>(null)
   const transformRef = useRef<TransformControls | null>(null)
@@ -78,6 +79,24 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   useEffect(() => { motionRef.current = motion }, [motion])
   useEffect(() => { keyframesRef.current = keyframes; playheadRef.current = playhead }, [keyframes, playhead])
   useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
+
+  useEffect(() => {
+    const scene=sceneRef.current
+    if(!scene) return
+    const previous=backdropRef.current
+    if(previous){scene.remove(previous);(previous.material as THREE.Material).dispose();previous.geometry.dispose();backdropRef.current=null}
+    if(!sceneSettings.backgroundImage) return
+    const loader=new THREE.TextureLoader()
+    loader.setCrossOrigin('anonymous')
+    const texture=loader.load(sceneSettings.backgroundImage,loaded=>{loaded.colorSpace=THREE.SRGBColorSpace;loaded.needsUpdate=true},undefined,()=>{scene.background=new THREE.Color(sceneSettings.background)})
+    const material=new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,depthWrite:false})
+    const plane=new THREE.Mesh(new THREE.PlaneGeometry(120,68),material)
+    plane.position.set(0,17,-52)
+    plane.renderOrder=-10
+    plane.name='KennethPhotographicEnvironment'
+    scene.add(plane);backdropRef.current=plane
+    return ()=>{scene.remove(plane);material.dispose();plane.geometry.dispose();texture.dispose();if(backdropRef.current===plane)backdropRef.current=null}
+  },[sceneSettings.backgroundImage,assets.length])
 
   useEffect(() => {
     const host = hostRef.current
