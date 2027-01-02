@@ -1154,3 +1154,12 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-3d-empty{display:grid;place-items:center;min-height:130px;padding:18px;border:1px dashed #46617e;border-radius:10px;color:#a9bfd7;text-align:center;font-size:11px;line-height:1.5;background:rgba(0,0,0,.16)}
 .video-3d-workspace model-viewer{max-width:100%;min-height:240px;--poster-color:transparent}
 @media(max-width:480px){.video-3d-workspace{padding:10px}.video-3d-workspace model-viewer{height:250px!important;min-height:220px}}
+
+
+/* 3D object compositing overlay on the video preview */
+.video-3d-stage-overlay{position:absolute;z-index:8;aspect-ratio:1/1;transform:translate(-50%,-50%);min-width:72px;min-height:72px;max-width:85%;max-height:85%;filter:drop-shadow(0 8px 12px rgba(0,0,0,.35))}
+.video-3d-stage-overlay model-viewer{display:block;width:100%;height:100%;background:transparent;--poster-color:transparent;--progress-bar-color:#65b9ff;touch-action:pan-y}
+.video-3d-stage-controls{display:grid;gap:8px;padding:10px;border:1px solid rgba(105,174,235,.28);border-radius:9px;background:rgba(5,15,28,.5)}
+.video-3d-stage-controls>b{font-size:12px;color:#dceeff}
+.video-3d-stage-controls label{display:grid;gap:4px;font-size:11px;color:#b7cbe0}
+.video-3d-stage-controls input[type=range]{width:100%;accent-color:#69baff}
