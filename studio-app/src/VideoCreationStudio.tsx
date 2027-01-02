@@ -5,6 +5,8 @@ import UniversalSceneViewport, { type SceneAsset, type TransformMode, type Trans
 type Scene = { id: string; name: string; duration: number }
 type StudioAsset = SceneAsset & { localBlobId?: string }
 type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]>; paths?: Record<string, {time:number;x:number;y:number;z:number}[]> }
+type EditorSnapshot = { assets: StudioAsset[]; keyframes: Record<string, TransformKeyframe[]>; paths: Record<string, BezierPathPoint[]>; sceneSettings: typeof defaultSceneSettings }
+const defaultSceneSettings = {background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true,showStairs:false}
 const MODEL_DB = 'kenneth-ai-local-3d-assets'
 function openModelDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -76,7 +78,17 @@ export default function VideoCreationStudio() {
   const [motionPreset, setMotionPreset] = useState<'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'>('none')
   const [motionPlaying, setMotionPlaying] = useState(false)
   const [motionSpeed, setMotionSpeed] = useState(1)
-  const [sceneSettings, setSceneSettings] = useState({background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true,showStairs:false})
+  const [sceneSettings, setSceneSettings] = useState(defaultSceneSettings)
+  const undoStackRef = useRef<EditorSnapshot[]>([])
+  const redoStackRef = useRef<EditorSnapshot[]>([])
+  const lastTransformHistoryRef = useRef(0)
+  const [, setHistoryVersion] = useState(0)
+  const captureSnapshot = (): EditorSnapshot => ({ assets: assets.map(item=>({...item})), keyframes: JSON.parse(JSON.stringify(keyframes)), paths: JSON.parse(JSON.stringify(paths)), sceneSettings: {...sceneSettings} })
+  const recordHistory = () => { undoStackRef.current.push(captureSnapshot()); if(undoStackRef.current.length>60) undoStackRef.current.shift(); redoStackRef.current=[]; setHistoryVersion(v=>v+1) }
+  const recordTransformHistory = () => { const now=Date.now(); if(now-lastTransformHistoryRef.current>350){recordHistory();lastTransformHistoryRef.current=now} }
+  const applySnapshot = (snapshot: EditorSnapshot) => { setAssets(snapshot.assets);setKeyframes(snapshot.keyframes);setPaths(snapshot.paths);setSceneSettings(snapshot.sceneSettings);setHistoryVersion(v=>v+1) }
+  const undo = () => { const previous=undoStackRef.current.pop(); if(!previous)return;redoStackRef.current.push(captureSnapshot());applySnapshot(previous);setStatus('Dernière modification annulée.') }
+  const redo = () => { const next=redoStackRef.current.pop(); if(!next)return;undoStackRef.current.push(captureSnapshot());applySnapshot(next);setStatus('Modification rétablie.') }
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
   const [assetSearch, setAssetSearch] = useState('')
   const [assetFilter, setAssetFilter] = useState<'all'|'character'|'environment'|'object'>('all')
@@ -144,6 +156,7 @@ export default function VideoCreationStudio() {
         rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1,
         positionX: assets.length * 2.5, positionY: 0, positionZ: 0, visible: true,
       }
+      recordHistory()
       setAssets(current => [...current, item])
       setActiveAsset(item.id)
       setLibraryOpen(false)
@@ -161,6 +174,7 @@ export default function VideoCreationStudio() {
       rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1,
       positionX: assets.length * 2.5, positionY: 0, positionZ: 0, visible: true,
     }
+    recordHistory()
     setAssets(current => [...current, item])
     setActiveAsset(item.id)
     setLibraryOpen(false)
@@ -202,10 +216,12 @@ export default function VideoCreationStudio() {
   }
 
   function updateSelected(patch: Partial<SceneAsset>) {
+    recordHistory()
     setAssets(current => current.map(asset => asset.id === activeAsset ? { ...asset, ...patch } : asset))
   }
 
   function duplicateAsset(asset: SceneAsset) {
+    recordHistory()
     const copy: SceneAsset = { ...asset, id: crypto.randomUUID(), name: asset.name + ' (copie)', positionX: asset.positionX + 1.5, visible: true }
     setAssets(current => [...current, copy])
     setActiveAsset(copy.id)
@@ -213,12 +229,15 @@ export default function VideoCreationStudio() {
   }
 
   function removeAsset(id: string) {
+    recordHistory()
     const target = assets.find(asset => asset.id === id)
     const sharedLocalCopy = target && assets.some(asset => asset.id !== id && asset.localBlobId === target.localBlobId)
     const sharedObjectUrl = target && assets.some(asset => asset.id !== id && asset.url === target.url)
     if (target?.localBlobId && !sharedLocalCopy) void deleteLocalModel(target.localBlobId)
     if (target?.url.startsWith('blob:') && !sharedObjectUrl) URL.revokeObjectURL(target.url)
     setAssets(current => current.filter(asset => asset.id !== id))
+    setKeyframes(current=>{const next={...current};delete next[id];return next})
+    setPaths(current=>{const next={...current};delete next[id];return next})
     if (activeAsset === id) setActiveAsset('')
     setStatus((target?.name || 'Élément') + ' supprimé de la scène.')
   }
@@ -268,6 +287,20 @@ export default function VideoCreationStudio() {
     updateSelected({ rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, positionX: 0, positionY: 0, positionZ: 0 })
   }
 
+  function resetEntireScene() {
+    recordHistory()
+    setAssets(current=>current.map(item=>({...item,positionX:0,positionY:0,positionZ:0,rotationX:0,rotationY:0,rotationZ:0,scale:1,visible:true})))
+    setKeyframes({})
+    setPaths({})
+    setPathEnabled(false)
+    setPlayhead(0)
+    setTimelinePlaying(false)
+    setMotionPlaying(false)
+    setMotionPreset('none')
+    setSceneSettings({...defaultSceneSettings})
+    setStatus('Scène réinitialisée : objets conservés, transformations et animations remises à zéro.')
+  }
+
   return <section className="creation-studio">
     <div className="page-heading creation-heading">
       <div className="eyebrow">KENNETH AI · VIRTUAL PRODUCTION</div>
@@ -297,6 +330,12 @@ export default function VideoCreationStudio() {
     <div className="creation-workspace">
       <div className="creation-stage-panel">
         <div className="creation-stage-top"><div><span className="eyebrow">SCÈNE ACTIVE</span><b>{scenes.find(scene => scene.id === activeScene)?.name}</b></div><span className="creation-quality">ESPACE 3D COMMUN</span></div>
+        <div className="creation-history-toolbar" aria-label="Historique des modifications">
+          <button className="button-quiet" disabled={!undoStackRef.current.length} onClick={undo}>↶ Annuler</button>
+          <button className="button-quiet" disabled={!redoStackRef.current.length} onClick={redo}>↷ Rétablir</button>
+          <button className="button-quiet" disabled={!selected} onClick={()=>selected&&removeAsset(selected.id)}>✕ Supprimer l'objet</button>
+          <button className="creation-danger" disabled={!assets.length} onClick={resetEntireScene}>⟲ Tout réinitialiser</button>
+        </div>
         <div className="creation-transform-toolbar" aria-label="Outils de transformation">
           <span>OUTIL</span>
           <button className={transformMode === 'translate' ? 'active' : ''} disabled={!selected} onClick={() => setTransformMode('translate')}>↔ Déplacer</button>
@@ -309,7 +348,7 @@ export default function VideoCreationStudio() {
             <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={id => { setActiveAsset(id); setAnimationName('—'); setAnimationPlaying(false) }}
               animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} keyframes={keyframes} playhead={playhead} paths={paths} pathEnabled={pathEnabled} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
               onAnimationsLoaded={(id, names) => setAnimationCatalog(current => ({ ...current, [id]: names }))}
-              onTransform={(id, values) => setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset))}
+              onTransform={(id, values) => { recordTransformHistory(); setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset)) }}
               onLoadError={name => setStatus('Impossible de charger ' + name + '. Vérifiez le lien GLB et son accès CORS.')}/>}
         </div>
         {selected && <div className="creation-motion-panel">
