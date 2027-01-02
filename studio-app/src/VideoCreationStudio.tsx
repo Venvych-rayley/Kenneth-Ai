@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import ModelLibrary from './ModelLibrary'
-import UniversalSceneViewport, { type SceneAsset, type TransformMode } from './UniversalSceneViewport'
+import UniversalSceneViewport, { type SceneAsset, type TransformMode, type TransformKeyframe } from './UniversalSceneViewport'
 
 type Scene = { id: string; name: string; duration: number }
 type StudioAsset = SceneAsset & { localBlobId?: string }
-type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string }
+type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]> }
 const MODEL_DB = 'kenneth-ai-local-3d-assets'
 function openModelDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -63,6 +63,8 @@ export default function VideoCreationStudio() {
   const [libraryOpen, setLibraryOpen] = useState(true)
   const [showCharacterWorkshop, setShowCharacterWorkshop] = useState(false)
   const [playhead, setPlayhead] = useState(0)
+  const [keyframes, setKeyframes] = useState<Record<string, TransformKeyframe[]>>(saved.keyframes || {})
+  const [timelinePlaying, setTimelinePlaying] = useState(false)
   const [transformMode, setTransformMode] = useState<TransformMode>('translate')
   const [animationCatalog, setAnimationCatalog] = useState<Record<string, string[]>>({})
   const [animationName, setAnimationName] = useState('—')
@@ -102,9 +104,9 @@ export default function VideoCreationStudio() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, assets, scenes, activeScene })) }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, assets, scenes, activeScene, keyframes })) }
     catch { setStatus('Sauvegarde automatique indisponible : stockage local saturé ou désactivé. Exportez votre projet en JSON.') }
-  }, [assets, scenes, activeScene])
+  }, [assets, scenes, activeScene, keyframes])
 
   async function importLocalModel(file?: File) {
     if (!file) return
@@ -159,6 +161,18 @@ export default function VideoCreationStudio() {
     setPlayhead(0)
   }
 
+  function addTransformKeyframe() {
+    if (!selected) return
+    const frame: TransformKeyframe = { time: Number(playhead.toFixed(2)), positionX:selected.positionX, positionY:selected.positionY, positionZ:selected.positionZ, rotationX:selected.rotationX, rotationY:selected.rotationY, rotationZ:selected.rotationZ, scale:selected.scale }
+    setKeyframes(current => ({ ...current, [selected.id]: [...(current[selected.id] || []).filter(item => Math.abs(item.time-frame.time)>0.015), frame].sort((a,b)=>a.time-b.time) }))
+    setStatus('Point-clé enregistré à '+frame.time.toFixed(2)+' s pour '+selected.name+'.')
+  }
+
+  function removeCurrentKeyframe() {
+    if (!selected) return
+    setKeyframes(current => ({ ...current, [selected.id]:(current[selected.id]||[]).filter(frame=>Math.abs(frame.time-playhead)>0.015) }))
+  }
+
   function updateSelected(patch: Partial<SceneAsset>) {
     setAssets(current => current.map(asset => asset.id === activeAsset ? { ...asset, ...patch } : asset))
   }
@@ -210,6 +224,7 @@ export default function VideoCreationStudio() {
       }))
       setAssets(normalized)
       setScenes(data.scenes)
+      setKeyframes(data.keyframes || {})
       setActiveScene(data.scenes[0]?.id || 'scene-1')
       setActiveAsset(normalized[0]?.id || '')
       setPlayhead(0)
@@ -263,7 +278,7 @@ export default function VideoCreationStudio() {
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
             <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={id => { setActiveAsset(id); setAnimationName('—'); setAnimationPlaying(false) }}
-              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
+              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} keyframes={keyframes} playhead={playhead} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
               onAnimationsLoaded={(id, names) => setAnimationCatalog(current => ({ ...current, [id]: names }))}
               onTransform={(id, values) => setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset))}
               onLoadError={name => setStatus('Impossible de charger ' + name + '. Vérifiez le lien GLB et son accès CORS.')}/>}
@@ -348,6 +363,12 @@ export default function VideoCreationStudio() {
       <div className="creation-timeline-head"><div><span className="eyebrow">SEQUENCER</span><h2>Scènes & chronologie</h2></div><button className="button-primary" onClick={addScene}>＋ Ajouter une scène</button></div>
       <div className="creation-scene-tabs">{scenes.map(scene => <button key={scene.id} className={activeScene === scene.id ? 'active' : ''} onClick={() => {setActiveScene(scene.id);setPlayhead(0)}}>{scene.name}</button>)}</div>
       <div className="creation-ruler"><label>Position de lecture <b>{playhead.toFixed(2)} s</b><input type="range" min="0" max={scenes.find(scene => scene.id === activeScene)?.duration ?? 10} step="0.01" value={playhead} onChange={event => setPlayhead(Number(event.target.value))}/></label></div>
+      <div className="creation-keyframe-bar">
+        <div><span className="eyebrow">ANIMATION TIMELINE</span><b>{selected ? selected.name : 'Sélectionnez un objet'} · {(keyframes[activeAsset]||[]).length} point(s)-clé</b></div>
+        <div className="creation-keyframe-actions"><button className="button-primary" disabled={!selected} onClick={addTransformKeyframe}>◆ Ajouter un point-clé</button><button className="button-quiet" disabled={!selected || !(keyframes[activeAsset]||[]).some(frame=>Math.abs(frame.time-playhead)<0.015)} onClick={removeCurrentKeyframe}>Supprimer à cette position</button><button className="button-quiet" onClick={()=>{setTimelinePlaying(v=>!v)}}>{timelinePlaying?'Ⅱ Pause':'▶ Lire la timeline'}</button></div>
+        <div className="creation-keyframe-dots">{(keyframes[activeAsset]||[]).map(frame=><button key={frame.time} title={frame.time.toFixed(2)+' s'} onClick={()=>setPlayhead(frame.time)} style={{left:(frame.time/(scenes.find(scene=>scene.id===activeScene)?.duration||10)*100)+'%'}}/> )}</div>
+        <small>Déplacez ou transformez l’objet dans la scène, placez la tête de lecture, puis ajoutez un point-clé. Les positions, rotations et tailles sont interpolées entre les points.</small>
+      </div>
       <div className="creation-track"><b>Décor</b><div><span/></div></div>
       <div className="creation-track"><b>Personnages</b><div><span style={{width: assets.length ? '55%' : '0%'}}/></div></div>
       <div className="creation-track"><b>Caméra & actions</b><div><span/></div></div>
