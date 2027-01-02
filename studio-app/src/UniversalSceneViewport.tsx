@@ -128,9 +128,20 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
     floor.receiveShadow = true
     floor.name = 'KennethSceneFloor'
     scene.add(floor)
+    floorRef.current = floor
     const grid = new THREE.GridHelper(100, 100, 0x536b91, 0x26364d)
     grid.position.y = 0
     scene.add(grid)
+    gridRef.current = grid
+    const stairs = new THREE.Group()
+    stairs.name = 'KennethProceduralStairs'
+    for (let i=0;i<8;i++) {
+      const step = new THREE.Mesh(new THREE.BoxGeometry(3,0.22,0.48),new THREE.MeshStandardMaterial({color:'#8b929e',roughness:0.88}))
+      step.position.set(0,0.11+i*0.22,-i*0.48)
+      step.castShadow = true; step.receiveShadow = true; stairs.add(step)
+    }
+    stairs.position.set(4,0,0); stairs.visible = settingsRef.current.showStairs
+    scene.add(stairs); stairsRef.current = stairs
     const axes = new THREE.AxesHelper(2.5)
     axes.position.set(0, 0.02, 0)
     scene.add(axes)
@@ -159,7 +170,28 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
       if (!active) return
       orbit.update()
       const delta = clock.getDelta()
-      rootsRef.current.forEach(item => item.mixer?.update(delta))
+      const elapsed = clock.elapsedTime
+      rootsRef.current.forEach((item, id) => {
+        item.mixer?.update(delta)
+        const m = motionRef.current
+        if (id !== m.assetId || !m.playing || m.preset === 'none') {
+          if (id === m.assetId) { item.root.position.copy(item.basePosition); item.root.rotation.copy(item.baseRotation) }
+          return
+        }
+        const t = elapsed * Math.max(0.05, m.speed), p = item.root.position, r = item.root.rotation
+        p.copy(item.basePosition); r.copy(item.baseRotation)
+        if (m.preset === 'walk') { p.y += Math.abs(Math.sin(t*8))*0.07; p.z += Math.sin(t*2)*0.12; r.z += Math.sin(t*8)*0.025 }
+        else if (m.preset === 'run') { p.y += Math.abs(Math.sin(t*12))*0.14; p.z += Math.sin(t*4)*0.35; r.x -= 0.08 }
+        else if (m.preset === 'jump') p.y += Math.max(0,Math.sin(t*2.5))*1.8
+        else if (m.preset === 'drive') { p.z += ((t*2)%20)-10; r.y += Math.sin(t*1.5)*0.035 }
+        else if (m.preset === 'drift') { p.z += ((t*2)%20)-10; r.y += Math.sin(t*5)*0.32; r.z += Math.sin(t*5)*0.08 }
+        else if (m.preset === 'stunt') { p.y += Math.abs(Math.sin(t*2))*1.5; r.z += t*2.8; r.x += Math.sin(t*2)*0.35 }
+        else if (m.preset === 'fly') { p.y += Math.sin(t*2)*0.35; p.z += Math.sin(t)*1.5; r.x += Math.sin(t)*0.08 }
+        else if (m.preset === 'float') { p.y += Math.sin(t*1.8)*0.35; r.y += Math.sin(t)*0.12 }
+        else if (m.preset === 'bounce') p.y += Math.abs(Math.sin(t*3))*0.9
+        else if (m.preset === 'spin') r.y += t*1.6
+        else if (m.preset === 'orbit') { p.x += Math.cos(t)*2; p.z += Math.sin(t)*2 }
+      })
       renderer.render(scene, camera)
       frame = requestAnimationFrame(render)
     }
@@ -187,6 +219,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
       renderer.dispose()
       renderer.domElement.remove()
       sceneRef.current = null
+      floorRef.current = null; gridRef.current = null; stairsRef.current = null
       transformRef.current = null
       orbitRef.current = null
     }
@@ -210,6 +243,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
         existing.root.position.set(asset.positionX, asset.positionY, asset.positionZ)
         existing.root.rotation.set(THREE.MathUtils.degToRad(asset.rotationX), THREE.MathUtils.degToRad(asset.rotationY), THREE.MathUtils.degToRad(asset.rotationZ))
         existing.root.scale.setScalar(asset.scale)
+        existing.basePosition.copy(existing.root.position); existing.baseRotation.copy(existing.root.rotation)
         existing.root.visible = asset.visible !== false
         return
       }
