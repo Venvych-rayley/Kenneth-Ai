@@ -68,6 +68,10 @@ export default function VideoCreationStudio() {
   const [animationName, setAnimationName] = useState('—')
   const [animationPlaying, setAnimationPlaying] = useState(false)
   const [animationSpeed, setAnimationSpeed] = useState(1)
+  const [motionPreset, setMotionPreset] = useState<'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'>('none')
+  const [motionPlaying, setMotionPlaying] = useState(false)
+  const [motionSpeed, setMotionSpeed] = useState(1)
+  const [sceneSettings, setSceneSettings] = useState({background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true})
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
   const [assetSearch, setAssetSearch] = useState('')
   const [assetFilter, setAssetFilter] = useState<'all'|'character'|'environment'|'object'>('all')
@@ -259,7 +263,7 @@ export default function VideoCreationStudio() {
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
             <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={id => { setActiveAsset(id); setAnimationName('—'); setAnimationPlaying(false) }}
-              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed}
+              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
               onAnimationsLoaded={(id, names) => setAnimationCatalog(current => ({ ...current, [id]: names }))}
               onTransform={(id, values) => setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset))}
               onLoadError={name => setStatus('Impossible de charger ' + name + '. Vérifiez le lien GLB et son accès CORS.')}/>}
@@ -284,6 +288,23 @@ export default function VideoCreationStudio() {
             <small>{selectedAnimations.length} animation(s) détectée(s) dans ce modèle 3D.</small>
           </> : <p className="muted">Aucune animation intégrée détectée pour cet élément. Choisissez un personnage GLB riggé et animé pour tester les mouvements.</p>}
         </div>}
+        <div className="creation-stage-tools">
+          <section className="creation-stage-settings">
+            <div className="creation-motion-heading"><span className="eyebrow">ENVIRONNEMENT</span><b>Arrière-plan & terrain</b></div>
+            <label>Couleur du ciel / fond <input type="color" value={sceneSettings.background} onChange={event=>setSceneSettings(v=>({...v,background:event.target.value}))}/></label>
+            <label>Type de sol <select value={sceneSettings.floorStyle} onChange={event=>setSceneSettings(v=>({...v,floorStyle:event.target.value as typeof v.floorStyle,floorColor:event.target.value==='grass'?'#416b3b':event.target.value==='sand'?'#b69a68':event.target.value==='water'?'#246b91':event.target.value==='dark'?'#10131b':'#26364d'}))}><option value="concrete">Béton</option><option value="grass">Herbe</option><option value="sand">Sable</option><option value="water">Eau (surface visuelle)</option><option value="dark">Sol sombre</option></select></label>
+            <label>Couleur du sol <input type="color" value={sceneSettings.floorColor} onChange={event=>setSceneSettings(v=>({...v,floorColor:event.target.value}))}/></label>
+            <div className="creation-stage-toggles"><label><input type="checkbox" checked={sceneSettings.showGround} onChange={event=>setSceneSettings(v=>({...v,showGround:event.target.checked}))}/> Afficher le sol</label><label><input type="checkbox" checked={sceneSettings.showGrid} onChange={event=>setSceneSettings(v=>({...v,showGrid:event.target.checked}))}/> Afficher la grille</label></div>
+            <small>Le sol est actuellement un grand plan. L’eau est une surface visuelle, pas une simulation physique.</small>
+          </section>
+          <section className="creation-stage-settings">
+            <div className="creation-motion-heading"><span className="eyebrow">MOTION ENGINE</span><b>Mouvements de l’objet sélectionné</b></div>
+            <label>Action <select value={motionPreset} onChange={event=>{setMotionPreset(event.target.value as typeof motionPreset);setMotionPlaying(false)}}><option value="none">Aucun mouvement</option><option value="walk">Marche (mouvement global)</option><option value="run">Course (mouvement global)</option><option value="jump">Saut</option><option value="drive">Conduite / déplacement</option><option value="drift">Dérapage</option><option value="stunt">Cascade / tonneau</option><option value="fly">Vol / trajectoire aérienne</option><option value="float">Flottement</option><option value="bounce">Rebond</option><option value="spin">Rotation continue</option><option value="orbit">Trajectoire circulaire</option></select></label>
+            <label>Vitesse <strong>{motionSpeed.toFixed(1)}×</strong><input type="range" min="0.1" max="3" step="0.1" value={motionSpeed} onChange={event=>setMotionSpeed(Number(event.target.value))}/></label>
+            <div className="creation-motion-actions"><button className="button-primary" disabled={!selected||motionPreset==='none'} onClick={()=>setMotionPlaying(true)}>▶ Lire</button><button className="button-quiet" disabled={!motionPlaying} onClick={()=>setMotionPlaying(false)}>Ⅱ Pause</button><button className="button-quiet" onClick={()=>{setMotionPlaying(false);setMotionPreset('none')}}>■ Réinitialiser</button></div>
+            <small>Ces actions déplacent et orientent le modèle entier. Pour une marche articulée, utilisez un modèle riggé avec animation intégrée.</small>
+          </section>
+        </div>
         <div className="creation-stage-footer"><span>{assets.length} élément(s) dans la scène</span><span>{selected ? 'Sélection : ' + selected.name : 'Aucun élément sélectionné'}</span></div>
       </div>
 
