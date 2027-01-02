@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react'
+
+type CharacterShape={height:number;build:number;shoulders:number;waist:number;head:number;arms:number;legs:number}
+type CharacterStyle={skin:string;outfit:string;hair:string}
+type Runtime={update:(shape:CharacterShape,style:CharacterStyle)=>void;dispose:()=>void}
+
+export default function CharacterStudio(){
+  const host=useRef<HTMLDivElement>(null)
+  const runtime=useRef<Runtime|null>(null)
+  const [shape,setShape]=useState<CharacterShape>({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50})
+  const [style,setStyle]=useState<CharacterStyle>({skin:'#b98262',outfit:'#273b66',hair:'#20202a'})
+  const [status,setStatus]=useState('Préparation du studio 3D…')
+  const [tab,setTab]=useState<'body'|'face'|'clothes'>('body')
+  useEffect(()=>{
+    let cancelled=false
+    const start=async()=>{
+      try{
+        const THREE_URL='https://esm.sh/three@0.180.0'
+        const CONTROLS_URL='https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js'
+        const THREE:any=await import(/* @vite-ignore */ THREE_URL)
+        const controlsModule:any=await import(/* @vite-ignore */ CONTROLS_URL)
+        if(cancelled||!host.current)return
+        const root=host.current
+        const scene=new THREE.Scene();scene.background=new THREE.Color('#101a2b')
+        const camera=new THREE.PerspectiveCamera(34,root.clientWidth/390,.1,100);camera.position.set(0,1.35,5.8)
+        const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(root.clientWidth,390);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;root.replaceChildren(renderer.domElement)
+        const orbit=new controlsModule.OrbitControls(camera,renderer.domElement);orbit.target.set(0,1.15,0);orbit.enableDamping=true;orbit.minDistance=2.7;orbit.maxDistance=9;orbit.maxPolarAngle=Math.PI*.92
+        scene.add(new THREE.HemisphereLight(0xc9ddff,0x293044,2))
+        const key=new THREE.DirectionalLight(0xffe3c5,3.2);key.position.set(3,5,4);key.castShadow=true;scene.add(key)
+        const rim=new THREE.DirectionalLight(0x6c9dff,2.1);rim.position.set(-4,3,-3);scene.add(rim)
+        const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshStandardMaterial({color:'#1a2638',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor)
+        const character=new THREE.Group();scene.add(character)
+        const mats:any={}
+        const material=(name:string,color:string,roughness=.72)=>{if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color,roughness});return mats[name]}
+        const sphere=(parent:any,name:string,pos:number[],scale:number[],mat:any)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+        const capsule=(parent:any,name:string,a:number[],b:number[],radius:number,mat:any)=>{const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(bv,av);const m=new THREE.Mesh(new THREE.CapsuleGeometry(radius,Math.max(.01,d.length()-radius*2),8,16),mat);m.name=name;m.position.copy(av).add(bv).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;parent.add(m);return m}
+        const build=(s:CharacterShape,st:CharacterStyle)=>{
+          character.clear()
+          const skin=material('skin',st.skin,.6),cloth=material('cloth',st.outfit,.82),hair=material('hair',st.hair,.5),dark=material('detail','#171b26',.4),shoe=material('shoe','#171a22',.7)
+          const h=s.height/100,bulk=.82+s.build/250,shoulder=.78+s.shoulders/160,waist=.72+s.waist/180,head=.88+s.head/250,limb=.85+s.arms/300,leg=.85+s.legs/300
+          const y= h
+          sphere(character,'pelvis',[0,1.02*y,0],[.30*waist*bulk,.25*bulk,.19*bulk],cloth)
+          sphere(character,'torso',[0,1.42*y,0],[.39*shoulder*bulk,.52*y,.22*bulk],cloth)
+          sphere(character,'chest',[0,1.58*y,.015],[.40*shoulder*bulk,.30*y,.23*bulk],cloth)
+          capsule(character,'neck',[0,1.76*y,0],[0,1.91*y,0],.085,skin)
+          sphere(character,'head',[0,2.08*y,0],[.205*head,.265*head,.19*head],skin)
+          sphere(character,'haircap',[0,2.25*y,-.005],[.215*head,.14*head,.20*head],hair)
+          sphere(character,'fringe',[0,2.20*y,.145*head],[.19*head,.075*head,.07*head],hair)
+          for(const side of [-1,1]){
+            sphere(character,'ear',[side*.205*head,2.08*y,0],[.045,.075,.035],skin)
+            sphere(character,'eye',[side*.082*head,2.105*y,.17*head],[.027,.018,.012],dark)
+            sphere(character,'shoulder',[side*.43*shoulder*bulk,1.66*y,0],[.16*limb,.17*limb,.16*limb],cloth)
+            capsule(character,'upper-arm',[side*.46*shoulder*bulk,1.62*y,0],[side*.78*shoulder*limb,1.35*y,0],.105*limb,cloth)
+            sphere(character,'elbow',[side*.78*shoulder*limb,1.35*y,0],[.095,.095,.095],skin)
+            capsule(character,'forearm',[side*.78*shoulder*limb,1.35*y,0],[side*1.00*shoulder*limb,1.10*y,.015],.085*limb,skin)
+            sphere(character,'hand',[side*1.025*shoulder*limb,1.04*y,.015],[.075,.11,.055],skin)
+            sphere(character,'hip',[side*.17*waist*bulk,.93*y,0],[.16*bulk,.20*y,.17*bulk],cloth)
+            capsule(character,'thigh',[side*.17*waist*bulk,.88*y,0],[side*.19*leg,.48*y,0],.13*leg,cloth)
+            sphere(character,'knee',[side*.19*leg,.46*y,0],[.12,.12,.12],skin)
+            capsule(character,'shin',[side*.19*leg,.43*y,0],[side*.20*leg,.10*y,.015],.09*leg,skin)
+            sphere(character,'boot',[side*.20*leg,.07*y,.07],[.12,.075,.22],shoe)
+          }
+          // subtle seams and belt
+          sphere(character,'belt',[0,1.10*y,.005],[.29*waist*bulk,.045,.205],dark)
+          character.position.y=-.03
+        }
+        build({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50},{skin:'#b98262',outfit:'#273b66',hair:'#20202a'})
+        let frame=0
+        const animate=()=>{if(cancelled)return;frame=requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}
+        animate()
+        const resize=()=>{if(!host.current)return;const w=host.current.clientWidth;camera.aspect=w/390;camera.updateProjectionMatrix();renderer.setSize(w,390)}
+        window.addEventListener('resize',resize)
+        runtime.current={update:(s,st)=>build(s,st),dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);orbit.dispose();renderer.dispose();root.replaceChildren()}}
+        setStatus('Mannequin 3D prêt · faites glisser pour tourner')
+      }catch(e){setStatus('Le moteur 3D ne se charge pas. Vérifiez la connexion internet puis rechargez le studio.')}
+    }
+    start()
+    return()=>{cancelled=true;runtime.current?.dispose();runtime.current=null}
+  },[])
+  useEffect(()=>{runtime.current?.update(shape,style)},[shape,style])
+  const slider=(key:keyof CharacterShape,label:string,min=0,max=100)=><label className="character-slider">{label}<b>{shape[key]}%</b><input type="range" min={min} max={max} value={shape[key]} onChange={e=>setShape(p=>({...p,[key]:+e.target.value}))}/></label>
+  return <section className="character-studio">
+    <header className="character-studio-head"><div><b>✧ KENNETH CHARACTER STUDIO</b><small>Atelier de création de personnages 3D</small></div><span>3D · interactif</span></header>
+    <div ref={host} className="character-viewport" aria-label="Mannequin humain 3D manipulable"/>
+    <p className="character-status">{status}</p>
+    <div className="character-tabs"><button className={tab==='body'?'active':''} onClick={()=>setTab('body')}>Corps</button><button className={tab==='face'?'active':''} onClick={()=>setTab('face')}>Visage</button><button className={tab==='clothes'?'active':''} onClick={()=>setTab('clothes')}>Apparence</button></div>
+    {tab==='body'&&<div className="character-controls">{slider('height','Taille')}{slider('build','Masse corporelle')}{slider('shoulders','Largeur des épaules')}{slider('waist','Largeur du bassin')}{slider('arms','Volume des bras')}{slider('legs','Volume des jambes')}</div>}
+    {tab==='face'&&<div className="character-controls">{slider('head','Volume de la tête') }<label className="character-slider">Teint de peau<input type="color" value={style.skin} onChange={e=>setStyle(p=>({...p,skin:e.target.value}))}/></label><label className="character-slider">Couleur des cheveux<input type="color" value={style.hair} onChange={e=>setStyle(p=>({...p,hair:e.target.value}))}/></label><p className="character-note">Les formes détaillées du visage, les coiffures et les expressions avancées seront ajoutées dans les prochaines étapes.</p></div>}
+    {tab==='clothes'&&<div className="character-controls"><label className="character-slider">Couleur de la tenue<input type="color" value={style.outfit} onChange={e=>setStyle(p=>({...p,outfit:e.target.value}))}/></label><p className="character-note">Base de mannequin avec tenue ajustable. Les vêtements séparés, chaussures, armures et accessoires seront ajoutés ensuite.</p></div>}
+    <div className="character-actions"><button type="button" onClick={()=>{setShape({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50});setStyle({skin:'#b98262',outfit:'#273b66',hair:'#20202a'})}}>Réinitialiser le personnage</button><small>Tourner : glisser · Zoom : pincer ou molette</small></div>
+    <p className="character-note">Prototype initial : mannequin 3D procédural manipulable. Le photoréalisme, le rigging complet et l'export animé nécessitent des modèles et systèmes spécialisés supplémentaires.</p>
+  </section>
+}
