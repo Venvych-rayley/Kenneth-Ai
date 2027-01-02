@@ -1344,3 +1344,13 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .creation-history-toolbar button:disabled{opacity:.35;cursor:not-allowed}
 .creation-history-toolbar .creation-danger{border:1px solid #87505c;border-radius:9px;background:#38202c;color:#ffdce2}
 @media(max-width:650px){.creation-history-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.creation-history-toolbar button{width:100%;min-height:40px}}
+
+
+/* HD / UHD export and character-layer color controls */
+.video-layer-color-tools{display:grid;gap:9px;padding:12px;border:1px solid #35496a;border-radius:11px;background:#101b2c}
+.video-layer-color-tools>b{font-size:11px;color:#dce6fa}
+.video-layer-color-tools label{display:grid;gap:5px;color:#aebdd5;font-size:11px}
+.video-layer-color-tools input[type=range]{width:100%}
+.video-export-summary{grid-template-columns:1fr auto;gap:10px 16px}
+.video-export-summary b{font-variant-numeric:tabular-nums}
+@media(max-width:560px){.video-layer-color-tools{padding:10px}.video-export-summary{font-size:11px}}
