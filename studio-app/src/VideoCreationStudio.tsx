@@ -6,7 +6,7 @@ type Scene = { id: string; name: string; duration: number }
 type StudioAsset = SceneAsset & { localBlobId?: string }
 type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]>; paths?: Record<string, {time:number;x:number;y:number;z:number}[]> }
 type EditorSnapshot = { assets: StudioAsset[]; keyframes: Record<string, TransformKeyframe[]>; paths: Record<string, BezierPathPoint[]>; sceneSettings: typeof defaultSceneSettings }
-const defaultSceneSettings = {background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true,showStairs:false}
+const defaultSceneSettings = {background:'#0a1220',backgroundImage:'',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark'|'asphalt',showGround:true,showGrid:true,showStairs:false}
 const MODEL_DB = 'kenneth-ai-local-3d-assets'
 function openModelDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -190,6 +190,7 @@ export default function VideoCreationStudio() {
 
   function addBezierPathPoint() {
     if (!selected) return
+    recordHistory()
     const point: BezierPathPoint = { time:Number(playhead.toFixed(2)), x:selected.positionX, y:selected.positionY, z:selected.positionZ }
     setPaths(current => {
       const existing=(current[selected.id]||[]).filter(item=>Math.abs(item.time-point.time)>0.015)
@@ -200,11 +201,13 @@ export default function VideoCreationStudio() {
   }
   function removeBezierPathPoint() {
     if (!selected) return
+    recordHistory()
     setPaths(current => ({ ...current, [selected.id]:(current[selected.id]||[]).filter(point=>Math.abs(point.time-playhead)>0.015) }))
   }
 
   function addTransformKeyframe() {
     if (!selected) return
+    recordHistory()
     const frame: TransformKeyframe = { easing:keyframeEasing, time: Number(playhead.toFixed(2)), positionX:selected.positionX, positionY:selected.positionY, positionZ:selected.positionZ, rotationX:selected.rotationX, rotationY:selected.rotationY, rotationZ:selected.rotationZ, scale:selected.scale }
     setKeyframes(current => ({ ...current, [selected.id]: [...(current[selected.id] || []).filter(item => Math.abs(item.time-frame.time)>0.015), frame].sort((a,b)=>a.time-b.time) }))
     setStatus('Point-clé enregistré à '+frame.time.toFixed(2)+' s pour '+selected.name+'.')
@@ -212,8 +215,11 @@ export default function VideoCreationStudio() {
 
   function removeCurrentKeyframe() {
     if (!selected) return
+    recordHistory()
     setKeyframes(current => ({ ...current, [selected.id]:(current[selected.id]||[]).filter(frame=>Math.abs(frame.time-playhead)>0.015) }))
   }
+
+  function updateSceneSettings(patch: Partial<typeof defaultSceneSettings>) { recordHistory(); setSceneSettings(current=>({...current,...patch})) }
 
   function updateSelected(patch: Partial<SceneAsset>) {
     recordHistory()
@@ -231,10 +237,7 @@ export default function VideoCreationStudio() {
   function removeAsset(id: string) {
     recordHistory()
     const target = assets.find(asset => asset.id === id)
-    const sharedLocalCopy = target && assets.some(asset => asset.id !== id && asset.localBlobId === target.localBlobId)
-    const sharedObjectUrl = target && assets.some(asset => asset.id !== id && asset.url === target.url)
-    if (target?.localBlobId && !sharedLocalCopy) void deleteLocalModel(target.localBlobId)
-    if (target?.url.startsWith('blob:') && !sharedObjectUrl) URL.revokeObjectURL(target.url)
+    // Keep local model bytes and object URLs available so Undo can restore this item.
     setAssets(current => current.filter(asset => asset.id !== id))
     setKeyframes(current=>{const next={...current};delete next[id];return next})
     setPaths(current=>{const next={...current};delete next[id];return next})
@@ -374,11 +377,12 @@ export default function VideoCreationStudio() {
         <div className="creation-stage-tools">
           <section className="creation-stage-settings">
             <div className="creation-motion-heading"><span className="eyebrow">ENVIRONNEMENT</span><b>Arrière-plan & terrain</b></div>
-            <label>Couleur du ciel / fond <input type="color" value={sceneSettings.background} onChange={event=>setSceneSettings(v=>({...v,background:event.target.value}))}/></label>
-            <label>Type de sol <select value={sceneSettings.floorStyle} onChange={event=>setSceneSettings(v=>({...v,floorStyle:event.target.value as typeof v.floorStyle,floorColor:event.target.value==='grass'?'#416b3b':event.target.value==='sand'?'#b69a68':event.target.value==='water'?'#246b91':event.target.value==='dark'?'#10131b':'#26364d'}))}><option value="concrete">Béton</option><option value="grass">Herbe</option><option value="sand">Sable</option><option value="water">Eau (surface visuelle)</option><option value="dark">Sol sombre</option></select></label>
-            <label>Couleur du sol <input type="color" value={sceneSettings.floorColor} onChange={event=>setSceneSettings(v=>({...v,floorColor:event.target.value}))}/></label>
-            <div className="creation-stage-toggles"><label><input type="checkbox" checked={sceneSettings.showGround} onChange={event=>setSceneSettings(v=>({...v,showGround:event.target.checked}))}/> Afficher le sol</label><label><input type="checkbox" checked={sceneSettings.showGrid} onChange={event=>setSceneSettings(v=>({...v,showGrid:event.target.checked}))}/> Afficher la grille</label><label><input type="checkbox" checked={sceneSettings.showStairs} onChange={event=>setSceneSettings(v=>({...v,showStairs:event.target.checked}))}/> Ajouter un escalier</label></div>
-            <small>Le sol est actuellement un grand plan. L’eau est une surface visuelle, pas une simulation physique.</small>
+            <label>Couleur du ciel / fond <input type="color" value={sceneSettings.background} onChange={event=>updateSceneSettings({background:event.target.value})}/></label>
+            <label>Type de sol <select value={sceneSettings.floorStyle} onChange={event=>{const style=event.target.value as typeof sceneSettings.floorStyle;updateSceneSettings({floorStyle:style,floorColor:style==='grass'?'#416b3b':style==='sand'?'#b69a68':style==='water'?'#246b91':style==='dark'?'#10131b':style==='asphalt'?'#30343a':'#26364d'})}}><option value="concrete">Béton</option><option value="asphalt">Asphalte / route</option><option value="grass">Herbe</option><option value="sand">Sable</option><option value="water">Eau (surface visuelle)</option><option value="dark">Sol sombre</option></select></label>
+            <label>Décor photographique <select value={sceneSettings.backgroundImage||''} onChange={event=>updateSceneSettings({backgroundImage:event.target.value})}><option value="">Aucune image (fond 3D)</option><option value="https://images.unsplash.com/photo-1449824913935-59a10b8d2000?w=1600&q=85">Rue urbaine réaliste</option><option value="https://images.unsplash.com/photo-1480714378408-67cf0d13bc1b?w=1600&q=85">Ville et immeubles</option><option value="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?w=1600&q=85">Lac et montagnes</option><option value="https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=1600&q=85">Forêt naturelle</option><option value="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&q=85">Paysage désertique</option><option value="https://images.unsplash.com/photo-1518837695005-2083093ee35b?w=1600&q=85">Océan et plage</option></select></label>
+            <label>Couleur du sol <input type="color" value={sceneSettings.floorColor} onChange={event=>updateSceneSettings({floorColor:event.target.value})}/></label>
+            <div className="creation-stage-toggles"><label><input type="checkbox" checked={sceneSettings.showGround} onChange={event=>updateSceneSettings({showGround:event.target.checked})}/> Afficher le sol</label><label><input type="checkbox" checked={sceneSettings.showGrid} onChange={event=>updateSceneSettings({showGrid:event.target.checked})}/> Afficher la grille</label><label><input type="checkbox" checked={sceneSettings.showStairs} onChange={event=>updateSceneSettings({showStairs:event.target.checked})}/> Ajouter un escalier</label></div>
+            <small>Les décors photographiques sont des arrière-plans 2D de référence ; les modèles 3D restent manipulables devant l'image. Les textures et routes détaillées pourront être ajoutées séparément.</small>
           </section>
           <section className="creation-stage-settings">
             <div className="creation-motion-heading"><span className="eyebrow">MOTION ENGINE</span><b>Mouvements de l’objet sélectionné</b></div>
