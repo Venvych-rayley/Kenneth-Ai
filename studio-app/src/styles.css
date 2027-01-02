@@ -1208,3 +1208,13 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 @media(max-width:520px){.creation-library-panel,.creation-stage-panel,.creation-inspector,.creation-timeline{padding:12px}.creation-stage{min-height:250px}.creation-track{grid-template-columns:95px minmax(0,1fr);font-size:9px}.creation-model-grid{grid-template-columns:1fr}.creation-model-card model-viewer{height:240px}.creation-toolbar>*{flex:1 1 100%}}
 
 .creation-transform-controls{display:grid;gap:12px;padding:13px;border:1px solid #435887;border-radius:11px;background:#111d30}.creation-transform-heading{display:grid;gap:5px}.creation-transform-heading b{font-size:12px;color:#e9efff;overflow-wrap:anywhere}.creation-transform-controls label{display:grid;grid-template-columns:1fr auto;gap:7px;color:#b8c8e8;font-size:11px}.creation-transform-controls label strong{color:#fff;font-variant-numeric:tabular-nums}.creation-transform-controls input{grid-column:1/-1;width:100%;accent-color:#8995ff}.creation-transform-controls button{justify-self:start}
+
+
+/* Universal shared 3D scene viewport */
+.universal-scene-viewport{position:relative;width:100%;height:clamp(360px,58vh,720px);min-height:360px;overflow:hidden;border:1px solid #344765;border-radius:13px;background:#0a1220}
+.universal-scene-viewport canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.universal-scene-hint,.universal-scene-axis{position:absolute;z-index:2;top:12px;padding:7px 10px;border:1px solid #3b5074;border-radius:8px;background:#08111ddd;color:#c7d5f0;font-size:10px;pointer-events:none;backdrop-filter:blur(8px)}
+.universal-scene-hint{left:12px}.universal-scene-axis{right:12px;color:#a9baff}
+.creation-stage:has(.universal-scene-viewport){display:block;min-height:360px;padding:0;background:#0a1220}
+.creation-stage:has(.universal-scene-viewport) .universal-scene-viewport{border:0;border-radius:0}
+@media(max-width:600px){.universal-scene-viewport{height:54vh;min-height:330px}.universal-scene-hint{max-width:70%;line-height:1.4}.universal-scene-axis{font-size:9px}}
