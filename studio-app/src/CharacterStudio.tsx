@@ -120,7 +120,7 @@ export default function CharacterStudio(){
           if(st.outfitStyle==='formal'){capsule(character,'tie',[0,1.70*y,.22],[0,1.27*y,.22],.035,material('tie','#a52d35',.5))}if(st.outfitStyle==='armor'||st.outfitStyle==='fantasy'){for(const side of [-1,1])sphere(character,'armor-shoulder',[side*.43*shoulder*bulk,1.67*y,.015],[.19,.13,.20],material('armor','#9da9b9',.34));sphere(character,'chest-armor',[0,1.48*y,.22],[.27,.28,.07],material('armor-chest','#8d9bab',.3))}if(st.outfitStyle==='scifi'||st.archetype==='android'){sphere(character,'reactor',[0,1.48*y,.285],[.075,.075,.025],material('reactor','#40c8ff',.25))}if(st.archetype==='orc'||st.archetype==='hero'){for(const side of [-1,1])capsule(character,'horn',[side*.13,2.25*y,-.02],[side*.20,2.43*y,-.02],.045,material('horn','#ded6c3',.45))}
           character.position.y=-.03
         }
-        build({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50},{skin:'#b98262',outfit:'#273b66',hair:'#20202a'})
+        build({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50},{skin:'#b98262',outfit:'#273b66',hair:'#20202a',hairStyle:'short',outfitStyle:'casual',archetype:'human'})
         let frame=0
         const clock=new THREE.Clock();const animate=()=>{if(cancelled)return;frame=requestAnimationFrame(animate);const delta=clock.getDelta();if(mixer)mixer.update(delta);orbit.update();renderer.render(scene,camera)}
         animate()
