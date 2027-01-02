@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import ModelLibrary from './ModelLibrary'
-import UniversalSceneViewport, { type SceneAsset, type TransformMode, type TransformKeyframe } from './UniversalSceneViewport'
+import UniversalSceneViewport, { type SceneAsset, type TransformMode, type TransformKeyframe, type BezierPathPoint } from './UniversalSceneViewport'
 
 type Scene = { id: string; name: string; duration: number }
 type StudioAsset = SceneAsset & { localBlobId?: string }
-type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]> }
+type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string; keyframes?: Record<string, TransformKeyframe[]>; paths?: Record<string, {time:number;x:number;y:number;z:number}[]> }
 const MODEL_DB = 'kenneth-ai-local-3d-assets'
 function openModelDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -64,6 +64,8 @@ export default function VideoCreationStudio() {
   const [showCharacterWorkshop, setShowCharacterWorkshop] = useState(false)
   const [playhead, setPlayhead] = useState(0)
   const [keyframes, setKeyframes] = useState<Record<string, TransformKeyframe[]>>(saved.keyframes || {})
+  const [paths, setPaths] = useState<Record<string, BezierPathPoint[]>>(saved.paths || {})
+  const [pathEnabled, setPathEnabled] = useState(false)
   const [timelinePlaying, setTimelinePlaying] = useState(false)
   const [keyframeEasing, setKeyframeEasing] = useState<'linear'|'smooth'|'ease-in'|'ease-out'>('smooth')
   const [transformMode, setTransformMode] = useState<TransformMode>('translate')
@@ -105,9 +107,9 @@ export default function VideoCreationStudio() {
   }, [])
 
   useEffect(() => {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, assets, scenes, activeScene, keyframes })) }
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 3, assets, scenes, activeScene, keyframes, paths })) }
     catch { setStatus('Sauvegarde automatique indisponible : stockage local saturé ou désactivé. Exportez votre projet en JSON.') }
-  }, [assets, scenes, activeScene, keyframes])
+  }, [assets, scenes, activeScene, keyframes, paths])
 
   useEffect(() => {
     if (!timelinePlaying) return
@@ -172,6 +174,21 @@ export default function VideoCreationStudio() {
     setPlayhead(0)
   }
 
+  function addBezierPathPoint() {
+    if (!selected) return
+    const point: BezierPathPoint = { time:Number(playhead.toFixed(2)), x:selected.positionX, y:selected.positionY, z:selected.positionZ }
+    setPaths(current => {
+      const existing=(current[selected.id]||[]).filter(item=>Math.abs(item.time-point.time)>0.015)
+      return { ...current, [selected.id]:[...existing,point].sort((a,b)=>a.time-b.time) }
+    })
+    setPathEnabled(true)
+    setStatus('Point de trajectoire enregistré à '+point.time.toFixed(2)+' s.')
+  }
+  function removeBezierPathPoint() {
+    if (!selected) return
+    setPaths(current => ({ ...current, [selected.id]:(current[selected.id]||[]).filter(point=>Math.abs(point.time-playhead)>0.015) }))
+  }
+
   function addTransformKeyframe() {
     if (!selected) return
     const frame: TransformKeyframe = { easing:keyframeEasing, time: Number(playhead.toFixed(2)), positionX:selected.positionX, positionY:selected.positionY, positionZ:selected.positionZ, rotationX:selected.rotationX, rotationY:selected.rotationY, rotationZ:selected.rotationZ, scale:selected.scale }
@@ -207,7 +224,7 @@ export default function VideoCreationStudio() {
   }
 
   function saveProject(download = true) {
-    const project: ProjectData = { version: 2, assets, scenes, activeScene, keyframes }
+    const project: ProjectData = { version: 3, assets, scenes, activeScene, keyframes, paths }
     const json = JSON.stringify(project, null, 2)
     try { localStorage.setItem(STORAGE_KEY, json) } catch { /* JSON export remains available */ }
     if (download) {
@@ -236,6 +253,7 @@ export default function VideoCreationStudio() {
       setAssets(normalized)
       setScenes(data.scenes)
       setKeyframes(data.keyframes || {})
+      setPaths(data.paths || {})
       setActiveScene(data.scenes[0]?.id || 'scene-1')
       setActiveAsset(normalized[0]?.id || '')
       setPlayhead(0)
@@ -289,7 +307,7 @@ export default function VideoCreationStudio() {
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
             <UniversalSceneViewport assets={assets} selectedId={activeAsset} transformMode={transformMode} onSelect={id => { setActiveAsset(id); setAnimationName('—'); setAnimationPlaying(false) }}
-              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} keyframes={keyframes} playhead={playhead} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
+              animationName={animationName} animationPlaying={animationPlaying} animationSpeed={animationSpeed} keyframes={keyframes} playhead={playhead} paths={paths} pathEnabled={pathEnabled} motion={{assetId:activeAsset,preset:motionPreset,playing:motionPlaying,speed:motionSpeed}} sceneSettings={sceneSettings}
               onAnimationsLoaded={(id, names) => setAnimationCatalog(current => ({ ...current, [id]: names }))}
               onTransform={(id, values) => setAssets(current => current.map(asset => asset.id === id ? { ...asset, ...values } : asset))}
               onLoadError={name => setStatus('Impossible de charger ' + name + '. Vérifiez le lien GLB et son accès CORS.')}/>}
@@ -374,6 +392,16 @@ export default function VideoCreationStudio() {
       <div className="creation-timeline-head"><div><span className="eyebrow">SEQUENCER</span><h2>Scènes & chronologie</h2></div><button className="button-primary" onClick={addScene}>＋ Ajouter une scène</button></div>
       <div className="creation-scene-tabs">{scenes.map(scene => <button key={scene.id} className={activeScene === scene.id ? 'active' : ''} onClick={() => {setActiveScene(scene.id);setPlayhead(0)}}>{scene.name}</button>)}</div>
       <div className="creation-ruler"><label>Position de lecture <b>{playhead.toFixed(2)} s</b><input type="range" min="0" max={scenes.find(scene => scene.id === activeScene)?.duration ?? 10} step="0.01" value={playhead} onChange={event => setPlayhead(Number(event.target.value))}/></label></div>
+      <div className="creation-path-editor">
+        <div><b>TRAJECTOIRE BÉZIER 3D</b><small>Place l'objet dans la scène, puis ajoute un point à chaque position et à chaque instant.</small></div>
+        <div className="creation-path-actions">
+          <button className="button-primary" disabled={!selected} onClick={addBezierPathPoint}>＋ Ajouter un point de trajectoire</button>
+          <button className="button-quiet" disabled={!selected || !(paths[activeAsset]||[]).some(point=>Math.abs(point.time-playhead)<0.015)} onClick={removeBezierPathPoint}>Supprimer le point ici</button>
+          <button className={pathEnabled?'button-primary':'button-quiet'} disabled={!selected || (paths[activeAsset]||[]).length<2} onClick={()=>setPathEnabled(value=>!value)}>{pathEnabled?'✓ Suivre la trajectoire':'▶ Activer la trajectoire'}</button>
+          <button className="button-quiet" onClick={()=>{setPathEnabled(false);setPaths(current=>({...current,[activeAsset]:[]}))}} disabled={!selected || !(paths[activeAsset]||[]).length}>Effacer la trajectoire</button>
+        </div>
+        <small>{(paths[activeAsset]||[]).length} point(s) · Courbes Bézier cubiques · Orientation suivant la tangente · Enregistré dans le projet.</small>
+      </div>
       <div className="creation-keyframe-bar">
         <div><span className="eyebrow">ANIMATION TIMELINE</span><b>{selected ? selected.name : 'Sélectionnez un objet'} · {(keyframes[activeAsset]||[]).length} point(s)-clé</b></div>
         <div className="creation-keyframe-actions"><button className="button-primary" disabled={!selected} onClick={addTransformKeyframe}>◆ Ajouter un point-clé</button><button className="button-quiet" disabled={!selected || !(keyframes[activeAsset]||[]).some(frame=>Math.abs(frame.time-playhead)<0.015)} onClick={removeCurrentKeyframe}>Supprimer à cette position</button><button className="button-quiet" onClick={()=>{setTimelinePlaying(v=>!v)}}>{timelinePlaying?'Ⅱ Pause':'▶ Lire la timeline'}</button></div>
