@@ -2,11 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 
 type CharacterShape={height:number;build:number;shoulders:number;waist:number;head:number;arms:number;legs:number}
 type CharacterStyle={skin:string;outfit:string;hair:string}
-type Runtime={update:(shape:CharacterShape,style:CharacterStyle)=>void;dispose:()=>void}
+type Runtime={update:(shape:CharacterShape,style:CharacterStyle)=>void;loadModel:(url:string)=>void;play:(index:number)=>void;dispose:()=>void}
 
 export default function CharacterStudio(){
   const host=useRef<HTMLDivElement>(null)
   const runtime=useRef<Runtime|null>(null)
+  const fileInput=useRef<HTMLInputElement>(null)
+  const [modelName,setModelName]=useState('')
+  const [modelUrl,setModelUrl]=useState('')
+  const [animationNames,setAnimationNames]=useState<string[]>([])
+  const [selectedAnimation,setSelectedAnimation]=useState(-1)
   const [shape,setShape]=useState<CharacterShape>({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50})
   const [style,setStyle]=useState<CharacterStyle>({skin:'#b98262',outfit:'#273b66',hair:'#20202a'})
   const [status,setStatus]=useState('Préparation du studio 3D…')
@@ -19,6 +24,7 @@ export default function CharacterStudio(){
         const CONTROLS_URL='https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js'
         const THREE:any=await import(/* @vite-ignore */ THREE_URL)
         const controlsModule:any=await import(/* @vite-ignore */ CONTROLS_URL)
+        const loaderModule:any=await import(/* @vite-ignore */ 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js')
         if(cancelled||!host.current)return
         const root=host.current
         const scene=new THREE.Scene();scene.background=new THREE.Color('#101a2b')
@@ -30,6 +36,9 @@ export default function CharacterStudio(){
         const rim=new THREE.DirectionalLight(0x6c9dff,2.1);rim.position.set(-4,3,-3);scene.add(rim)
         const floor=new THREE.Mesh(new THREE.CircleGeometry(3.2,64),new THREE.MeshStandardMaterial({color:'#1a2638',roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.03;floor.receiveShadow=true;scene.add(floor)
         const character=new THREE.Group();scene.add(character)
+        const imported=new THREE.Group();scene.add(imported);imported.visible=false
+        let mixer:any=null,actions:any[]=[]
+        const loadModel=(modelUrl:string)=>{const loader=new loaderModule.GLTFLoader();loader.load(modelUrl,(gltf:any)=>{imported.clear();if(mixer)mixer.stopAllAction();actions=[];mixer=null;const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;model.scale.setScalar(2.35/max);model.position.y=1.15;model.traverse((o:any)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=Array.isArray(o.material)?o.material.map((m:any)=>m.clone()):o.material.clone()}}});imported.add(model);imported.visible=true;character.visible=false;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);actions=gltf.animations.map((clip:any)=>mixer.clipAction(clip));actions.forEach((a:any)=>a.play());setAnimationNames(gltf.animations.map((clip:any)=>clip.name||'Animation'));setSelectedAnimation(0)}else{setAnimationNames([]);setSelectedAnimation(-1)}setStatus('Personnage 3D importé · matériaux et textures du modèle conservés')},undefined,(err:any)=>setStatus('Impossible de charger ce modèle. Préférez un fichier GLB autonome avec textures intégrées.'))}
         const mats:any={}
         const material=(name:string,color:string,roughness=.72)=>{if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color,roughness});return mats[name]}
         const sphere=(parent:any,name:string,pos:number[],scale:number[],mat:any)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
@@ -66,11 +75,11 @@ export default function CharacterStudio(){
         }
         build({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50},{skin:'#b98262',outfit:'#273b66',hair:'#20202a'})
         let frame=0
-        const animate=()=>{if(cancelled)return;frame=requestAnimationFrame(animate);orbit.update();renderer.render(scene,camera)}
+        const clock=new THREE.Clock();const animate=()=>{if(cancelled)return;frame=requestAnimationFrame(animate);const delta=clock.getDelta();if(mixer)mixer.update(delta);orbit.update();renderer.render(scene,camera)}
         animate()
         const resize=()=>{if(!host.current)return;const w=host.current.clientWidth;camera.aspect=w/390;camera.updateProjectionMatrix();renderer.setSize(w,390)}
         window.addEventListener('resize',resize)
-        runtime.current={update:(s,st)=>build(s,st),dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);orbit.dispose();renderer.dispose();root.replaceChildren()}}
+        runtime.current={update:(s,st)=>{if(imported.visible){imported.scale.setScalar(s.height/100);return}build(s,st)},loadModel,play:(index)=>{if(!actions.length)return;actions.forEach((a:any)=>a.stop());if(index>=0&&actions[index])actions[index].reset().play()},dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);orbit.dispose();renderer.dispose();root.replaceChildren()}}
         setStatus('Mannequin 3D prêt · faites glisser pour tourner')
       }catch(e){setStatus('Le moteur 3D ne se charge pas. Vérifiez la connexion internet puis rechargez le studio.')}
     }
@@ -78,16 +87,21 @@ export default function CharacterStudio(){
     return()=>{cancelled=true;runtime.current?.dispose();runtime.current=null}
   },[])
   useEffect(()=>{runtime.current?.update(shape,style)},[shape,style])
+  useEffect(()=>{if(modelUrl)runtime.current?.loadModel(modelUrl)},[modelUrl])
+  useEffect(()=>()=>{if(modelUrl)URL.revokeObjectURL(modelUrl)},[modelUrl])
+  useEffect(()=>{runtime.current?.play(selectedAnimation)},[selectedAnimation])
   const slider=(key:keyof CharacterShape,label:string,min=0,max=100)=><label className="character-slider">{label}<b>{shape[key]}%</b><input type="range" min={min} max={max} value={shape[key]} onChange={e=>setShape(p=>({...p,[key]:+e.target.value}))}/></label>
   return <section className="character-studio">
     <header className="character-studio-head"><div><b>✧ KENNETH CHARACTER STUDIO</b><small>Atelier de création de personnages 3D</small></div><span>3D · interactif</span></header>
-    <div ref={host} className="character-viewport" aria-label="Mannequin humain 3D manipulable"/>
+    <div ref={host} className="character-viewport" aria-label="Personnage humain 3D manipulable"/>
+    <div className="character-import"><div><b>Personnage haute fidélité</b><small>Importer un modèle humain 3D GLB / glTF avec textures PBR</small></div><input ref={fileInput} hidden type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" onChange={e=>{const f=e.currentTarget.files?.[0];if(f){if(modelUrl)URL.revokeObjectURL(modelUrl);setModelName(f.name);setModelUrl(URL.createObjectURL(f));setStatus('Chargement du personnage détaillé…')}e.currentTarget.value=''}}/><button type="button" onClick={()=>fileInput.current?.click()}>Importer personnage 3D</button>{modelName&&<small>{modelName}</small>}<button type="button" className="character-secondary" onClick={()=>{if(modelUrl)URL.revokeObjectURL(modelUrl);setModelUrl('');setModelName('');setAnimationNames([]);setSelectedAnimation(-1);setStatus('Mannequin de base prêt')}}>Revenir au mannequin</button></div>
+    {animationNames.length>0&&<label className="character-slider">Animation intégrée au modèle<select value={selectedAnimation} onChange={e=>setSelectedAnimation(+e.target.value)}>{animationNames.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label>}
     <p className="character-status">{status}</p>
     <div className="character-tabs"><button className={tab==='body'?'active':''} onClick={()=>setTab('body')}>Corps</button><button className={tab==='face'?'active':''} onClick={()=>setTab('face')}>Visage</button><button className={tab==='clothes'?'active':''} onClick={()=>setTab('clothes')}>Apparence</button></div>
     {tab==='body'&&<div className="character-controls">{slider('height','Taille')}{slider('build','Masse corporelle')}{slider('shoulders','Largeur des épaules')}{slider('waist','Largeur du bassin')}{slider('arms','Volume des bras')}{slider('legs','Volume des jambes')}</div>}
-    {tab==='face'&&<div className="character-controls">{slider('head','Volume de la tête') }<label className="character-slider">Teint de peau<input type="color" value={style.skin} onChange={e=>setStyle(p=>({...p,skin:e.target.value}))}/></label><label className="character-slider">Couleur des cheveux<input type="color" value={style.hair} onChange={e=>setStyle(p=>({...p,hair:e.target.value}))}/></label><p className="character-note">Les formes détaillées du visage, les coiffures et les expressions avancées seront ajoutées dans les prochaines étapes.</p></div>}
-    {tab==='clothes'&&<div className="character-controls"><label className="character-slider">Couleur de la tenue<input type="color" value={style.outfit} onChange={e=>setStyle(p=>({...p,outfit:e.target.value}))}/></label><p className="character-note">Base de mannequin avec tenue ajustable. Les vêtements séparés, chaussures, armures et accessoires seront ajoutés ensuite.</p></div>}
+    {tab==='face'&&<div className="character-controls">{slider('head','Volume de la tête') }<label className="character-slider">Teint de peau<input type="color" value={style.skin} onChange={e=>setStyle(p=>({...p,skin:e.target.value}))}/></label><label className="character-slider">Couleur des cheveux<input type="color" value={style.hair} onChange={e=>setStyle(p=>({...p,hair:e.target.value}))}/></label><p className="character-note">Pour obtenir un rendu réellement hyperréaliste, importez un personnage humain haute résolution avec textures de peau, yeux, cheveux et détails du visage.</p></div>}
+    {tab==='clothes'&&<div className="character-controls"><label className="character-slider">Couleur de la tenue<input type="color" value={style.outfit} onChange={e=>setStyle(p=>({...p,outfit:e.target.value}))}/></label><p className="character-note">Les modèles GLB importés conservent leurs vêtements, accessoires, matériaux et textures. Les curseurs morphologiques avancés nécessitent un modèle équipé de blendshapes.</p></div>}
     <div className="character-actions"><button type="button" onClick={()=>{setShape({height:100,build:50,shoulders:50,waist:50,head:50,arms:50,legs:50});setStyle({skin:'#b98262',outfit:'#273b66',hair:'#20202a'})}}>Réinitialiser le personnage</button><small>Tourner : glisser · Zoom : pincer ou molette</small></div>
-    <p className="character-note">Prototype initial : mannequin 3D procédural manipulable. Le photoréalisme, le rigging complet et l'export animé nécessitent des modèles et systèmes spécialisés supplémentaires.</p>
+    <p className="character-note">Le rendu hyperréaliste dépend du modèle 3D importé : maillage haute résolution, textures PBR/4K, cheveux et rigging. Le studio conserve les matériaux et animations présents dans le fichier GLB. Les curseurs morphologiques agissent pour l'instant sur le mannequin de base ; un modèle importé doit posséder des blendshapes pour être remodelé.</p>
   </section>
 }
