@@ -51,7 +51,40 @@ export default function CharacterStudio(){
         const morphMeshes:any[]=[]
         const boneMap=new Map<string,any>()
         const importedMaterials:{material:any;kind:'skin'|'hair'|'outfit'}[]=[]
-        const loadModel=(modelUrl:string,onMorphs:(items:MorphControl[])=>void)=>{const loader=new loaderModule.GLTFLoader();loader.load(modelUrl,(gltf:any)=>{imported.clear();if(mixer)mixer.stopAllAction();actions=[];mixer=null;const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;model.scale.setScalar(2.35/max);model.position.y=1.15;morphMeshes.length=0;boneMap.clear();importedMaterials.length=0;const morphMap=new Map<string,number>();model.traverse((o:any)=>{if(o.isBone){boneMap.set(o.name,o)}if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=Array.isArray(o.material)?o.material.map((m:any)=>m.clone()):o.material.clone();const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach((mat:any)=>{const key=(String(mat.name||'')+' '+String(o.name||'')).toLowerCase();const kind=/hair|brow|beard|lash/.test(key)?'hair':/skin|body|face|head|hand|arm|leg/.test(key)?'skin':/cloth|shirt|pant|dress|coat|jacket|suit|armor|outfit|fabric/.test(key)?'outfit':null;if(kind){mat.userData.kenOriginalColor=mat.color?.clone?.();importedMaterials.push({material:mat,kind})}})}}if(o.morphTargetDictionary&&o.morphTargetInfluences){morphMeshes.push(o);Object.keys(o.morphTargetDictionary).forEach((name:string)=>morphMap.set(name,0))}}});onMorphs(Array.from(morphMap.keys()).sort().map(name=>({name,value:0})));const boneItems=Array.from(boneMap.keys()).sort().map(name=>({name,label:name.replace(/([a-z])([A-Z])/g,'$1 $2')}));setBones(boneItems);setSelectedBone(boneItems[0]?.name||'');setBonePose({x:0,y:0,z:0});imported.add(model);imported.visible=true;character.visible=false;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);actions=gltf.animations.map((clip:any)=>mixer.clipAction(clip));actions.forEach((a:any)=>a.play());setAnimationNames(gltf.animations.map((clip:any)=>clip.name||'Animation'));setSelectedAnimation(0)}else{setAnimationNames([]);setSelectedAnimation(-1)}setStatus('Personnage 3D importé · matériaux et textures du modèle conservés')},undefined,()=>setStatus('Impossible de charger ce modèle. Préférez un fichier GLB autonome avec textures intégrées.'))}
+        const loadModel=(modelUrl:string,onMorphs:(items:MorphControl[])=>void)=>{
+          const loader=new loaderModule.GLTFLoader()
+          loader.load(modelUrl,(gltf:any)=>{
+            imported.clear();if(mixer)mixer.stopAllAction();actions=[];mixer=null
+            const model=gltf.scene
+            const box=new THREE.Box3().setFromObject(model),size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3())
+            model.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;model.scale.setScalar(2.35/max);model.position.y=1.15
+            morphMeshes.length=0;boneMap.clear();importedMaterials.length=0
+            const morphMap=new Map<string,number>()
+            model.traverse((o:any)=>{
+              if(o.isBone)boneMap.set(o.name,o)
+              if(o.isMesh){
+                o.castShadow=true;o.receiveShadow=true
+                if(o.material){
+                  o.material=Array.isArray(o.material)?o.material.map((m:any)=>m.clone()):o.material.clone()
+                  const materials=Array.isArray(o.material)?o.material:[o.material]
+                  materials.forEach((mat:any)=>{
+                    const key=(String(mat.name||'')+' '+String(o.name||'')).toLowerCase()
+                    const kind=/hair|brow|beard|lash/.test(key)?'hair':/skin|body|face|head|hand|arm|leg/.test(key)?'skin':/cloth|shirt|pant|dress|coat|jacket|suit|armor|outfit|fabric/.test(key)?'outfit':null
+                    if(kind){mat.userData.kenOriginalColor=mat.color?.clone?.();importedMaterials.push({material:mat,kind})}
+                  })
+                }
+                if(o.morphTargetDictionary&&o.morphTargetInfluences){morphMeshes.push(o);Object.keys(o.morphTargetDictionary).forEach((name:string)=>morphMap.set(name,0))}
+              }
+            })
+            onMorphs(Array.from(morphMap.keys()).sort().map(name=>({name,value:0})))
+            const boneItems=Array.from(boneMap.keys()).sort().map(name=>({name,label:name.replace(/([a-z])([A-Z])/g,'$1 $2')}))
+            setBones(boneItems);setSelectedBone(boneItems[0]?.name||'');setBonePose({x:0,y:0,z:0})
+            imported.add(model);imported.visible=true;character.visible=false
+            if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);actions=gltf.animations.map((clip:any)=>mixer.clipAction(clip));actions.forEach((a:any)=>a.play());setAnimationNames(gltf.animations.map((clip:any)=>clip.name||'Animation'));setSelectedAnimation(0)}
+            else{setAnimationNames([]);setSelectedAnimation(-1)}
+            setStatus('Personnage 3D importé · matériaux et textures du modèle conservés')
+          },undefined,()=>setStatus('Impossible de charger ce modèle. Préférez un fichier GLB autonome avec textures intégrées.'))
+        }
         const mats:any={}
         const material=(name:string,color:string,roughness=.72)=>{if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color,roughness});return mats[name]}
         const sphere=(parent:any,name:string,pos:number[],scale:number[],mat:any)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
