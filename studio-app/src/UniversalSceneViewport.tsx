@@ -23,7 +23,9 @@ export type TransformMode = 'translate' | 'rotate' | 'scale'
 
 type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMixer | null; clips: THREE.AnimationClip[]; action: THREE.AnimationAction | null; activeClip: string; basePosition: THREE.Vector3; baseRotation: THREE.Euler }
 
-type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'\ntype SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }\ntype Props = {
+type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
+type SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
+type Props = {
   assets: SceneAsset[]
   selectedId: string
   transformMode: TransformMode
@@ -46,7 +48,12 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   const onTransformRef = useRef(onTransform)
   const onErrorRef = useRef(onLoadError)
   const onAnimationsRef = useRef(onAnimationsLoaded)
-  const animationRef = useRef({ name: animationName, playing: animationPlaying, speed: animationSpeed })\n  const motionRef = useRef(motion)\n  const settingsRef = useRef(sceneSettings)\n  const floorRef = useRef<THREE.Mesh | null>(null)\n  const gridRef = useRef<THREE.GridHelper | null>(null)\n  const stairsRef = useRef<THREE.Group | null>(null)
+  const animationRef = useRef({ name: animationName, playing: animationPlaying, speed: animationSpeed })
+  const motionRef = useRef(motion)
+  const settingsRef = useRef(sceneSettings)
+  const floorRef = useRef<THREE.Mesh | null>(null)
+  const gridRef = useRef<THREE.GridHelper | null>(null)
+  const stairsRef = useRef<THREE.Group | null>(null)
   const transformRef = useRef<TransformControls | null>(null)
   const orbitRef = useRef<OrbitControls | null>(null)
 
@@ -56,7 +63,9 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   useEffect(() => { onTransformRef.current = onTransform }, [onTransform])
   useEffect(() => { onErrorRef.current = onLoadError }, [onLoadError])
   useEffect(() => { onAnimationsRef.current = onAnimationsLoaded }, [onAnimationsLoaded])
-  useEffect(() => { animationRef.current = { name: animationName, playing: animationPlaying, speed: animationSpeed } }, [animationName, animationPlaying, animationSpeed])\n  useEffect(() => { motionRef.current = motion }, [motion])\n  useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
+  useEffect(() => { animationRef.current = { name: animationName, playing: animationPlaying, speed: animationSpeed } }, [animationName, animationPlaying, animationSpeed])
+  useEffect(() => { motionRef.current = motion }, [motion])
+  useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
 
   useEffect(() => {
     const host = hostRef.current
