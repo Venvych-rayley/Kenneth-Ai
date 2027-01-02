@@ -124,7 +124,7 @@ export default function App() {
             <button onClick={() => { setView('videoCreation'); setMenuOpen(false) }}>🎬 <span>Video Creation Studio</span><small>Créer un film depuis zéro · 3D</small></button>\n            <button onClick={() => { setView('video'); setMenuOpen(false) }}>▶ <span>Video Editor</span><small>Importer · Modifier · Monter</small></button>
             <button onClick={() => { setView('story'); setMenuOpen(false) }}>✎ <span>Projets & scénario</span></button>
             <button onClick={() => { setView('characters'); setMenuOpen(false) }}>♙ <span>Fiches personnages</span></button>
-            <button onClick={() => { setView('character3d'); setMenuOpen(false) }}>🧍 <span>Atelier 3D personnages</span><small>Modèles · morphologie · poses · animations</small></button>
+            <button onClick={() => { setView('character3d'); setMenuOpen(false) }}>📸 <span>Studio photo des personnages</span><small>Modèles · morphologie · poses · animations</small></button>
             <button onClick={() => { setView('visual'); setMenuOpen(false) }}>✧ <span>Image Studio</span></button>
             <button onClick={() => { setView('dataset'); setMenuOpen(false) }}>▦ <span>Dataset & apprentissage</span></button>
             <button className="quick-menu-core" onClick={() => { setView('core'); setMenuOpen(false) }}>⌘ <span>PHASE DE TEST</span><small>Calculs · Code · Neurones · Images · Audio · Voix · Vidéo</small></button>
@@ -143,7 +143,7 @@ export default function App() {
           <button className={view === 'videoCreation' ? 'nav-active' : ''} onClick={() => setView('videoCreation')}>🎬 <span>Video Creation Studio</span></button>\n          <button className={view === 'video' ? 'nav-active' : ''} onClick={() => setView('video')}>▶ <span>Video Editor</span></button>
           <button className={view === 'story' ? 'nav-active' : ''} onClick={() => setView('story')}>✎ <span>Projets & scénario</span></button>
           <button className={view === 'characters' ? 'nav-active' : ''} onClick={() => setView('characters')}>♙ <span>Fiches personnages</span></button>
-          <button className={view === 'character3d' ? 'nav-active' : ''} onClick={() => setView('character3d')}>🧍 <span>Atelier 3D personnages</span></button>
+          <button className={view === 'character3d' ? 'nav-active' : ''} onClick={() => setView('character3d')}>🧍 <span>Studio photo des personnages</span></button>
         <button className={view === 'visual' ? 'nav-active' : ''} onClick={() => setView('visual')}>✧ <span>Image Studio</span></button>
         <button className={view === 'dataset' ? 'nav-active' : ''} onClick={() => setView('dataset')}>▦ <span>Dataset & apprentissage</span></button>
         <button className={view === 'core' ? 'nav-active' : ''} onClick={() => setView('core')}>⌘ <span>Phase de test</span></button>
@@ -154,7 +154,7 @@ export default function App() {
       <main className="main">
         <header className="topbar">
           <div className="topbar-left">
-            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'video' ? 'Video Editor' : view === 'videoCreation' ? 'Video Creation Studio' : view === 'study' ? 'KEN ACADEMY' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : view === 'character3d' ? 'Atelier 3D personnages' : 'Fiches personnages'}</div>
+            <div className="crumb">Studio <span>/</span> {view === 'overview' ? 'Vue d’ensemble' : view === 'assistant' ? 'Assistant IA' : view === 'story' ? 'Projets & scénario' : view === 'core' ? 'KENNETH AI Core' : view === 'visual' ? 'Image Studio' : view === 'video' ? 'Video Editor' : view === 'videoCreation' ? 'Video Creation Studio' : view === 'study' ? 'KEN ACADEMY' : view === 'dataset' ? 'Dataset & apprentissage' : view === 'knowledge' ? 'Knowledge Studio' : view === 'character3d' ? 'Studio photo des personnages' : 'Fiches personnages'}</div>
           </div>
           <div className="user-mark">K</div>
 
@@ -249,7 +249,7 @@ export default function App() {
         {view === 'study' && <Academy />}
         {view === 'dataset' && <DatasetStudio />}
         {view === 'knowledge' && <KnowledgeStudio />}
-        {view === 'character3d' && <section><div className="page-heading"><div className="eyebrow">03 / 3D CHARACTER WORKSHOP</div><h1>Atelier 3D personnages</h1><p>Importe des modèles GLB, ajuste leur apparence, leurs morphologies, leurs articulations et leurs animations intégrées.</p></div><CharacterStudio /></section>}
+        {view === 'character3d' && <section><div className="page-heading"><div className="eyebrow">03 / 3D CHARACTER WORKSHOP</div><h1>Studio photo des personnages</h1><p>Importe des modèles GLB, ajuste leur apparence, leurs morphologies, leurs articulations et leurs animations intégrées.</p></div><CharacterStudio /></section>}
         {view === 'characters' && <section>
           <div className="page-heading"><div className="eyebrow">02 / CHARACTER DESIGN</div><h1>Character Studio</h1><p>Crée des personnages détaillés et garde leurs caractéristiques constantes d'une scène à l'autre.</p></div>
           <div className="project-selector"><label>Projet actif<select value={activeProject?.id ?? ''} onChange={event => setSelectedProject(event.target.value)}><option value="">Choisir un projet</option>{data.projects.map(project => <option value={project.id} key={project.id}>{project.title}</option>)}</select></label><button className="button-primary" disabled={!activeProject} onClick={() => setCharacter(blankCharacter(activeProject!.id))}>＋ Nouveau personnage</button></div>
