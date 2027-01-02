@@ -14,13 +14,15 @@
     "react-dom": "^19.1.1",
     "@huggingface/transformers": "^3.8.1",
     "pdfjs-dist": "^4.10.38",
-    "tesseract.js": "^6.0.1"
+    "tesseract.js": "^6.0.1",
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
     "@vitejs/plugin-react": "^4.7.0",
     "typescript": "^5.8.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "@types/three": "^0.180.0"
   }
 }
