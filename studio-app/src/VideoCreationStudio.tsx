@@ -65,6 +65,7 @@ export default function VideoCreationStudio() {
   const [playhead, setPlayhead] = useState(0)
   const [keyframes, setKeyframes] = useState<Record<string, TransformKeyframe[]>>(saved.keyframes || {})
   const [timelinePlaying, setTimelinePlaying] = useState(false)
+  const [keyframeEasing, setKeyframeEasing] = useState<'linear'|'smooth'|'ease-in'|'ease-out'>('smooth')
   const [transformMode, setTransformMode] = useState<TransformMode>('translate')
   const [animationCatalog, setAnimationCatalog] = useState<Record<string, string[]>>({})
   const [animationName, setAnimationName] = useState('—')
@@ -173,7 +174,7 @@ export default function VideoCreationStudio() {
 
   function addTransformKeyframe() {
     if (!selected) return
-    const frame: TransformKeyframe = { time: Number(playhead.toFixed(2)), positionX:selected.positionX, positionY:selected.positionY, positionZ:selected.positionZ, rotationX:selected.rotationX, rotationY:selected.rotationY, rotationZ:selected.rotationZ, scale:selected.scale }
+    const frame: TransformKeyframe = { easing:keyframeEasing, time: Number(playhead.toFixed(2)), positionX:selected.positionX, positionY:selected.positionY, positionZ:selected.positionZ, rotationX:selected.rotationX, rotationY:selected.rotationY, rotationZ:selected.rotationZ, scale:selected.scale }
     setKeyframes(current => ({ ...current, [selected.id]: [...(current[selected.id] || []).filter(item => Math.abs(item.time-frame.time)>0.015), frame].sort((a,b)=>a.time-b.time) }))
     setStatus('Point-clé enregistré à '+frame.time.toFixed(2)+' s pour '+selected.name+'.')
   }
@@ -376,6 +377,9 @@ export default function VideoCreationStudio() {
       <div className="creation-keyframe-bar">
         <div><span className="eyebrow">ANIMATION TIMELINE</span><b>{selected ? selected.name : 'Sélectionnez un objet'} · {(keyframes[activeAsset]||[]).length} point(s)-clé</b></div>
         <div className="creation-keyframe-actions"><button className="button-primary" disabled={!selected} onClick={addTransformKeyframe}>◆ Ajouter un point-clé</button><button className="button-quiet" disabled={!selected || !(keyframes[activeAsset]||[]).some(frame=>Math.abs(frame.time-playhead)<0.015)} onClick={removeCurrentKeyframe}>Supprimer à cette position</button><button className="button-quiet" onClick={()=>{setTimelinePlaying(v=>!v)}}>{timelinePlaying?'Ⅱ Pause':'▶ Lire la timeline'}</button></div>
+        <label className="creation-easing-control">Interpolation du prochain segment
+          <select value={keyframeEasing} onChange={event=>setKeyframeEasing(event.target.value as typeof keyframeEasing)}><option value="linear">Linéaire · vitesse constante</option><option value="smooth">Douce · accélération et freinage</option><option value="ease-in">Ease in · démarrage progressif</option><option value="ease-out">Ease out · arrêt progressif</option></select>
+        </label>
         <div className="creation-keyframe-dots">{(keyframes[activeAsset]||[]).map(frame=><button key={frame.time} title={frame.time.toFixed(2)+' s'} onClick={()=>setPlayhead(frame.time)} style={{left:(frame.time/(scenes.find(scene=>scene.id===activeScene)?.duration||10)*100)+'%'}}/> )}</div>
         <small>Déplacez ou transformez l’objet dans la scène, placez la tête de lecture, puis ajoutez un point-clé. Les positions, rotations et tailles sont interpolées entre les points.</small>
       </div>
