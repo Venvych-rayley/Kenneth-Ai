@@ -24,6 +24,7 @@ export type TransformMode = 'translate' | 'rotate' | 'scale'
 type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMixer | null; clips: THREE.AnimationClip[]; action: THREE.AnimationAction | null; activeClip: string; basePosition: THREE.Vector3; baseRotation: THREE.Euler }
 
 type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
+export type TransformKeyframe = { time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
 type SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
 type Props = {
   assets: SceneAsset[]
@@ -38,9 +39,11 @@ type Props = {
   onAnimationsLoaded: (id: string, names: string[]) => void
   motion: { assetId: string; preset: MotionPreset; playing: boolean; speed: number }
   sceneSettings: SceneSettings
+  keyframes: Record<string, TransformKeyframe[]>
+  playhead: number
 }
 
-export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded, motion, sceneSettings }: Props) {
+export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded, motion, sceneSettings, keyframes, playhead }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
   const rootsRef = useRef(new Map<string, LoadedRoot>())
@@ -53,6 +56,8 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   const animationRef = useRef({ name: animationName, playing: animationPlaying, speed: animationSpeed })
   const motionRef = useRef(motion)
   const settingsRef = useRef(sceneSettings)
+  const keyframesRef = useRef(keyframes)
+  const playheadRef = useRef(playhead)
   const floorRef = useRef<THREE.Mesh | null>(null)
   const gridRef = useRef<THREE.GridHelper | null>(null)
   const stairsRef = useRef<THREE.Group | null>(null)
@@ -67,6 +72,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   useEffect(() => { onAnimationsRef.current = onAnimationsLoaded }, [onAnimationsLoaded])
   useEffect(() => { animationRef.current = { name: animationName, playing: animationPlaying, speed: animationSpeed } }, [animationName, animationPlaying, animationSpeed])
   useEffect(() => { motionRef.current = motion }, [motion])
+  useEffect(() => { keyframesRef.current = keyframes; playheadRef.current = playhead }, [keyframes, playhead])
   useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
 
   useEffect(() => {
@@ -272,6 +278,23 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
       }, undefined, () => onErrorRef.current?.(asset.name))
     })
   }, [assets])
+
+  useEffect(() => {
+    rootsRef.current.forEach((item,id) => {
+      const frames=(keyframes[id]||[]).slice().sort((a,b)=>a.time-b.time)
+      if(!frames.length) return
+      const t=playhead
+      let left=frames[0], right=frames[frames.length-1]
+      for(let i=0;i<frames.length-1;i++){ if(t>=frames[i].time && t<=frames[i+1].time){left=frames[i];right=frames[i+1];break} }
+      const span=Math.max(0.0001,right.time-left.time)
+      const alpha=THREE.MathUtils.clamp((t-left.time)/span,0,1)
+      const lerp=(a:number,b:number)=>THREE.MathUtils.lerp(a,b,alpha)
+      item.root.position.set(lerp(left.positionX,right.positionX),lerp(left.positionY,right.positionY),lerp(left.positionZ,right.positionZ))
+      item.root.rotation.set(THREE.MathUtils.degToRad(lerp(left.rotationX,right.rotationX)),THREE.MathUtils.degToRad(lerp(left.rotationY,right.rotationY)),THREE.MathUtils.degToRad(lerp(left.rotationZ,right.rotationZ)))
+      item.root.scale.setScalar(lerp(left.scale,right.scale))
+      item.basePosition.copy(item.root.position); item.baseRotation.copy(item.root.rotation)
+    })
+  }, [keyframes, playhead, assets])
 
   useEffect(() => {
     const transform = transformRef.current
