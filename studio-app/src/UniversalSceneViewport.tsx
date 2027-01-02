@@ -26,7 +26,7 @@ type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMix
 type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
 export type TransformKeyframe = { easing?: 'linear'|'smooth'|'ease-in'|'ease-out'; time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
 export type BezierPathPoint = { time: number; x: number; y: number; z: number }
-type SceneSettings = { background: string; backgroundImage?: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
+type SceneSettings = { background: string; backgroundImage?: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'|'asphalt'; showGround: boolean; showGrid: boolean; showStairs: boolean }
 type Props = {
   assets: SceneAsset[]
   selectedId: string
@@ -78,7 +78,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   useEffect(() => { animationRef.current = { name: animationName, playing: animationPlaying, speed: animationSpeed } }, [animationName, animationPlaying, animationSpeed])
   useEffect(() => { motionRef.current = motion }, [motion])
   useEffect(() => { keyframesRef.current = keyframes; playheadRef.current = playhead }, [keyframes, playhead])
-  useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
+  useEffect(() => { settingsRef.current = sceneSettings; const scene=sceneRef.current; if(scene) scene.background=new THREE.Color(sceneSettings.background); if(floorRef.current){ const mat=floorRef.current.material as THREE.MeshStandardMaterial; mat.color.set(sceneSettings.floorColor); mat.opacity=sceneSettings.floorStyle==='water'?0.72:1; mat.transparent=sceneSettings.floorStyle==='water'; mat.roughness=sceneSettings.floorStyle==='water'?0.22:sceneSettings.floorStyle==='asphalt'?0.98:0.92; mat.metalness=sceneSettings.floorStyle==='water'?0.35:0.02; floorRef.current.visible=sceneSettings.showGround } if(gridRef.current) gridRef.current.visible=sceneSettings.showGrid; if(stairsRef.current) stairsRef.current.visible=sceneSettings.showStairs }, [sceneSettings])
 
   useEffect(() => {
     const scene=sceneRef.current
