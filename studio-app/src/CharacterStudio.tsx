@@ -22,9 +22,10 @@ export default function CharacterStudio(){
       try{
         const THREE_URL='https://esm.sh/three@0.180.0'
         const CONTROLS_URL='https://esm.sh/three@0.180.0/examples/jsm/controls/OrbitControls.js'
+        const GLTF_LOADER_URL='https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js'
         const THREE:any=await import(/* @vite-ignore */ THREE_URL)
         const controlsModule:any=await import(/* @vite-ignore */ CONTROLS_URL)
-        const loaderModule:any=await import(/* @vite-ignore */ 'https://esm.sh/three@0.180.0/examples/jsm/loaders/GLTFLoader.js')
+        const loaderModule:any=await import(/* @vite-ignore */ GLTF_LOADER_URL)
         if(cancelled||!host.current)return
         const root=host.current
         const scene=new THREE.Scene();scene.background=new THREE.Color('#101a2b')
@@ -38,7 +39,7 @@ export default function CharacterStudio(){
         const character=new THREE.Group();scene.add(character)
         const imported=new THREE.Group();scene.add(imported);imported.visible=false
         let mixer:any=null,actions:any[]=[]
-        const loadModel=(modelUrl:string)=>{const loader=new loaderModule.GLTFLoader();loader.load(modelUrl,(gltf:any)=>{imported.clear();if(mixer)mixer.stopAllAction();actions=[];mixer=null;const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;model.scale.setScalar(2.35/max);model.position.y=1.15;model.traverse((o:any)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=Array.isArray(o.material)?o.material.map((m:any)=>m.clone()):o.material.clone()}}});imported.add(model);imported.visible=true;character.visible=false;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);actions=gltf.animations.map((clip:any)=>mixer.clipAction(clip));actions.forEach((a:any)=>a.play());setAnimationNames(gltf.animations.map((clip:any)=>clip.name||'Animation'));setSelectedAnimation(0)}else{setAnimationNames([]);setSelectedAnimation(-1)}setStatus('Personnage 3D importé · matériaux et textures du modèle conservés')},undefined,(err:any)=>setStatus('Impossible de charger ce modèle. Préférez un fichier GLB autonome avec textures intégrées.'))}
+        const loadModel=(modelUrl:string)=>{const loader=new loaderModule.GLTFLoader();loader.load(modelUrl,(gltf:any)=>{imported.clear();if(mixer)mixer.stopAllAction();actions=[];mixer=null;const model=gltf.scene;const box=new THREE.Box3().setFromObject(model);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());model.position.sub(center);const max=Math.max(size.x,size.y,size.z)||1;model.scale.setScalar(2.35/max);model.position.y=1.15;model.traverse((o:any)=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){o.material=Array.isArray(o.material)?o.material.map((m:any)=>m.clone()):o.material.clone()}}});imported.add(model);imported.visible=true;character.visible=false;if(gltf.animations?.length){mixer=new THREE.AnimationMixer(model);actions=gltf.animations.map((clip:any)=>mixer.clipAction(clip));actions.forEach((a:any)=>a.play());setAnimationNames(gltf.animations.map((clip:any)=>clip.name||'Animation'));setSelectedAnimation(0)}else{setAnimationNames([]);setSelectedAnimation(-1)}setStatus('Personnage 3D importé · matériaux et textures du modèle conservés')},undefined,()=>setStatus('Impossible de charger ce modèle. Préférez un fichier GLB autonome avec textures intégrées.'))}
         const mats:any={}
         const material=(name:string,color:string,roughness=.72)=>{if(!mats[name])mats[name]=new THREE.MeshStandardMaterial({color,roughness});return mats[name]}
         const sphere=(parent:any,name:string,pos:number[],scale:number[],mat:any)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),mat);m.name=name;m.position.set(...pos);m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
