@@ -3,7 +3,47 @@ import ModelLibrary from './ModelLibrary'
 import UniversalSceneViewport, { type SceneAsset, type TransformMode } from './UniversalSceneViewport'
 
 type Scene = { id: string; name: string; duration: number }
-type ProjectData = { version: number; assets: SceneAsset[]; scenes: Scene[]; activeScene: string }
+type StudioAsset = SceneAsset & { localBlobId?: string }
+type ProjectData = { version: number; assets: StudioAsset[]; scenes: Scene[]; activeScene: string }
+const MODEL_DB = 'kenneth-ai-local-3d-assets'
+function openModelDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(MODEL_DB, 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('models')
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+  })
+}
+async function saveLocalModel(id: string, file: Blob) {
+  const db = await openModelDB()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('models', 'readwrite')
+    tx.objectStore('models').put(file, id)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
+async function readLocalModel(id: string): Promise<Blob | undefined> {
+  const db = await openModelDB()
+  const value = await new Promise<Blob | undefined>((resolve, reject) => {
+    const request = db.transaction('models', 'readonly').objectStore('models').get(id)
+    request.onsuccess = () => resolve(request.result as Blob | undefined)
+    request.onerror = () => reject(request.error)
+  })
+  db.close()
+  return value
+}
+async function deleteLocalModel(id: string) {
+  const db = await openModelDB()
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('models', 'readwrite')
+    tx.objectStore('models').delete(id)
+    tx.oncomplete = () => resolve()
+    tx.onerror = () => reject(tx.error)
+  })
+  db.close()
+}
 const STORAGE_KEY = 'kenneth-ai-video-creation-project-v1'
 const initialScenes: Scene[] = [{ id: 'scene-1', name: 'Scène 01 · Nouvelle scène', duration: 10 }]
 
@@ -16,7 +56,7 @@ function readSavedProject(): Partial<ProjectData> {
 
 export default function VideoCreationStudio() {
   const [saved] = useState(readSavedProject)
-  const [assets, setAssets] = useState<SceneAsset[]>(Array.isArray(saved.assets) ? saved.assets : [])
+  const [assets, setAssets] = useState<StudioAsset[]>(Array.isArray(saved.assets) ? saved.assets as StudioAsset[] : [])
   const [activeAsset, setActiveAsset] = useState('')
   const [scenes, setScenes] = useState<Scene[]>(Array.isArray(saved.scenes) && saved.scenes.length ? saved.scenes : initialScenes)
   const [activeScene, setActiveScene] = useState(saved.activeScene || 'scene-1')
@@ -30,13 +70,67 @@ export default function VideoCreationStudio() {
   const [animationSpeed, setAnimationSpeed] = useState(1)
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const modelInputRef = useRef<HTMLInputElement>(null)
   const selected = assets.find(asset => asset.id === activeAsset)
   const selectedAnimations = animationCatalog[activeAsset] || []
+
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      const restored = await Promise.all(assets.map(async asset => {
+        if (!asset.localBlobId) return asset
+        try {
+          const blob = await readLocalModel(asset.localBlobId)
+          return blob ? { ...asset, url: URL.createObjectURL(blob) } : asset
+        } catch { return asset }
+      }))
+      if (alive && restored.some((asset, index) => asset.url !== assets[index]?.url)) {
+        setAssets(restored)
+        setStatus('Modèles 3D locaux restaurés depuis le stockage de cet appareil.')
+      }
+    })()
+    return () => { alive = false }
+  // Restore once on mount; subsequent changes are already live object URLs.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, assets, scenes, activeScene })) }
     catch { setStatus('Sauvegarde automatique indisponible : stockage local saturé ou désactivé. Exportez votre projet en JSON.') }
   }, [assets, scenes, activeScene])
+
+  async function importLocalModel(file?: File) {
+    if (!file) return
+    if (!file.name.toLowerCase().endsWith('.glb')) {
+      setStatus('Format non pris en charge : importez un fichier .glb. Convertissez les OBJ/FBX en GLB avant import.')
+      if (modelInputRef.current) modelInputRef.current.value = ''
+      return
+    }
+    if (file.size > 150 * 1024 * 1024) {
+      setStatus('Fichier trop lourd (maximum 150 Mo). Choisissez une version optimisée du modèle.')
+      if (modelInputRef.current) modelInputRef.current.value = ''
+      return
+    }
+    const id = crypto.randomUUID()
+    try {
+      await saveLocalModel(id, file)
+      const url = URL.createObjectURL(file)
+      const name = file.name.replace(/\.glb$/i, '')
+      const item: StudioAsset = {
+        id: crypto.randomUUID(), localBlobId: id, name, url,
+        kind: /house|building|environment|forest|room|city|terrain|street|road|landscape|mountain|desert|beach|village|interior|tree|plant|architecture|bridge|island|waterfall|river|lake|volcano/i.test(name) ? 'environment' : /car|vehicle|truck|bus|motorcycle|bike|aircraft|airplane|plane|helicopter|train|ship|boat|spaceship|rocket|drone|scooter|furniture|chair|table|sofa|weapon|sword|shield|prop|object|computer|phone|camera|food|tool|lamp|helmet|mask|accessory|equipment/i.test(name) ? 'object' : 'character',
+        rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1,
+        positionX: assets.length * 2.5, positionY: 0, positionZ: 0, visible: true,
+      }
+      setAssets(current => [...current, item])
+      setActiveAsset(item.id)
+      setLibraryOpen(false)
+      setStatus(name + ' importé et enregistré sur cet appareil.')
+    } catch {
+      setStatus('Import impossible : le stockage local est indisponible ou saturé.')
+    }
+    if (modelInputRef.current) modelInputRef.current.value = ''
+  }
 
   function addModel(url: string, name: string) {
     const item: SceneAsset = {
@@ -71,6 +165,8 @@ export default function VideoCreationStudio() {
 
   function removeAsset(id: string) {
     const target = assets.find(asset => asset.id === id)
+    if (target?.localBlobId) void deleteLocalModel(target.localBlobId)
+    if (target?.url.startsWith('blob:')) URL.revokeObjectURL(target.url)
     setAssets(current => current.filter(asset => asset.id !== id))
     if (activeAsset === id) setActiveAsset('')
     setStatus((target?.name || 'Élément') + ' supprimé de la scène.')
@@ -129,6 +225,8 @@ export default function VideoCreationStudio() {
 
     <div className="creation-toolbar creation-project-toolbar">
       <button className="button-primary" onClick={() => setLibraryOpen(value => !value)}>{libraryOpen ? 'Masquer la bibliothèque' : '＋ Ajouter des éléments 3D'}</button>
+      <button className="button-quiet" onClick={() => modelInputRef.current?.click()}>＋ Importer un modèle GLB</button>
+      <input ref={modelInputRef} className="creation-hidden-input" type="file" accept=".glb,model/gltf-binary" onChange={event => void importLocalModel(event.target.files?.[0])}/>
       <button className="button-quiet" onClick={() => saveProject(true)}>↓ Sauvegarder / exporter</button>
       <button className="button-quiet" onClick={() => fileInputRef.current?.click()}>↑ Importer un projet</button>
       <input ref={fileInputRef} className="creation-hidden-input" type="file" accept=".json,application/json" onChange={event => void importProject(event.target.files?.[0])}/>
@@ -137,8 +235,8 @@ export default function VideoCreationStudio() {
     </div>
 
     {libraryOpen && <div className="creation-library-panel">
-      <div className="creation-panel-title"><div><span className="eyebrow">ASSET LIBRARY</span><h2>Bibliothèque universelle : personnages, véhicules, décors & accessoires</h2><p className="muted">Explorez les familles d’éléments et les catalogues externes pour enrichir tous vos types de production.</p></div><button className="button-quiet" onClick={() => setLibraryOpen(false)}>Fermer</button></div>
-      <ModelLibrary onLoad={addModel}/>
+      <div className="creation-panel-title"><div><span className="eyebrow">ASSET LIBRARY</span><h2>Bibliothèque universelle : personnages, véhicules, décors & accessoires</h2><p className="muted">Explorez les catalogues ou importez vos propres fichiers GLB depuis votre appareil.</p></div><button className="button-quiet" onClick={() => setLibraryOpen(false)}>Fermer</button></div>
+      <div className="creation-local-import"><b>Importer vos propres ressources 3D</b><p>Choisissez un fichier .GLB depuis votre téléphone ou ordinateur. Le modèle est conservé dans le stockage local du navigateur (IndexedDB) et restauré lors de vos prochaines visites sur cet appareil.</p><button className="button-primary" onClick={() => modelInputRef.current?.click()}>Choisir un fichier GLB</button><small>Limite : 150 Mo par fichier. Les fichiers OBJ/FBX et les glTF avec fichiers externes doivent être convertis en GLB. Le stockage dépend de l’espace disponible du navigateur.</small></div><ModelLibrary onLoad={addModel}/>
     </div>}
 
     {showCharacterWorkshop && <div className="creation-workshop-note"><b>Atelier de personnages</b><p>Le Character Studio existant reste accessible depuis le menu principal. Son intégration directe dans la scène commune nécessitera une adaptation de ses données de rigging.</p><button className="button-quiet" onClick={() => setShowCharacterWorkshop(false)}>Fermer</button></div>}
