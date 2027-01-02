@@ -1249,3 +1249,15 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .universal-scene-hint{left:12px;max-width:72%}.universal-scene-axis{right:12px;color:#a9baff}
 .creation-stage:has(.universal-scene-viewport){display:block;min-height:360px;padding:0;background:#0a1220}
 @media(max-width:700px){.creation-project-toolbar>*{flex:1 1 44%;font-size:10px;padding:8px}.creation-transform-toolbar{gap:5px}.creation-transform-toolbar small{width:100%;margin:3px 0 0}.universal-scene-viewport{height:54vh;min-height:330px}.universal-scene-hint{font-size:9px;line-height:1.35}.universal-scene-axis{font-size:9px}}
+
+
+/* KENNETH MOTION ENGINE controls */
+.creation-motion-panel{display:grid;gap:10px;margin-top:12px;padding:13px;border:1px solid #42618a;border-radius:11px;background:linear-gradient(135deg,rgba(43,75,119,.3),rgba(10,20,35,.96))}
+.creation-motion-heading{display:grid;gap:4px}.creation-motion-heading>b{font-size:13px;color:#e5f0ff}
+.creation-motion-panel label{display:grid;gap:6px;color:#b8c9e4;font-size:11px}
+.creation-motion-panel label strong{color:#dbe7ff;font-variant-numeric:tabular-nums}
+.creation-motion-panel select{width:100%;min-height:38px;padding:8px 10px;border:1px solid #3b5878;border-radius:8px;background:#101d30;color:#e8f2ff;font:inherit}
+.creation-motion-panel input[type=range]{width:100%;accent-color:#8b9dff}
+.creation-motion-actions{display:flex;gap:7px;flex-wrap:wrap}
+.creation-motion-actions button{min-height:36px;padding:8px 12px;font-size:11px}
+.creation-motion-panel small,.creation-motion-panel .muted{margin:0;color:#91a8c5;font-size:10px;line-height:1.5}
