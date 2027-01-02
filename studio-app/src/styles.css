@@ -1163,3 +1163,14 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-3d-stage-controls>b{font-size:12px;color:#dceeff}
 .video-3d-stage-controls label{display:grid;gap:4px;font-size:11px;color:#b7cbe0}
 .video-3d-stage-controls input[type=range]{width:100%;accent-color:#69baff}
+
+
+/* KENNETH CHARACTER STUDIO */
+.character-studio{display:grid;gap:11px;margin:16px 0;padding:12px;border:1px solid #354b69;border-radius:14px;background:linear-gradient(155deg,#111f33,#0a1220);color:#e7f1ff}
+.character-studio-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.character-studio-head>div{display:grid;gap:4px}.character-studio-head b{font-size:12px;letter-spacing:.06em;color:#d8eaff}.character-studio-head small,.character-studio-head>span{font-size:10px;color:#91a9c7}.character-studio-head>span{border:1px solid #355a7c;border-radius:20px;padding:4px 8px}
+.character-viewport{height:390px;min-height:390px;overflow:hidden;border-radius:11px;border:1px solid #30445f;background:#101a2b;touch-action:pan-y}.character-viewport canvas{display:block;width:100%;height:100%;outline:none}
+.character-status{margin:0;color:#9fb7d2;font-size:10px}
+.character-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.character-tabs button,.character-actions button{border:1px solid #354a66;border-radius:8px;background:#18263a;color:#d6e7fb;padding:9px 6px;font-size:11px}.character-tabs button.active{border-color:#69baff;background:#203d5b;color:#fff}
+.character-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}.character-slider{display:grid;gap:5px;color:#b7cbe1;font-size:10px}.character-slider b{color:#e5f2ff;font-variant-numeric:tabular-nums}.character-slider input[type=range]{width:100%;accent-color:#68b9ff}.character-slider input[type=color]{width:100%;height:30px;padding:2px;border:1px solid #354a66;border-radius:6px;background:#0c1727}
+.character-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.character-actions small,.character-note{font-size:10px;line-height:1.5;color:#91a7c1}.character-note{margin:0}
+@media(max-width:600px){.character-viewport{height:330px;min-height:330px}.character-controls{grid-template-columns:1fr 1fr}.character-actions{align-items:flex-start;flex-direction:column}}
