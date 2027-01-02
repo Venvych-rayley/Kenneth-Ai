@@ -36,6 +36,8 @@ type Props = {
   animationPlaying: boolean
   animationSpeed: number
   onAnimationsLoaded: (id: string, names: string[]) => void
+  motion: { assetId: string; preset: MotionPreset; playing: boolean; speed: number }
+  sceneSettings: SceneSettings
 }
 
 export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded, motion, sceneSettings }: Props) {
