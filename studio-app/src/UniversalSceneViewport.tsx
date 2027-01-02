@@ -24,7 +24,7 @@ export type TransformMode = 'translate' | 'rotate' | 'scale'
 type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMixer | null; clips: THREE.AnimationClip[]; action: THREE.AnimationAction | null; activeClip: string; basePosition: THREE.Vector3; baseRotation: THREE.Euler }
 
 type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
-export type TransformKeyframe = { time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
+export type TransformKeyframe = { easing?: 'linear'|'smooth'|'ease-in'|'ease-out'; time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
 type SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
 type Props = {
   assets: SceneAsset[]
@@ -287,7 +287,10 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
       let left=frames[0], right=frames[frames.length-1]
       for(let i=0;i<frames.length-1;i++){ if(t>=frames[i].time && t<=frames[i+1].time){left=frames[i];right=frames[i+1];break} }
       const span=Math.max(0.0001,right.time-left.time)
-      const alpha=THREE.MathUtils.clamp((t-left.time)/span,0,1)
+      let alpha=THREE.MathUtils.clamp((t-left.time)/span,0,1)
+      if(left.easing==='smooth') alpha=alpha*alpha*(3-2*alpha)
+      else if(left.easing==='ease-in') alpha=alpha*alpha
+      else if(left.easing==='ease-out') alpha=1-(1-alpha)*(1-alpha)
       const lerp=(a:number,b:number)=>THREE.MathUtils.lerp(a,b,alpha)
       item.root.position.set(lerp(left.positionX,right.positionX),lerp(left.positionY,right.positionY),lerp(left.positionZ,right.positionZ))
       item.root.rotation.set(THREE.MathUtils.degToRad(lerp(left.rotationX,right.rotationX)),THREE.MathUtils.degToRad(lerp(left.rotationY,right.rotationY)),THREE.MathUtils.degToRad(lerp(left.rotationZ,right.rotationZ)))
