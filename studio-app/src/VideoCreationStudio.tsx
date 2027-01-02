@@ -36,16 +36,6 @@ async function readLocalModel(id: string): Promise<Blob | undefined> {
   db.close()
   return value
 }
-async function deleteLocalModel(id: string) {
-  const db = await openModelDB()
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction('models', 'readwrite')
-    tx.objectStore('models').delete(id)
-    tx.oncomplete = () => resolve()
-    tx.onerror = () => reject(tx.error)
-  })
-  db.close()
-}
 const STORAGE_KEY = 'kenneth-ai-video-creation-project-v1'
 const initialScenes: Scene[] = [{ id: 'scene-1', name: 'Scène 01 · Nouvelle scène', duration: 10 }]
 
