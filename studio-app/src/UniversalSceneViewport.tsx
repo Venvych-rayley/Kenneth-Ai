@@ -61,6 +61,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   const settingsRef = useRef(sceneSettings)
   const keyframesRef = useRef(keyframes)
   const playheadRef = useRef(playhead)
+  const pathLinesRef = useRef(new Map<string, THREE.Line>())
   const floorRef = useRef<THREE.Mesh | null>(null)
   const gridRef = useRef<THREE.GridHelper | null>(null)
   const stairsRef = useRef<THREE.Group | null>(null)
@@ -301,6 +302,53 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
       item.basePosition.copy(item.root.position); item.baseRotation.copy(item.root.rotation)
     })
   }, [keyframes, playhead, assets])
+
+  useEffect(() => {
+    const scene = sceneRef.current
+    if (!scene) return
+    pathLinesRef.current.forEach(line => { scene.remove(line); line.geometry.dispose(); (line.material as THREE.Material).dispose() })
+    pathLinesRef.current.clear()
+    Object.entries(paths).forEach(([id, points]) => {
+      if (points.length < 2) return
+      const ordered = [...points].sort((a,b)=>a.time-b.time)
+      const sampled: THREE.Vector3[] = []
+      for (let i=0;i<ordered.length-1;i++) {
+        const p0=ordered[i], p1=ordered[i+1], prev=ordered[Math.max(0,i-1)], next=ordered[Math.min(ordered.length-1,i+2)]
+        const a=new THREE.Vector3(p0.x,p0.y,p0.z), b=new THREE.Vector3(p1.x,p1.y,p1.z)
+        const c1=a.clone().add(new THREE.Vector3((p1.x-prev.x)/6,(p1.y-prev.y)/6,(p1.z-prev.z)/6))
+        const c2=b.clone().sub(new THREE.Vector3((next.x-p0.x)/6,(next.y-p0.y)/6,(next.z-p0.z)/6))
+        sampled.push(...new THREE.CubicBezierCurve3(a,c1,c2,b).getPoints(20).slice(i===0?0:1))
+      }
+      const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(sampled),new THREE.LineBasicMaterial({color:id===selectedId?0xffd36a:0x65a8ff,transparent:true,opacity:id===selectedId?0.95:0.42}))
+      line.name='KennethBezierPath:'+id
+      scene.add(line); pathLinesRef.current.set(id,line)
+    })
+    return () => {
+      pathLinesRef.current.forEach(line => { scene.remove(line); line.geometry.dispose(); (line.material as THREE.Material).dispose() })
+      pathLinesRef.current.clear()
+    }
+  }, [paths, selectedId, assets])
+
+  useEffect(() => {
+    if (!pathEnabled) return
+    const item=rootsRef.current.get(selectedId)
+    const points=[...(paths[selectedId]||[])].sort((a,b)=>a.time-b.time)
+    if (!item || points.length<2) return
+    const t=playhead
+    let index=points.findIndex((point,i)=>i<points.length-1 && t>=point.time && t<=points[i+1].time)
+    if(index<0) index=t<points[0].time?0:points.length-2
+    const p0=points[index],p1=points[index+1],prev=points[Math.max(0,index-1)],next=points[Math.min(points.length-1,index+2)]
+    const span=Math.max(0.0001,p1.time-p0.time)
+    const alpha=THREE.MathUtils.clamp((t-p0.time)/span,0,1)
+    const a=new THREE.Vector3(p0.x,p0.y,p0.z), b=new THREE.Vector3(p1.x,p1.y,p1.z)
+    const c1=a.clone().add(new THREE.Vector3((p1.x-prev.x)/6,(p1.y-prev.y)/6,(p1.z-prev.z)/6))
+    const c2=b.clone().sub(new THREE.Vector3((next.x-p0.x)/6,(next.y-p0.y)/6,(next.z-p0.z)/6))
+    const curve=new THREE.CubicBezierCurve3(a,c1,c2,b)
+    item.root.position.copy(curve.getPoint(alpha))
+    const tangent=curve.getTangent(alpha)
+    if(tangent.lengthSq()>0.0001) item.root.rotation.y=Math.atan2(tangent.x,tangent.z)
+    item.basePosition.copy(item.root.position); item.baseRotation.copy(item.root.rotation)
+  }, [paths, pathEnabled, selectedId, playhead, assets])
 
   useEffect(() => {
     const transform = transformRef.current
