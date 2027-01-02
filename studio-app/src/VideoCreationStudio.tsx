@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import ModelLibrary from './ModelLibrary'
 
-type SceneAsset = { id: string; name: string; url: string; kind: 'character' | 'environment' | 'object' }
+type SceneAsset = { id: string; name: string; url: string; kind: 'character' | 'environment' | 'object'; rotationX: number; rotationY: number; rotationZ: number; scale: number }
 type Scene = { id: string; name: string; duration: number }
 
 const initialScenes: Scene[] = [{ id: 'scene-1', name: 'Scène 01 · Nouvelle scène', duration: 10 }]
@@ -27,7 +27,7 @@ export default function VideoCreationStudio() {
   }, [])
 
   function addModel(url: string, name: string) {
-    const item: SceneAsset = { id: crypto.randomUUID(), name, url, kind: /house|building|environment|forest|room|city/i.test(name) ? 'environment' : 'character' }
+    const item: SceneAsset = { id: crypto.randomUUID(), name, url, kind: /house|building|environment|forest|room|city/i.test(name) ? 'environment' : 'character', rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1 }
     setAssets(current => [...current, item])
     setActiveAsset(item.id)
     setLibraryOpen(false)
@@ -42,6 +42,9 @@ export default function VideoCreationStudio() {
   }
 
   const selected = assets.find(asset => asset.id === activeAsset)
+  function updateSelected(patch: Partial<SceneAsset>) {
+    setAssets(current => current.map(asset => asset.id === activeAsset ? { ...asset, ...patch } : asset))
+  }
   const ModelViewer = 'model-viewer' as any
 
   return <section className="creation-studio">
@@ -70,14 +73,22 @@ export default function VideoCreationStudio() {
         <div className="creation-stage-top"><div><span className="eyebrow">SCÈNE ACTIVE</span><b>{scenes.find(scene => scene.id === activeScene)?.name}</b></div><span className="creation-quality">APERÇU 3D</span></div>
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
-            <div className="creation-model-grid">{assets.map(asset => <button key={asset.id} className={'creation-model-card ' + (activeAsset === asset.id ? 'selected' : '')} onClick={() => setActiveAsset(asset.id)}><ModelViewer src={asset.url} alt={asset.name} camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" loading="lazy"/><span>{asset.name}</span></button>)}</div>}
+            <div className="creation-model-grid">{assets.map(asset => <button key={asset.id} className={'creation-model-card ' + (activeAsset === asset.id ? 'selected' : '')} onClick={() => setActiveAsset(asset.id)}><ModelViewer src={asset.url} alt={asset.name} camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" loading="lazy" orientation={asset.rotationX + "deg " + asset.rotationY + "deg " + asset.rotationZ + "deg"} scale={asset.scale + " " + asset.scale + " " + asset.scale}/><span>{asset.name}</span></button>)}</div>}
         </div>
         <div className="creation-stage-footer"><span>{assets.length} élément(s) dans la scène</span><span>{selected ? 'Sélection : ' + selected.name : 'Aucun élément sélectionné'}</span></div>
       </div>
       <aside className="creation-inspector">
         <span className="eyebrow">INSPECTEUR</span><h2>Éléments de la scène</h2>
         {assets.length === 0 ? <p className="muted">Les éléments ajoutés apparaîtront ici.</p> : <div className="creation-asset-list">{assets.map(asset => <div className={'creation-asset-row ' + (activeAsset === asset.id ? 'selected' : '')} key={asset.id}><button onClick={() => setActiveAsset(asset.id)}><b>{asset.name}</b><small>{asset.kind === 'environment' ? 'Décor / environnement' : 'Personnage / objet 3D'}</small></button><button className="creation-remove" aria-label={'Retirer ' + asset.name} onClick={() => {setAssets(current => current.filter(item => item.id !== asset.id));if(activeAsset === asset.id)setActiveAsset('')}}>×</button></div>)}</div>}
-        <div className="creation-inspector-note"><b>Prochaine couche de production</b><p>Transformations spatiales, rigging, bibliothèque d'actions, trajectoires, éclairage et animation seront ajoutés progressivement.</p></div>
+        {selected && <div className="creation-transform-controls">
+          <div className="creation-transform-heading"><span className="eyebrow">TRANSFORMATIONS</span><b>{selected.name}</b></div>
+          <label>Rotation X <strong>{selected.rotationX}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationX} onChange={event => updateSelected({ rotationX: Number(event.target.value) })}/></label>
+          <label>Rotation Y <strong>{selected.rotationY}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationY} onChange={event => updateSelected({ rotationY: Number(event.target.value) })}/></label>
+          <label>Rotation Z <strong>{selected.rotationZ}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationZ} onChange={event => updateSelected({ rotationZ: Number(event.target.value) })}/></label>
+          <label>Échelle <strong>{selected.scale.toFixed(2)}×</strong><input type="range" min="0.1" max="3" step="0.05" value={selected.scale} onChange={event => updateSelected({ scale: Number(event.target.value) })}/></label>
+          <button className="button-quiet" onClick={() => updateSelected({ rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1 })}>Réinitialiser les transformations</button>
+        </div>}
+        <div className="creation-inspector-note"><b>Prochaine couche de production</b><p>Les rotations et l’échelle sont déjà appliquées au modèle sélectionné. Le déplacement dans un plateau 3D commun, le rigging et les animations viendront ensuite.</p></div>
       </aside>
     </div>
 
