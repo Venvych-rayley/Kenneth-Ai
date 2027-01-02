@@ -1326,3 +1326,13 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 
 .creation-easing-control{display:grid;gap:5px;color:#aab9d0;font-size:10px;max-width:340px}
 .creation-easing-control select{width:100%;min-height:34px;padding:7px 9px;border:1px solid #344966;border-radius:8px;background:#0b1728;color:#e8efff;font:inherit}
+
+
+/* Editable cubic Bezier motion paths */
+.creation-path-editor{display:grid;gap:10px;margin:12px 0;padding:14px;border:1px solid #49618b;border-radius:12px;background:linear-gradient(145deg,#14243b,#0a1423)}
+.creation-path-editor>div:first-child{display:grid;gap:4px}
+.creation-path-editor>div:first-child b{font-size:12px;color:#f0f4ff;letter-spacing:.04em}
+.creation-path-editor small{color:#9eb0ca;font-size:10px;line-height:1.5}
+.creation-path-actions{display:flex;gap:7px;flex-wrap:wrap}
+.creation-path-actions button{font-size:10px}
+@media(max-width:650px){.creation-path-editor{padding:11px}.creation-path-actions{display:grid;grid-template-columns:1fr}.creation-path-actions button{width:100%;min-height:38px}}
