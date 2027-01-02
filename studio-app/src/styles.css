@@ -1122,3 +1122,6 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-keyframe-row>span{display:grid;gap:3px;flex:1;min-width:0}
 .video-keyframe-row small{font-size:11px;color:#aabbd0}
 .video-keyframe-row button{flex:0 0 auto;min-height:34px;padding:5px 9px}
+
+
+.video-vfx-live-preview{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid #344765;border-radius:12px;background:#0b1422}.video-vfx-live-preview canvas{display:block;width:100%;max-width:480px;aspect-ratio:16/9;object-fit:contain;background:#080d16;border-radius:8px}.video-vfx-live-preview small{color:#aabbd0;font-size:11px;line-height:1.5}
