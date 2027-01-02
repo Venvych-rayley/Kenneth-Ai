@@ -71,7 +71,7 @@ export default function VideoCreationStudio() {
   const [motionPreset, setMotionPreset] = useState<'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'>('none')
   const [motionPlaying, setMotionPlaying] = useState(false)
   const [motionSpeed, setMotionSpeed] = useState(1)
-  const [sceneSettings, setSceneSettings] = useState({background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true})
+  const [sceneSettings, setSceneSettings] = useState({background:'#0a1220',floorColor:'#26364d',floorStyle:'concrete' as 'concrete'|'grass'|'sand'|'water'|'dark',showGround:true,showGrid:true,showStairs:false})
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
   const [assetSearch, setAssetSearch] = useState('')
   const [assetFilter, setAssetFilter] = useState<'all'|'character'|'environment'|'object'>('all')
@@ -294,7 +294,7 @@ export default function VideoCreationStudio() {
             <label>Couleur du ciel / fond <input type="color" value={sceneSettings.background} onChange={event=>setSceneSettings(v=>({...v,background:event.target.value}))}/></label>
             <label>Type de sol <select value={sceneSettings.floorStyle} onChange={event=>setSceneSettings(v=>({...v,floorStyle:event.target.value as typeof v.floorStyle,floorColor:event.target.value==='grass'?'#416b3b':event.target.value==='sand'?'#b69a68':event.target.value==='water'?'#246b91':event.target.value==='dark'?'#10131b':'#26364d'}))}><option value="concrete">Béton</option><option value="grass">Herbe</option><option value="sand">Sable</option><option value="water">Eau (surface visuelle)</option><option value="dark">Sol sombre</option></select></label>
             <label>Couleur du sol <input type="color" value={sceneSettings.floorColor} onChange={event=>setSceneSettings(v=>({...v,floorColor:event.target.value}))}/></label>
-            <div className="creation-stage-toggles"><label><input type="checkbox" checked={sceneSettings.showGround} onChange={event=>setSceneSettings(v=>({...v,showGround:event.target.checked}))}/> Afficher le sol</label><label><input type="checkbox" checked={sceneSettings.showGrid} onChange={event=>setSceneSettings(v=>({...v,showGrid:event.target.checked}))}/> Afficher la grille</label></div>
+            <div className="creation-stage-toggles"><label><input type="checkbox" checked={sceneSettings.showGround} onChange={event=>setSceneSettings(v=>({...v,showGround:event.target.checked}))}/> Afficher le sol</label><label><input type="checkbox" checked={sceneSettings.showGrid} onChange={event=>setSceneSettings(v=>({...v,showGrid:event.target.checked}))}/> Afficher la grille</label><label><input type="checkbox" checked={sceneSettings.showStairs} onChange={event=>setSceneSettings(v=>({...v,showStairs:event.target.checked}))}/> Ajouter un escalier</label></div>
             <small>Le sol est actuellement un grand plan. L’eau est une surface visuelle, pas une simulation physique.</small>
           </section>
           <section className="creation-stage-settings">
