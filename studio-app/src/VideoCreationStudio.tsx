@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ModelLibrary from './ModelLibrary'
-
-type SceneAsset = { id: string; name: string; url: string; kind: 'character' | 'environment' | 'object'; rotationX: number; rotationY: number; rotationZ: number; scale: number }
+import UniversalSceneViewport, { type SceneAsset } from './UniversalSceneViewport'
 type Scene = { id: string; name: string; duration: number }
 
 const initialScenes: Scene[] = [{ id: 'scene-1', name: 'Scène 01 · Nouvelle scène', duration: 10 }]
@@ -16,18 +15,8 @@ export default function VideoCreationStudio() {
   const [playhead, setPlayhead] = useState(0)
   const [status, setStatus] = useState('Commencez par ajouter un personnage ou un décor 3D.')
 
-  useEffect(() => {
-    if (!document.querySelector('script[data-kenneth-model-viewer]')) {
-      const script = document.createElement('script')
-      script.type = 'module'
-      script.src = 'https://ajax.googleapis.com/ajax/libs/model-viewer/4.4.0/model-viewer.min.js'
-      script.dataset.kennethModelViewer = 'true'
-      document.head.appendChild(script)
-    }
-  }, [])
-
   function addModel(url: string, name: string) {
-    const item: SceneAsset = { id: crypto.randomUUID(), name, url, kind: /house|building|environment|forest|room|city/i.test(name) ? 'environment' : 'character', rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1 }
+    const item: SceneAsset = { id: crypto.randomUUID(), name, url, kind: /house|building|environment|forest|room|city/i.test(name) ? 'environment' : 'character', rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, positionX: assets.length * 2.5, positionY: 0, positionZ: 0 }
     setAssets(current => [...current, item])
     setActiveAsset(item.id)
     setLibraryOpen(false)
@@ -45,7 +34,6 @@ export default function VideoCreationStudio() {
   function updateSelected(patch: Partial<SceneAsset>) {
     setAssets(current => current.map(asset => asset.id === activeAsset ? { ...asset, ...patch } : asset))
   }
-  const ModelViewer = 'model-viewer' as any
 
   return <section className="creation-studio">
     <div className="page-heading creation-heading">
@@ -73,7 +61,7 @@ export default function VideoCreationStudio() {
         <div className="creation-stage-top"><div><span className="eyebrow">SCÈNE ACTIVE</span><b>{scenes.find(scene => scene.id === activeScene)?.name}</b></div><span className="creation-quality">APERÇU 3D</span></div>
         <div className="creation-stage">
           {assets.length === 0 ? <div className="creation-empty"><span>◇</span><b>Votre plateau de tournage est vide</b><p>Ajoutez un personnage, un animal, un véhicule ou un décor depuis la bibliothèque 3D.</p><button className="button-primary" onClick={() => setLibraryOpen(true)}>Ouvrir la bibliothèque</button></div> :
-            <div className="creation-model-grid">{assets.map(asset => <button key={asset.id} className={'creation-model-card ' + (activeAsset === asset.id ? 'selected' : '')} onClick={() => setActiveAsset(asset.id)}><ModelViewer src={asset.url} alt={asset.name} camera-controls auto-rotate shadow-intensity="1" exposure="1" environment-image="neutral" loading="lazy" orientation={asset.rotationX + "deg " + asset.rotationY + "deg " + asset.rotationZ + "deg"} scale={asset.scale + " " + asset.scale + " " + asset.scale}/><span>{asset.name}</span></button>)}</div>}
+            <UniversalSceneViewport assets={assets} selectedId={activeAsset} onSelect={setActiveAsset} onLoadError={name => setStatus("Impossible de charger " + name + ". Vérifiez le lien GLB et son accès CORS.")}/>}
         </div>
         <div className="creation-stage-footer"><span>{assets.length} élément(s) dans la scène</span><span>{selected ? 'Sélection : ' + selected.name : 'Aucun élément sélectionné'}</span></div>
       </div>
@@ -85,10 +73,13 @@ export default function VideoCreationStudio() {
           <label>Rotation X <strong>{selected.rotationX}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationX} onChange={event => updateSelected({ rotationX: Number(event.target.value) })}/></label>
           <label>Rotation Y <strong>{selected.rotationY}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationY} onChange={event => updateSelected({ rotationY: Number(event.target.value) })}/></label>
           <label>Rotation Z <strong>{selected.rotationZ}°</strong><input type="range" min="-180" max="180" step="1" value={selected.rotationZ} onChange={event => updateSelected({ rotationZ: Number(event.target.value) })}/></label>
+          <label>Position X <strong>{selected.positionX.toFixed(1)}</strong><input type="range" min="-20" max="20" step="0.1" value={selected.positionX} onChange={event => updateSelected({ positionX: Number(event.target.value) })}/></label>
+          <label>Position Y <strong>{selected.positionY.toFixed(1)}</strong><input type="range" min="-5" max="20" step="0.1" value={selected.positionY} onChange={event => updateSelected({ positionY: Number(event.target.value) })}/></label>
+          <label>Position Z <strong>{selected.positionZ.toFixed(1)}</strong><input type="range" min="-20" max="20" step="0.1" value={selected.positionZ} onChange={event => updateSelected({ positionZ: Number(event.target.value) })}/></label>
           <label>Échelle <strong>{selected.scale.toFixed(2)}×</strong><input type="range" min="0.1" max="3" step="0.05" value={selected.scale} onChange={event => updateSelected({ scale: Number(event.target.value) })}/></label>
-          <button className="button-quiet" onClick={() => updateSelected({ rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1 })}>Réinitialiser les transformations</button>
+          <button className="button-quiet" onClick={() => updateSelected({ rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1, positionX: 0, positionY: 0, positionZ: 0 })}>Réinitialiser les transformations</button>
         </div>}
-        <div className="creation-inspector-note"><b>Prochaine couche de production</b><p>Les rotations et l’échelle sont déjà appliquées au modèle sélectionné. Le déplacement dans un plateau 3D commun, le rigging et les animations viendront ensuite.</p></div>
+        <div className="creation-inspector-note"><b>Prochaine couche de production</b><p>Les modèles partagent maintenant un même espace 3D avec caméra orbitale, sélection directe et coordonnées XYZ. Le rigging et les animations seront ajoutés ensuite.</p></div>
       </aside>
     </div>
 
