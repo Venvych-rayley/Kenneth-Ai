@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 type CharacterShape={height:number;build:number;shoulders:number;waist:number;head:number;arms:number;legs:number}
 type CharacterStyle={skin:string;outfit:string;hair:string}
 type MorphControl={name:string;value:number}
+const DEFAULT_REALISTIC_MODEL='https://grab3d.com/dl/man-base-character-rigged/man-base-character-rigged.glb'
 type Runtime={update:(shape:CharacterShape,style:CharacterStyle)=>void;loadModel:(url:string,onMorphs:(items:MorphControl[])=>void)=>void;setMorph:(name:string,value:number)=>void;play:(index:number)=>void;dispose:()=>void}
 
 export default function CharacterStudio(){
@@ -84,7 +85,7 @@ export default function CharacterStudio(){
         const resize=()=>{if(!host.current)return;const w=host.current.clientWidth;camera.aspect=w/390;camera.updateProjectionMatrix();renderer.setSize(w,390)}
         window.addEventListener('resize',resize)
         runtime.current={update:(s,st)=>{if(imported.visible){imported.scale.setScalar(s.height/100);return}build(s,st)},loadModel,setMorph:(name,value)=>{morphMeshes.forEach((mesh:any)=>{const i=mesh.morphTargetDictionary?.[name];if(i!==undefined&&mesh.morphTargetInfluences)mesh.morphTargetInfluences[i]=value})},play:(index)=>{if(!actions.length)return;actions.forEach((a:any)=>a.stop());if(index>=0&&actions[index])actions[index].reset().play()},dispose:()=>{cancelAnimationFrame(frame);window.removeEventListener('resize',resize);orbit.dispose();renderer.dispose();root.replaceChildren()}}
-        setStatus('Mannequin 3D prêt · faites glisser pour tourner')
+        setModelName('Man Base Mesh · haute définition (CC0)');setStatus('Chargement du personnage humain haute définition…');loadModel(DEFAULT_REALISTIC_MODEL,setMorphControls)
       }catch(e){setStatus('Le moteur 3D ne se charge pas. Vérifiez la connexion internet puis rechargez le studio.')}
     }
     start()
@@ -99,7 +100,7 @@ export default function CharacterStudio(){
   return <section className="character-studio">
     <header className="character-studio-head"><div><b>✧ KENNETH CHARACTER STUDIO</b><small>Atelier de création de personnages 3D</small></div><span>3D · interactif</span></header>
     <div ref={host} className="character-viewport" aria-label="Personnage humain 3D manipulable"/>
-    <div className="character-import"><div><b>Personnage haute fidélité</b><small>Importer un modèle humain 3D GLB / glTF avec textures PBR</small></div><input ref={fileInput} hidden type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" onChange={e=>{const f=e.currentTarget.files?.[0];if(f){if(modelUrl)URL.revokeObjectURL(modelUrl);setModelName(f.name);setModelUrl(URL.createObjectURL(f));setStatus('Chargement du personnage détaillé…')}e.currentTarget.value=''}}/><button type="button" onClick={()=>fileInput.current?.click()}>Importer personnage 3D</button>{modelName&&<small>{modelName}</small>}<button type="button" className="character-secondary" onClick={()=>{if(modelUrl)URL.revokeObjectURL(modelUrl);setModelUrl('');setModelName('');setMorphControls([]);setAnimationNames([]);setSelectedAnimation(-1);setStatus('Mannequin de base prêt')}}>Revenir au mannequin</button></div>
+    <div className="character-import"><div><b>Personnage humain haute définition</b><small>Modèle 3D PBR riggé · 4K · licence CC0 · chargé automatiquement</small></div><input ref={fileInput} hidden type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" onChange={e=>{const f=e.currentTarget.files?.[0];if(f){if(modelUrl)URL.revokeObjectURL(modelUrl);setModelName(f.name);setModelUrl(URL.createObjectURL(f));setStatus('Chargement du personnage détaillé…')}e.currentTarget.value=''}}/><button type="button" onClick={()=>fileInput.current?.click()}>Importer personnage 3D</button>{modelName&&<small>{modelName}</small>}<button type="button" className="character-secondary" onClick={()=>{if(modelUrl)URL.revokeObjectURL(modelUrl);setModelUrl('');setModelName('Man Base Mesh · haute définition (CC0)');setMorphControls([]);setAnimationNames([]);setSelectedAnimation(-1);setStatus('Rechargement du personnage haute définition…');runtime.current?.loadModel(DEFAULT_REALISTIC_MODEL,setMorphControls)}}>Recharger le modèle réaliste</button></div>
     {animationNames.length>0&&<label className="character-slider">Animation intégrée au modèle<select value={selectedAnimation} onChange={e=>setSelectedAnimation(+e.target.value)}>{animationNames.map((n,i)=><option key={i} value={i}>{n}</option>)}</select></label>}
     <p className="character-status">{status}</p>
     <div className="character-tabs"><button className={tab==='body'?'active':''} onClick={()=>setTab('body')}>Corps</button><button className={tab==='face'?'active':''} onClick={()=>setTab('face')}>Visage</button><button className={tab==='clothes'?'active':''} onClick={()=>setTab('clothes')}>Apparence</button></div>
