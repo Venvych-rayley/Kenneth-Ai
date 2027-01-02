@@ -69,10 +69,13 @@ export default function VideoCreationStudio() {
   const [animationPlaying, setAnimationPlaying] = useState(false)
   const [animationSpeed, setAnimationSpeed] = useState(1)
   const [status, setStatus] = useState('Scène prête. Ajoutez des éléments ou restaurez votre projet.')
+  const [assetSearch, setAssetSearch] = useState('')
+  const [assetFilter, setAssetFilter] = useState<'all'|'character'|'environment'|'object'>('all')
   const fileInputRef = useRef<HTMLInputElement>(null)
   const modelInputRef = useRef<HTMLInputElement>(null)
   const selected = assets.find(asset => asset.id === activeAsset)
   const selectedAnimations = animationCatalog[activeAsset] || []
+  const filteredAssets = assets.filter(asset => (assetFilter === 'all' || asset.kind === assetFilter) && asset.name.toLocaleLowerCase().includes(assetSearch.trim().toLocaleLowerCase()))
 
   useEffect(() => {
     let alive = true
@@ -285,8 +288,18 @@ export default function VideoCreationStudio() {
       </div>
 
       <aside className="creation-inspector">
+        <div className="creation-asset-manager">
+          <div className="creation-asset-manager-head"><span className="eyebrow">ASSET MANAGER</span><b>Gestionnaire de ressources</b><small>{filteredAssets.length} affiché(s) sur {assets.length} élément(s) dans le projet</small></div>
+          <input className="creation-asset-search" type="search" value={assetSearch} onChange={event => setAssetSearch(event.target.value)} placeholder="Rechercher un personnage, véhicule, décor…"/>
+          <div className="creation-asset-filters" aria-label="Filtrer les ressources">
+            <button className={assetFilter === 'all' ? 'active' : ''} onClick={() => setAssetFilter('all')}>Tout ({assets.length})</button>
+            <button className={assetFilter === 'character' ? 'active' : ''} onClick={() => setAssetFilter('character')}>Personnages ({assets.filter(a => a.kind === 'character').length})</button>
+            <button className={assetFilter === 'environment' ? 'active' : ''} onClick={() => setAssetFilter('environment')}>Décors ({assets.filter(a => a.kind === 'environment').length})</button>
+            <button className={assetFilter === 'object' ? 'active' : ''} onClick={() => setAssetFilter('object')}>Objets ({assets.filter(a => a.kind === 'object').length})</button>
+          </div>
+        </div>
         <span className="eyebrow">OUTLINER / HIÉRARCHIE</span><h2>Éléments de la scène</h2>
-        {assets.length === 0 ? <p className="muted">Les éléments ajoutés apparaîtront ici.</p> : <div className="creation-asset-list">{assets.map(asset => <div className={'creation-asset-row ' + (activeAsset === asset.id ? 'selected' : '')} key={asset.id}>
+        {assets.length === 0 ? <p className="muted">Les éléments ajoutés apparaîtront ici.</p> : filteredAssets.length === 0 ? <p className="muted">Aucune ressource ne correspond à cette recherche ou à ce filtre.</p> : <div className="creation-asset-list">{filteredAssets.map(asset => <div className={'creation-asset-row ' + (activeAsset === asset.id ? 'selected' : '')} key={asset.id}>
           <button className="creation-asset-select" onClick={() => setActiveAsset(asset.id)}><b>{asset.kind === 'environment' ? '▧ ' : asset.kind === 'character' ? '♙ ' : '◇ '}{asset.name}</b><small>{asset.kind === 'environment' ? 'Décor / environnement' : asset.kind === 'character' ? 'Personnage 3D' : 'Objet 3D'}</small></button>
           <div className="creation-asset-actions">
             <button title={asset.visible === false ? 'Afficher' : 'Masquer'} aria-label={asset.visible === false ? 'Afficher ' + asset.name : 'Masquer ' + asset.name} onClick={() => setAssets(current => current.map(item => item.id === asset.id ? { ...item, visible: item.visible === false } : item))}>{asset.visible === false ? '◉' : '◌'}</button>
