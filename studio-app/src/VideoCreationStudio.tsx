@@ -165,8 +165,10 @@ export default function VideoCreationStudio() {
 
   function removeAsset(id: string) {
     const target = assets.find(asset => asset.id === id)
-    if (target?.localBlobId) void deleteLocalModel(target.localBlobId)
-    if (target?.url.startsWith('blob:')) URL.revokeObjectURL(target.url)
+    const sharedLocalCopy = target && assets.some(asset => asset.id !== id && asset.localBlobId === target.localBlobId)
+    const sharedObjectUrl = target && assets.some(asset => asset.id !== id && asset.url === target.url)
+    if (target?.localBlobId && !sharedLocalCopy) void deleteLocalModel(target.localBlobId)
+    if (target?.url.startsWith('blob:') && !sharedObjectUrl) URL.revokeObjectURL(target.url)
     setAssets(current => current.filter(asset => asset.id !== id))
     if (activeAsset === id) setActiveAsset('')
     setStatus((target?.name || 'Élément') + ' supprimé de la scène.')
