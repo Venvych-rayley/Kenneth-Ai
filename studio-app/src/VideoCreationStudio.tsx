@@ -41,7 +41,7 @@ export default function VideoCreationStudio() {
   function addModel(url: string, name: string) {
     const item: SceneAsset = {
       id: crypto.randomUUID(), name, url,
-      kind: /house|building|environment|forest|room|city|terrain/i.test(name) ? 'environment' : 'character',
+      kind: /house|building|environment|forest|room|city|terrain|street|road|landscape|mountain|desert|beach|village|interior|forest|tree|plant|architecture|bridge|island|waterfall|river|lake|volcano/i.test(name) ? 'environment' : /car|vehicle|truck|bus|motorcycle|bike|aircraft|airplane|plane|helicopter|train|ship|boat|spaceship|rocket|drone|scooter/i.test(name) || /furniture|chair|table|sofa|weapon|sword|shield|prop|object|computer|phone|camera|food|tool|lamp|helmet|mask|accessory|equipment/i.test(name) ? 'object' : 'character',
       rotationX: 0, rotationY: 0, rotationZ: 0, scale: 1,
       positionX: assets.length * 2.5, positionY: 0, positionZ: 0, visible: true,
     }
@@ -137,7 +137,7 @@ export default function VideoCreationStudio() {
     </div>
 
     {libraryOpen && <div className="creation-library-panel">
-      <div className="creation-panel-title"><div><span className="eyebrow">ASSET LIBRARY</span><h2>Bibliothèque de personnages et de décors</h2><p className="muted">Choisissez un modèle et ajoutez-le au plateau. La disponibilité des modèles distants dépend de leur hébergeur.</p></div><button className="button-quiet" onClick={() => setLibraryOpen(false)}>Fermer</button></div>
+      <div className="creation-panel-title"><div><span className="eyebrow">ASSET LIBRARY</span><h2>Bibliothèque universelle : personnages, véhicules, décors & accessoires</h2><p className="muted">Explorez les familles d’éléments et les catalogues externes pour enrichir tous vos types de production.</p></div><button className="button-quiet" onClick={() => setLibraryOpen(false)}>Fermer</button></div>
       <ModelLibrary onLoad={addModel}/>
     </div>}
 
