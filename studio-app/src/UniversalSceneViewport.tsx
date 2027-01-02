@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 export type SceneAsset = {
@@ -15,30 +16,36 @@ export type SceneAsset = {
   positionX: number
   positionY: number
   positionZ: number
+  visible?: boolean
 }
+
+export type TransformMode = 'translate' | 'rotate' | 'scale'
 
 type Props = {
   assets: SceneAsset[]
   selectedId: string
+  transformMode: TransformMode
   onSelect: (id: string) => void
+  onTransform: (id: string, values: Pick<SceneAsset, 'positionX' | 'positionY' | 'positionZ' | 'rotationX' | 'rotationY' | 'rotationZ' | 'scale'>) => void
   onLoadError?: (name: string) => void
 }
 
-export default function UniversalSceneViewport({ assets, selectedId, onSelect, onLoadError }: Props) {
+export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
-  const rendererRef = useRef<THREE.WebGLRenderer | null>(null)
-  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null)
-  const controlsRef = useRef<OrbitControls | null>(null)
   const rootsRef = useRef(new Map<string, { root: THREE.Object3D; url: string }>())
   const assetsRef = useRef(assets)
   const selectedRef = useRef(selectedId)
   const onSelectRef = useRef(onSelect)
+  const onTransformRef = useRef(onTransform)
   const onErrorRef = useRef(onLoadError)
+  const transformRef = useRef<TransformControls | null>(null)
+  const orbitRef = useRef<OrbitControls | null>(null)
 
   useEffect(() => { assetsRef.current = assets }, [assets])
   useEffect(() => { selectedRef.current = selectedId }, [selectedId])
   useEffect(() => { onSelectRef.current = onSelect }, [onSelect])
+  useEffect(() => { onTransformRef.current = onTransform }, [onTransform])
   useEffect(() => { onErrorRef.current = onLoadError }, [onLoadError])
 
   useEffect(() => {
@@ -49,7 +56,6 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     sceneRef.current = scene
     const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 2000)
     camera.position.set(8, 6, 10)
-    cameraRef.current = camera
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5))
     renderer.shadowMap.enabled = true
@@ -57,14 +63,34 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     renderer.outputColorSpace = THREE.SRGBColorSpace
     renderer.setSize(host.clientWidth || 800, host.clientHeight || 520)
     host.appendChild(renderer.domElement)
-    rendererRef.current = renderer
 
-    const controls = new OrbitControls(camera, renderer.domElement)
-    controls.enableDamping = true
-    controls.dampingFactor = 0.08
-    controls.target.set(0, 1, 0)
-    controls.maxDistance = 100
-    controlsRef.current = controls
+    const orbit = new OrbitControls(camera, renderer.domElement)
+    orbit.enableDamping = true
+    orbit.dampingFactor = 0.08
+    orbit.target.set(0, 1, 0)
+    orbit.maxDistance = 100
+    orbitRef.current = orbit
+
+    const transform = new TransformControls(camera, renderer.domElement)
+    transform.setMode('translate')
+    transform.setSpace('world')
+    transform.setSize(0.85)
+    scene.add(transform.getHelper())
+    transform.addEventListener('dragging-changed', event => { orbit.enabled = !(event as unknown as { value: boolean }).value })
+    transform.addEventListener('objectChange', () => {
+      const object = transform.object
+      const id = object?.userData.assetId
+      if (!object || !id) return
+      const p = object.position, r = object.rotation
+      onTransformRef.current(String(id), {
+        positionX: Number(p.x.toFixed(3)), positionY: Number(p.y.toFixed(3)), positionZ: Number(p.z.toFixed(3)),
+        rotationX: Number(THREE.MathUtils.radToDeg(r.x).toFixed(2)),
+        rotationY: Number(THREE.MathUtils.radToDeg(r.y).toFixed(2)),
+        rotationZ: Number(THREE.MathUtils.radToDeg(r.z).toFixed(2)),
+        scale: Number(object.scale.x.toFixed(3)),
+      })
+    })
+    transformRef.current = transform
 
     scene.add(new THREE.HemisphereLight(0xc8ddff, 0x273044, 2.1))
     const key = new THREE.DirectionalLight(0xffffff, 3)
@@ -75,11 +101,7 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     const fill = new THREE.DirectionalLight(0x7898ff, 1.1)
     fill.position.set(-8, 5, -6)
     scene.add(fill)
-
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(200, 200),
-      new THREE.MeshStandardMaterial({ color: '#111c2d', roughness: 0.92, metalness: 0.02 }),
-    )
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: '#111c2d', roughness: 0.92, metalness: 0.02 }))
     floor.rotation.x = -Math.PI / 2
     floor.position.y = -0.025
     floor.receiveShadow = true
@@ -95,11 +117,13 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     const raycaster = new THREE.Raycaster()
     const pointer = new THREE.Vector2()
     const handlePointer = (event: PointerEvent) => {
+      if (transform.dragging) return
       const rect = renderer.domElement.getBoundingClientRect()
       pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
       pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
       raycaster.setFromCamera(pointer, camera)
-      const hits = raycaster.intersectObjects([...rootsRef.current.values()].map(item => item.root), true)
+      const visibleRoots = [...rootsRef.current.values()].map(item => item.root)
+      const hits = raycaster.intersectObjects(visibleRoots, true)
       if (!hits.length) return
       let node: THREE.Object3D | null = hits[0].object
       while (node && !node.userData.assetId) node = node.parent
@@ -111,12 +135,11 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     let active = true
     const render = () => {
       if (!active) return
-      controls.update()
+      orbit.update()
       renderer.render(scene, camera)
       frame = requestAnimationFrame(render)
     }
     render()
-
     const resize = () => {
       const width = host.clientWidth || 800
       const height = host.clientHeight || 520
@@ -133,17 +156,15 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
       cancelAnimationFrame(frame)
       observer.disconnect()
       renderer.domElement.removeEventListener('pointerdown', handlePointer)
-      controls.dispose()
-      rootsRef.current.forEach(({ root }) => {
-        scene.remove(root)
-      })
+      transform.detach()
+      transform.dispose()
+      orbit.dispose()
       rootsRef.current.clear()
       renderer.dispose()
       renderer.domElement.remove()
       sceneRef.current = null
-      rendererRef.current = null
-      cameraRef.current = null
-      controlsRef.current = null
+      transformRef.current = null
+      orbitRef.current = null
     }
   }, [])
 
@@ -152,49 +173,31 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
     if (!scene) return
     const loader = new GLTFLoader()
     const currentIds = new Set(assets.map(asset => asset.id))
-
     rootsRef.current.forEach(({ root }, id) => {
       if (!currentIds.has(id)) {
         scene.remove(root)
         rootsRef.current.delete(id)
       }
     })
-
     assets.forEach(asset => {
       const existing = rootsRef.current.get(asset.id)
       if (existing && existing.url === asset.url) {
         existing.root.position.set(asset.positionX, asset.positionY, asset.positionZ)
-        existing.root.rotation.set(
-          THREE.MathUtils.degToRad(asset.rotationX),
-          THREE.MathUtils.degToRad(asset.rotationY),
-          THREE.MathUtils.degToRad(asset.rotationZ),
-        )
+        existing.root.rotation.set(THREE.MathUtils.degToRad(asset.rotationX), THREE.MathUtils.degToRad(asset.rotationY), THREE.MathUtils.degToRad(asset.rotationZ))
         existing.root.scale.setScalar(asset.scale)
-        existing.root.traverse(node => {
-          if ((node as THREE.Mesh).isMesh) {
-            const mesh = node as THREE.Mesh
-            mesh.castShadow = true
-            mesh.receiveShadow = true
-          }
-        })
+        existing.root.visible = asset.visible !== false
         return
       }
-      if (existing) {
-        scene.remove(existing.root)
-        rootsRef.current.delete(asset.id)
-      }
+      if (existing) { scene.remove(existing.root); rootsRef.current.delete(asset.id) }
       loader.load(asset.url, gltf => {
         if (!sceneRef.current || !assetsRef.current.some(item => item.id === asset.id && item.url === asset.url)) return
         const root = gltf.scene
         root.name = asset.name
         root.userData.assetId = asset.id
         root.position.set(asset.positionX, asset.positionY, asset.positionZ)
-        root.rotation.set(
-          THREE.MathUtils.degToRad(asset.rotationX),
-          THREE.MathUtils.degToRad(asset.rotationY),
-          THREE.MathUtils.degToRad(asset.rotationZ),
-        )
+        root.rotation.set(THREE.MathUtils.degToRad(asset.rotationX), THREE.MathUtils.degToRad(asset.rotationY), THREE.MathUtils.degToRad(asset.rotationZ))
         root.scale.setScalar(asset.scale)
+        root.visible = asset.visible !== false
         root.traverse(node => {
           if ((node as THREE.Mesh).isMesh) {
             const mesh = node as THREE.Mesh
@@ -204,26 +207,28 @@ export default function UniversalSceneViewport({ assets, selectedId, onSelect, o
         })
         sceneRef.current.add(root)
         rootsRef.current.set(asset.id, { root, url: asset.url })
+        if (selectedRef.current === asset.id) transformRef.current?.attach(root)
       }, undefined, () => onErrorRef.current?.(asset.name))
     })
   }, [assets])
 
   useEffect(() => {
-    const scene = sceneRef.current
-    if (!scene) return
-    const previous = scene.getObjectByName('KennethSelectedOutline')
-    if (previous) scene.remove(previous)
-    const selected = rootsRef.current.get(selectedId)?.root
-    if (!selected) return
-    const bounds = new THREE.Box3().setFromObject(selected)
-    if (bounds.isEmpty()) return
-    const helper = new THREE.Box3Helper(bounds, 0x91a7ff)
-    helper.name = 'KennethSelectedOutline'
-    scene.add(helper)
+    const transform = transformRef.current
+    if (!transform) return
+    const root = rootsRef.current.get(selectedId)?.root
+    if (root) transform.attach(root)
+    else transform.detach()
   }, [selectedId, assets])
 
+  useEffect(() => {
+    const transform = transformRef.current
+    if (!transform) return
+    transform.setMode(transformMode)
+    transform.enabled = Boolean(rootsRef.current.get(selectedId))
+  }, [transformMode, selectedId, assets])
+
   return <div className="universal-scene-viewport" ref={hostRef} aria-label="Plateau de scène 3D partagé">
-    <div className="universal-scene-hint">Glisser : orbiter · Molette : zoomer · Cliquer un modèle : sélectionner</div>
+    <div className="universal-scene-hint">Gizmo : déplacer / tourner / redimensionner · Glisser hors gizmo : orbiter · Molette : zoomer</div>
     <div className="universal-scene-axis">X rouge · Y vert · Z bleu</div>
   </div>
 }
