@@ -36,6 +36,7 @@ export default function CharacterStudio(){
   const [style,setStyle]=useState<CharacterStyle>({skin:'#b98262',outfit:'#273b66',hair:'#20202a',hairStyle:'short',outfitStyle:'casual',archetype:'human'})
   const [status,setStatus]=useState('Préparation du studio 3D…')
   const [tab,setTab]=useState<'body'|'face'|'clothes'|'pose'>('body')
+  useEffect(()=>{readActors().then(setActors).catch(()=>setStatus('Bibliothèque locale indisponible.'))},[])
   useEffect(()=>{
     let cancelled=false
     const start=async()=>{
