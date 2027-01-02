@@ -1139,3 +1139,18 @@ label{display:grid;gap:7px;color:#bfcbe0;font-size:12px;font-weight:650}
 .video-layer-resize-handle{position:absolute;right:-7px;bottom:-7px;width:16px;height:16px;border:2px solid #fff;border-radius:4px;background:#1688ef;cursor:nwse-resize;touch-action:none;padding:0;z-index:8}
 .video-millisecond-controls{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid rgba(98,184,255,.35);border-radius:10px;background:rgba(30,110,180,.07)}
 .video-millisecond-controls label{display:grid;gap:5px;font-size:12px}.video-millisecond-controls input{width:100%;min-width:0}.video-millisecond-controls small{opacity:.7;line-height:1.45}
+
+
+/* Interactive GLB / glTF inspection workspace */
+.video-3d-workspace{display:grid;gap:10px;margin:12px 0 16px;padding:13px;border:1px solid rgba(105,174,235,.38);border-radius:13px;background:linear-gradient(145deg,rgba(35,65,100,.28),rgba(8,18,32,.88));min-width:0}
+.video-3d-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.video-3d-heading b{font-size:14px;color:#dceeff}
+.video-3d-heading span{font-size:10px;color:#9fc8ed;border:1px solid #355675;border-radius:20px;padding:4px 8px}
+.video-3d-workspace>button{width:100%;min-height:42px}
+.video-3d-file{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:9px 10px;border:1px solid #36516e;border-radius:9px;background:#101f32}
+.video-3d-file b{min-width:0;overflow-wrap:anywhere;font-size:11px}
+.video-3d-file small{grid-column:1;color:#9fb4ca;font-size:10px}
+.video-3d-file button{grid-column:2;grid-row:1/3;padding:7px 10px;border:1px solid #76515b;border-radius:7px;background:#39232d;color:#ffdce3;font-size:10px}
+.video-3d-empty{display:grid;place-items:center;min-height:130px;padding:18px;border:1px dashed #46617e;border-radius:10px;color:#a9bfd7;text-align:center;font-size:11px;line-height:1.5;background:rgba(0,0,0,.16)}
+.video-3d-workspace model-viewer{max-width:100%;min-height:240px;--poster-color:transparent}
+@media(max-width:480px){.video-3d-workspace{padding:10px}.video-3d-workspace model-viewer{height:250px!important;min-height:220px}}
