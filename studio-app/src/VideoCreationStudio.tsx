@@ -108,6 +108,19 @@ export default function VideoCreationStudio() {
     catch { setStatus('Sauvegarde automatique indisponible : stockage local saturé ou désactivé. Exportez votre projet en JSON.') }
   }, [assets, scenes, activeScene, keyframes])
 
+  useEffect(() => {
+    if (!timelinePlaying) return
+    const duration = scenes.find(scene => scene.id === activeScene)?.duration ?? 10
+    const timer = window.setInterval(() => {
+      setPlayhead(current => {
+        const next = current + 0.04
+        if (next >= duration) { setTimelinePlaying(false); return 0 }
+        return next
+      })
+    }, 40)
+    return () => window.clearInterval(timer)
+  }, [timelinePlaying, activeScene, scenes])
+
   async function importLocalModel(file?: File) {
     if (!file) return
     if (!file.name.toLowerCase().endsWith('.glb')) {
@@ -196,7 +209,7 @@ export default function VideoCreationStudio() {
   }
 
   function saveProject(download = true) {
-    const project: ProjectData = { version: 1, assets, scenes, activeScene }
+    const project: ProjectData = { version: 2, assets, scenes, activeScene, keyframes }
     const json = JSON.stringify(project, null, 2)
     try { localStorage.setItem(STORAGE_KEY, json) } catch { /* JSON export remains available */ }
     if (download) {
