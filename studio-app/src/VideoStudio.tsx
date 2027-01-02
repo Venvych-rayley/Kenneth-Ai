@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import CharacterStudio from './CharacterStudio'
 
 type Effect = 'none' | 'cinema' | 'mono' | 'warm' | 'vivid' | 'dream' | 'vintage' | 'noir' | 'cyber' | 'sunset' | 'cold' | 'matte' | 'bleach' | 'soft' | 'crisp'
 type OverlayEffect = 'none' | 'vhs' | 'glitch' | 'vignette' | 'grain' | 'scanlines' | 'lightleak'
@@ -808,7 +809,7 @@ export default function VideoStudio() {
         {!toolPageOpen&&<div className="video-tool-tabs">{panels.map(p=><button key={p.id} className={panel===p.id?'active':''} onClick={()=>{setPanel(p.id);setToolPageOpen(true)}}><span>{p.icon}</span>{p.label}</button>)}</div>}
         <div className="video-tool-content" style={{display:toolPageOpen?'':'none'}}>
           {panel==='compositing'&&<><h3>Compositing & calques</h3>
-            <section className="video-3d-workspace">
+            <CharacterStudio/><section className="video-3d-workspace">
               <div className="video-3d-heading"><b>◇ Atelier d’objets 3D</b><span>GLB / glTF · aperçu interactif</span></div>
               <p className="video-engine-note">Importez un modèle 3D détaillé. Faites-le pivoter avec la souris ou le doigt et rapprochez la caméra avec le zoom. Le format GLB est recommandé car il regroupe généralement le modèle et ses textures dans un seul fichier.</p>
               <input ref={model3dInputRef} hidden type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" onChange={e=>{const picked=e.currentTarget.files?.[0];if(picked){if(model3dUrl)URL.revokeObjectURL(model3dUrl);const next=URL.createObjectURL(picked);setModel3dFile(picked);setModel3dUrl(next);setModel3dError('');setNotice('Modèle 3D chargé dans l’atelier : '+picked.name)}e.currentTarget.value=''}}/>
