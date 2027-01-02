@@ -24,7 +24,7 @@ export type TransformMode = 'translate' | 'rotate' | 'scale'
 type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMixer | null; clips: THREE.AnimationClip[]; action: THREE.AnimationAction | null; activeClip: string; basePosition: THREE.Vector3; baseRotation: THREE.Euler }
 
 type MotionPreset = 'none'|'walk'|'run'|'jump'|'drive'|'drift'|'stunt'|'fly'|'float'|'bounce'|'spin'|'orbit'
-export type TransformKeyframe = { easing?: 'linear'|'smooth'|'ease-in'|'ease-out'; time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }
+export type TransformKeyframe = { easing?: 'linear'|'smooth'|'ease-in'|'ease-out'; time: number; positionX: number; positionY: number; positionZ: number; rotationX: number; rotationY: number; rotationZ: number; scale: number }\nexport type BezierPathPoint = { time: number; x: number; y: number; z: number }
 type SceneSettings = { background: string; floorColor: string; floorStyle: 'concrete'|'grass'|'sand'|'water'|'dark'; showGround: boolean; showGrid: boolean; showStairs: boolean }
 type Props = {
   assets: SceneAsset[]
@@ -43,7 +43,7 @@ type Props = {
   playhead: number
 }
 
-export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded, motion, sceneSettings, keyframes, playhead }: Props) {
+export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded, motion, sceneSettings, keyframes, playhead, paths, pathEnabled }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
   const rootsRef = useRef(new Map<string, LoadedRoot>())
