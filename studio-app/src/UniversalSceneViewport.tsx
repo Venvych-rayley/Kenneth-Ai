@@ -21,6 +21,8 @@ export type SceneAsset = {
 
 export type TransformMode = 'translate' | 'rotate' | 'scale'
 
+type LoadedRoot = { root: THREE.Object3D; url: string; mixer: THREE.AnimationMixer | null; clips: THREE.AnimationClip[]; action: THREE.AnimationAction | null; activeClip: string }
+
 type Props = {
   assets: SceneAsset[]
   selectedId: string
@@ -28,17 +30,23 @@ type Props = {
   onSelect: (id: string) => void
   onTransform: (id: string, values: Pick<SceneAsset, 'positionX' | 'positionY' | 'positionZ' | 'rotationX' | 'rotationY' | 'rotationZ' | 'scale'>) => void
   onLoadError?: (name: string) => void
+  animationName: string
+  animationPlaying: boolean
+  animationSpeed: number
+  onAnimationsLoaded: (id: string, names: string[]) => void
 }
 
-export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError }: Props) {
+export default function UniversalSceneViewport({ assets, selectedId, transformMode, onSelect, onTransform, onLoadError, animationName, animationPlaying, animationSpeed, onAnimationsLoaded }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<THREE.Scene | null>(null)
-  const rootsRef = useRef(new Map<string, { root: THREE.Object3D; url: string }>())
+  const rootsRef = useRef(new Map<string, LoadedRoot>())
   const assetsRef = useRef(assets)
   const selectedRef = useRef(selectedId)
   const onSelectRef = useRef(onSelect)
   const onTransformRef = useRef(onTransform)
   const onErrorRef = useRef(onLoadError)
+  const onAnimationsRef = useRef(onAnimationsLoaded)
+  const animationRef = useRef({ name: animationName, playing: animationPlaying, speed: animationSpeed })
   const transformRef = useRef<TransformControls | null>(null)
   const orbitRef = useRef<OrbitControls | null>(null)
 
@@ -47,6 +55,8 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
   useEffect(() => { onSelectRef.current = onSelect }, [onSelect])
   useEffect(() => { onTransformRef.current = onTransform }, [onTransform])
   useEffect(() => { onErrorRef.current = onLoadError }, [onLoadError])
+  useEffect(() => { onAnimationsRef.current = onAnimationsLoaded }, [onAnimationsLoaded])
+  useEffect(() => { animationRef.current = { name: animationName, playing: animationPlaying, speed: animationSpeed } }, [animationName, animationPlaying, animationSpeed])
 
   useEffect(() => {
     const host = hostRef.current
@@ -131,11 +141,14 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
     }
     renderer.domElement.addEventListener('pointerdown', handlePointer)
 
+    const clock = new THREE.Clock()
     let frame = 0
     let active = true
     const render = () => {
       if (!active) return
       orbit.update()
+      const delta = clock.getDelta()
+      rootsRef.current.forEach(item => item.mixer?.update(delta))
       renderer.render(scene, camera)
       frame = requestAnimationFrame(render)
     }
@@ -176,6 +189,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
     rootsRef.current.forEach(({ root }, id) => {
       if (!currentIds.has(id)) {
         scene.remove(root)
+        rootsRef.current.get(id)?.mixer?.stopAllAction()
         rootsRef.current.delete(id)
       }
     })
@@ -188,7 +202,7 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
         existing.root.visible = asset.visible !== false
         return
       }
-      if (existing) { scene.remove(existing.root); rootsRef.current.delete(asset.id) }
+      if (existing) { scene.remove(existing.root); existing.mixer?.stopAllAction(); rootsRef.current.delete(asset.id) }
       loader.load(asset.url, gltf => {
         if (!sceneRef.current || !assetsRef.current.some(item => item.id === asset.id && item.url === asset.url)) return
         const root = gltf.scene
@@ -206,7 +220,9 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
           }
         })
         sceneRef.current.add(root)
-        rootsRef.current.set(asset.id, { root, url: asset.url })
+        const mixer = gltf.animations.length ? new THREE.AnimationMixer(root) : null
+        rootsRef.current.set(asset.id, { root, url: asset.url, mixer, clips: gltf.animations, action: null, activeClip: '' })
+        onAnimationsRef.current(asset.id, gltf.animations.map((clip, index) => clip.name || 'Animation ' + (index + 1)))
         if (selectedRef.current === asset.id) transformRef.current?.attach(root)
       }, undefined, () => onErrorRef.current?.(asset.name))
     })
@@ -227,6 +243,32 @@ export default function UniversalSceneViewport({ assets, selectedId, transformMo
     transform.enabled = Boolean(rootsRef.current.get(selectedId))
   }, [transformMode, selectedId, assets])
 
+
+  useEffect(() => {
+    const item = rootsRef.current.get(selectedId)
+    if (!item?.mixer) return
+    if (!animationName || animationName === '—') {
+      item.mixer.stopAllAction()
+      item.action = null
+      item.activeClip = ''
+      return
+    }
+    const clip = item.clips.find((candidate, index) => (candidate.name || 'Animation ' + (index + 1)) === animationName)
+    if (!clip) return
+    if (item.activeClip !== animationName) {
+      item.mixer.stopAllAction()
+      item.action = item.mixer.clipAction(clip)
+      item.action.reset()
+      item.action.setLoop(THREE.LoopRepeat, Infinity)
+      item.action.clampWhenFinished = false
+      item.activeClip = animationName
+    }
+    if (item.action) {
+      item.action.timeScale = Math.max(0.1, Math.min(3, animationSpeed))
+      if (animationPlaying) { item.action.paused = false; item.action.play() }
+      else item.action.paused = true
+    }
+  }, [selectedId, animationName, animationPlaying, animationSpeed, assets])
   return <div className="universal-scene-viewport" ref={hostRef} aria-label="Plateau de scène 3D partagé">
     <div className="universal-scene-hint">Gizmo : déplacer / tourner / redimensionner · Glisser hors gizmo : orbiter · Molette : zoomer</div>
     <div className="universal-scene-axis">X rouge · Y vert · Z bleu</div>
