@@ -111,15 +111,12 @@ export default function VideoCreationStudio() {
   useEffect(() => {
     if (!timelinePlaying) return
     const duration = scenes.find(scene => scene.id === activeScene)?.duration ?? 10
-    const timer = window.setInterval(() => {
-      setPlayhead(current => {
-        const next = current + 0.04
-        if (next >= duration) { setTimelinePlaying(false); return 0 }
-        return next
-      })
+    const timer = window.setTimeout(() => {
+      if (playhead + 0.04 >= duration) { setPlayhead(0); setTimelinePlaying(false) }
+      else setPlayhead(Number((playhead + 0.04).toFixed(2)))
     }, 40)
-    return () => window.clearInterval(timer)
-  }, [timelinePlaying, activeScene, scenes])
+    return () => window.clearTimeout(timer)
+  }, [timelinePlaying, playhead, activeScene, scenes])
 
   async function importLocalModel(file?: File) {
     if (!file) return
