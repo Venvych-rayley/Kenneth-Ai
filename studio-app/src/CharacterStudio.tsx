@@ -119,7 +119,7 @@ export default function CharacterStudio(){
           sphere(character,'nose-tip',[0,2.015*y,.215*head],[.035*nose,.026*nose,.035*nose],skin)
           for(const side of [-1,1])sphere(character,'nostril',[side*.018*nose,2.005*y,.235*head],[.009,.006,.008],material('nostril','#593b35',.9))
           sphere(character,'mouth',[0,1.985*y,.184*head],[.055*head*mouth,.012*head*lips,.012],material('mouth','#633b36',.5))
-          const detailMat=(name:string,color:string,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness})
+          const detailMat=(name:string,color:string,roughness=.85)=>{const mat=new THREE.MeshStandardMaterial({color,roughness});mat.name=name;return mat}
           const freckleMat=detailMat('freckles','#8b5140'),wrinkleMat=detailMat('wrinkles','#795449'),scarMat=detailMat('scar','#b77d70')
           if((st.freckles??0)>0){for(let i=0;i<18;i++){const x=((i%6)-2.5)*.022*head,z=.194*head+Math.sin(i*2.4)*.002;const yy=(2.035+Math.floor(i/6)*.018)*y;sphere(character,'freckle-'+i,[x,yy,z],[.003+(st.freckles??0)*.000045,.003+(st.freckles??0)*.00004,.002],freckleMat)}}
           if((st.wrinkles??0)>0){for(const side of [-1,1]){capsule(character,'forehead-line',[side*.025*head,2.19*y,.17*head],[side*.105*head,2.19*y,.16*head],.0015+(st.wrinkles??0)*.000035,wrinkleMat);capsule(character,'eye-line',[side*.10*head,2.075*y,.175*head],[side*.145*head,2.065*y,.15*head],.001+(st.wrinkles??0)*.00003,wrinkleMat)}}
