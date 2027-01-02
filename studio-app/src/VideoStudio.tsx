@@ -280,7 +280,7 @@ export default function VideoStudio() {
     const url=URL.createObjectURL(file);const image=new Image();image.src=url
     try{await image.decode();setImageLayers(prev=>[...prev,{id:Date.now()+'-'+Math.random().toString(36).slice(2,8),file,url,image,x:50,y:50,scale:100,opacity:100,rotation:0,flipX:false}]);setNotice(asset.name+' ajouté. Déplacez-le et redimensionnez-le dans les réglages du calque.')}catch{URL.revokeObjectURL(url);setNotice('Impossible de charger cet élément graphique.')}
   }
-  function updateImageLayer(id:string,patch:Partial<Pick<ImageLayer,'x'|'y'|'scale'|'opacity'>>){setImageLayers(prev=>prev.map(layer=>layer.id===id?{...layer,...patch}:layer))}
+  function updateImageLayer(id:string,patch:Partial<Pick<ImageLayer,'x'|'y'|'scale'|'opacity'|'rotation'|'flipX'>>){setImageLayers(prev=>prev.map(layer=>layer.id===id?{...layer,...patch}:layer))}
   function removeImageLayer(id:string){const layer=imageLayers.find(x=>x.id===id);if(layer)URL.revokeObjectURL(layer.url);setImageLayers(prev=>prev.filter(x=>x.id!==id))}
   async function duplicateImageLayer(id:string){
     const source=imageLayers.find(layer=>layer.id===id);if(!source)return
